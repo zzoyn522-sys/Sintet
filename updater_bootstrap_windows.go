@@ -19,6 +19,10 @@ import (
 var prelaunchUpdater []byte
 
 func startPrelaunchUpdater() error {
+	roster := updateRoster()
+	if slot := roster.find(roster.active); slot != nil && selectedUpdateChannel(roster.root, slot.Key) == "dev" {
+		return os.ErrNotExist
+	}
 	if len(prelaunchUpdater) == 0 {
 		return os.ErrNotExist
 	}

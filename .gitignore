@@ -13,7 +13,6 @@
 /native/bin/
 /installer/_checks/
 /installer/Package.cs
-/release-update.ps1
 /Start.bat
 /build.bat
 /README.txt

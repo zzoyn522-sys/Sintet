@@ -4,6 +4,7 @@
  const q=selector=>document.querySelector(selector),wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  let api=null,checking=false,pollTimer=0,lastState=null;
  const testerSettings=q('#tester-update-settings'),channel=q('#tester-update-channel'),returnOfficial=q('#tester-return-official');
+ const openDev=q('#tester-open-dev');
  let testerBusy=false,checkAgain=false;
  const wave=q('#update-bubble-shape');
  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -47,10 +48,12 @@
   lastState=state;
   if(testerSettings){
    testerSettings.hidden=!state.tester;
-   channel.value=state.officialOnly?'official':'test';
+   channel.value=state.channel||(state.officialOnly?'official':'test');
    channel.disabled=testerBusy||!!state.downloading;
    window.SintetUI?.select.refresh(channel);
    returnOfficial.hidden=!state.canReturn;
+   openDev.hidden=!state.devInstalled;
+   openDev.disabled=testerBusy||!!state.downloading;
    returnOfficial.disabled=testerBusy||!!state.downloading;
   }
   const active=!!state.available||!!state.downloading;
@@ -92,13 +95,17 @@
  });
  window.addEventListener('sintet:settings',()=>{if(lastState)render(lastState)});
  channel?.addEventListener('change',async()=>{
-  if(!api?.SetOfficialUpdates||!lastState?.tester||testerBusy)return;
+  if(!api?.SetUpdateChannel||!lastState?.tester||testerBusy)return;
   testerBusy=true;
   const requested=channel.value;
   channel.disabled=true;returnOfficial.disabled=true;
-  try{await api.SetOfficialUpdates(requested==='official');lastState={...lastState,officialOnly:requested==='official',available:false};render(lastState)}
+  try{await api.SetUpdateChannel(requested);lastState={...lastState,channel:requested,officialOnly:requested==='official',available:false};render(lastState)}
   catch(error){window.toast?.(window.SintetText.translate(String(error?.message||error)))}
   finally{testerBusy=false;if(lastState)render(lastState);void check()}
+ });
+ openDev?.addEventListener('click',async()=>{
+  try{await api?.OpenDevLauncher?.()}
+  catch(error){window.toast?.(window.SintetText.translate(String(error?.message||error)))}
  });
  returnOfficial?.addEventListener('click',async()=>{
   if(!api?.ReturnToOfficialVersion||!lastState?.canReturn||testerBusy)return;

@@ -147,7 +147,7 @@ func (c *Client) requestOnce(ctx context.Context, method, path, token string, bo
 	}
 	base := c.base
 	useSessionService := path == "/api/launcher/session" && c.base != "http://127.0.0.1:3033"
-	if (useSessionService || path == "/api/launcher/update" || path == "/api/shared-builds" || strings.HasPrefix(path, "/api/social")) && c.ServiceBase != "" {
+	if (useSessionService || (path == "/api/launcher/update" || path == "/api/launcher/update?channel=dev") || path == "/api/shared-builds" || strings.HasPrefix(path, "/api/social")) && c.ServiceBase != "" {
 		base = strings.TrimRight(c.ServiceBase, "/")
 	}
 	r, e := http.NewRequestWithContext(ctx, method, base+path, data)
@@ -219,11 +219,45 @@ func (c *Client) UpdateOffer(ctx context.Context) (json.RawMessage, error) {
 }
 
 type LauncherUpdateOffer struct {
-	Release json.RawMessage `json:"release"`
-	Tester  bool            `json:"tester"`
+	Release    json.RawMessage `json:"release"`
+	Tester     bool            `json:"tester"`
+	DevRelease json.RawMessage `json:"devRelease"`
 }
 
 func (c *Client) UpdateOfferDetails(ctx context.Context) (LauncherUpdateOffer, error) {
+	return c.updateOfferDetails(ctx, "/api/launcher/update")
+}
+
+func (c *Client) DevUpdateOffer(ctx context.Context) (LauncherUpdateOffer, error) {
+	return c.updateOfferDetails(ctx, "/api/launcher/update?channel=dev")
+}
+
+func (c *Client) DevUpdateArtifact(ctx context.Context, build string) (*http.Response, error) {
+	if !strings.HasPrefix(build, "2.2.") || strings.ContainsAny(build, "/?#") {
+		return nil, errors.New("недопустимая версия DEV")
+	}
+	c.mu.Lock()
+	auth := c.credential
+	c.mu.Unlock()
+	if auth == nil {
+		return nil, errors.New("войдите через Sintet ID")
+	}
+	base := c.base
+	if c.ServiceBase != "" {
+		base = strings.TrimRight(c.ServiceBase, "/")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/api/launcher/update/dev/"+build, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+auth.Token)
+	client := *c.HTTP
+	client.Timeout = 0
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return client.Do(req)
+}
+
+func (c *Client) updateOfferDetails(ctx context.Context, route string) (LauncherUpdateOffer, error) {
 	c.mu.Lock()
 	if c.credential == nil {
 		c.mu.Unlock()
@@ -232,7 +266,7 @@ func (c *Client) UpdateOfferDetails(ctx context.Context) (LauncherUpdateOffer, e
 	token := c.credential.Token
 	c.mu.Unlock()
 	var result LauncherUpdateOffer
-	err := c.request(ctx, http.MethodGet, "/api/launcher/update", token, nil, &result)
+	err := c.request(ctx, http.MethodGet, route, token, nil, &result)
 	return result, err
 }
 

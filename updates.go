@@ -32,6 +32,9 @@ var defaultLauncherVersion string
 var launcherVersion string
 var launcherDisplayVersion string
 var updatePublicKeyHex = "6465d83b4eece79f1bae8ef11c302271f9c79683c4b3cf38f5a2e5c8fa5ae99f"
+
+const devUpdatePublicKeyHex = "c8597e91a90a5e7dac8222654f5a7515a5f524068383717889e175079ab58126"
+
 var updateHealthMarker string
 var targetedBootstrapAccountID string
 var launcherChannel string
@@ -80,6 +83,8 @@ type updateView struct {
 	Tester         bool     `json:"tester"`
 	OfficialOnly   bool     `json:"officialOnly"`
 	CanReturn      bool     `json:"canReturn"`
+	Channel        string   `json:"channel,omitempty"`
+	DevInstalled   bool     `json:"devInstalled"`
 }
 
 type updateManager struct {
@@ -99,10 +104,13 @@ func (a *App) CheckForUpdates() updateView {
 		return updateView{CurrentVersion: launcherVersion, Error: "Проверка обновлений недоступна"}
 	}
 	client, root, key := a.updateAccount()
-	official := prefersOfficialUpdates(root, key)
-	result := a.updates.check(contextWithoutCancel(), client, official)
+	channel := selectedUpdateChannel(root, key)
+	if launcherChannel == "dev" {
+		channel = "dev"
+	}
+	result := a.updates.check(contextWithoutCancel(), client, channel)
 	active, _, _ := a.updateAccount()
-	if active != client || prefersOfficialUpdates(root, key) != official {
+	if active != client || launcherChannel != "dev" && selectedUpdateChannel(root, key) != channel {
 		result.Tester, result.CanReturn, result.Available = false, false, false
 	}
 	return result
@@ -149,6 +157,9 @@ func releaseVersionLabel(version, channel string) string {
 	if channel == "beta" {
 		return version + " BETA"
 	}
+	if channel == "dev" {
+		return version + " DEV"
+	}
 	if channel == "test" {
 		parts := strings.Split(version, ".")
 		if len(parts) > 3 {
@@ -173,9 +184,14 @@ func (a *App) InstallUpdate() error {
 	a.updates.mu.RLock()
 	payload := a.updates.payload
 	a.updates.mu.RUnlock()
+	if payload.Channel == "dev" {
+		if err := a.verifyDevOffer(payload); err != nil {
+			return err
+		}
+	}
 	if payload.Channel == "test" {
 		client, root, key := a.updateAccount()
-		if client == nil || prefersOfficialUpdates(root, key) {
+		if client == nil || selectedUpdateChannel(root, key) != "test" {
 			return errors.New("тестовое обновление доступно только выбранному Sintet ID")
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
@@ -186,7 +202,7 @@ func (a *App) InstallUpdate() error {
 		}
 		current, err := parseSignedUpdate(offer)
 		active, _, _ := a.updateAccount()
-		if err != nil || active != client || prefersOfficialUpdates(root, key) || current.Channel != "test" || current.Version != payload.Version || current.SHA256 != payload.SHA256 {
+		if err != nil || active != client || selectedUpdateChannel(root, key) != "test" || current.Channel != "test" || current.Version != payload.Version || current.SHA256 != payload.SHA256 {
 			a.updates.mu.Lock()
 			a.updates.state.Available = false
 			a.updates.mu.Unlock()
@@ -220,7 +236,8 @@ func (u *updateManager) view() updateView {
 	return v
 }
 
-func (u *updateManager) check(ctx context.Context, account *identity.Client, official bool) updateView {
+func (u *updateManager) check(ctx context.Context, account *identity.Client, channel string) updateView {
+	official := channel == "official"
 	u.mu.Lock()
 	if u.state.Checking || u.state.Downloading {
 		v := u.state
@@ -235,8 +252,15 @@ func (u *updateManager) check(ctx context.Context, account *identity.Client, off
 	var offer identity.LauncherUpdateOffer
 	if account != nil {
 		offerCtx, stop := context.WithTimeout(checkCtx, 7*time.Second)
-		offer, _ = account.UpdateOfferDetails(offerCtx)
+		if channel == "dev" {
+			offer, _ = account.DevUpdateOffer(offerCtx)
+		} else {
+			offer, _ = account.UpdateOfferDetails(offerCtx)
+		}
 		stop()
+	}
+	if channel == "dev" {
+		return u.checkDev(offer)
 	}
 	var public updatePayload
 	var err error
@@ -249,7 +273,7 @@ func (u *updateManager) check(ctx context.Context, account *identity.Client, off
 	if err != nil {
 		u.mu.Lock()
 		u.payload = updatePayload{}
-		u.state = updateView{CurrentVersion: launcherVersion, Error: err.Error(), Tester: offer.Tester, OfficialOnly: official, CanReturn: offer.Tester && launcherChannel == "test"}
+		u.state = updateView{CurrentVersion: launcherVersion, Error: err.Error(), Tester: offer.Tester, OfficialOnly: official, Channel: channel, CanReturn: offer.Tester && launcherChannel == "test"}
 		v := u.state
 		u.mu.Unlock()
 		return v
@@ -262,7 +286,7 @@ func (u *updateManager) check(ctx context.Context, account *identity.Client, off
 	u.mu.Lock()
 	u.payload = payload
 	u.state = updateView{CurrentVersion: launcherVersion, LatestVersion: payload.Version, LatestLabel: payload.displayLabel(), Notes: append([]string(nil), payload.Notes...), Available: updateAvailable(payload, launcherVersion, launcherChannel, official),
-		Tester: offer.Tester, OfficialOnly: official, CanReturn: offer.Tester && launcherChannel == "test"}
+		Tester: offer.Tester, OfficialOnly: official, Channel: channel, CanReturn: offer.Tester && launcherChannel == "test"}
 	v := u.state
 	u.mu.Unlock()
 	return v
@@ -317,7 +341,11 @@ func fetchUpdateManifest(ctx context.Context, address string) (updatePayload, er
 	if err != nil || len(data) > 64*1024 {
 		return updatePayload{}, errors.New("не удалось прочитать манифест обновлений")
 	}
-	return parseSignedUpdate(data)
+	payload, err := parseSignedUpdate(data)
+	if err == nil && payload.Channel != "" {
+		return updatePayload{}, errors.New("Недопустимый канал общего манифеста")
+	}
+	return payload, err
 }
 
 func parseSignedUpdate(data []byte) (updatePayload, error) {
@@ -325,22 +353,27 @@ func parseSignedUpdate(data []byte) (updatePayload, error) {
 	if len(data) > 64*1024 || json.Unmarshal(data, &envelope) != nil {
 		return updatePayload{}, errors.New("манифест обновлений повреждён")
 	}
-	pub, err := hex.DecodeString(updatePublicKeyHex)
-	if err != nil || len(pub) != ed25519.PublicKeySize {
-		return updatePayload{}, errors.New("проверка обновлений не настроена в этой сборке")
-	}
 	payloadBytes, err := base64.StdEncoding.DecodeString(envelope.Payload)
 	if err != nil {
 		return updatePayload{}, errors.New("подпись манифеста некорректна")
+	}
+	var decoded updatePayload
+	if err = json.Unmarshal(payloadBytes, &decoded); err != nil {
+		return updatePayload{}, errors.New("содержимое манифеста некорректно")
+	}
+	key := updatePublicKeyHex
+	if decoded.Channel == "dev" {
+		key = devUpdatePublicKeyHex
+	}
+	pub, err := hex.DecodeString(key)
+	if err != nil || len(pub) != ed25519.PublicKeySize {
+		return updatePayload{}, errors.New("проверка обновлений не настроена в этой сборке")
 	}
 	sig, err := base64.StdEncoding.DecodeString(envelope.Signature)
 	if err != nil || !ed25519.Verify(ed25519.PublicKey(pub), payloadBytes, sig) {
 		return updatePayload{}, errors.New("подпись манифеста не прошла проверку")
 	}
-	var payload updatePayload
-	if err = json.Unmarshal(payloadBytes, &payload); err != nil {
-		return updatePayload{}, errors.New("содержимое манифеста некорректно")
-	}
+	payload := decoded
 	payload.Beta = payload.Beta || payload.PublicBeta
 	if !validUpdatePayload(payload) {
 		return updatePayload{}, errors.New("манифест содержит недопустимые параметры")
@@ -351,10 +384,10 @@ func parseSignedUpdate(data []byte) (updatePayload, error) {
 func contextWithoutCancel() context.Context { return context.Background() }
 
 func validUpdatePayload(p updatePayload) bool {
-	if p.Channel != "" && (p.Channel != "test" || p.Beta) {
+	if p.Channel != "" && (p.Channel != "test" && p.Channel != "dev" || p.Beta) {
 		return false
 	}
-	if strings.HasPrefix(p.Version, "2.") {
+	if p.Channel == "dev" || strings.HasPrefix(p.Version, "2.") {
 		expected, err := releaseversion.Build(p.DisplayVersion, p.releaseChannel())
 		if err != nil || expected != p.Version {
 			return false
@@ -367,7 +400,13 @@ func validUpdatePayload(p updatePayload) bool {
 		return false
 	}
 	parsed, err := http.NewRequest(http.MethodGet, p.URL, nil)
-	return err == nil && parsed.URL.Scheme == "https" && parsed.URL.Host == "sintet-updates.zzoyn522.workers.dev" && parsed.URL.Path == "/stable/Sintet-"+p.Version+".exe" && parsed.URL.RawQuery == "" && parsed.URL.User == nil
+	if err != nil || parsed.URL.Scheme != "https" || parsed.URL.RawQuery != "" || parsed.URL.User != nil || parsed.URL.Fragment != "" {
+		return false
+	}
+	if p.Channel == "dev" {
+		return p.URL == publicIdentityService+"/api/launcher/update/dev/"+p.Version
+	}
+	return parsed.URL.Host == "sintet-updates.zzoyn522.workers.dev" && parsed.URL.Path == "/stable/Sintet-"+p.Version+".exe"
 }
 
 func versionIsNewer(candidate, current string) bool {
@@ -453,12 +492,7 @@ func (u *updateManager) downloadAndApply(app *App, p updatePayload) {
 	defer temp.Close()
 	downloadCtx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 	defer cancel()
-	req, err := http.NewRequestWithContext(downloadCtx, http.MethodGet, p.URL, nil)
-	if err != nil {
-		u.fail(err)
-		return
-	}
-	resp, err := u.client.Do(req)
+	resp, err := u.downloadResponse(downloadCtx, app, p)
 	if err != nil {
 		u.fail(err)
 		return
@@ -492,6 +526,10 @@ func (u *updateManager) downloadAndApply(app *App, p updatePayload) {
 	}
 	if err = temp.Close(); err != nil {
 		u.fail(err)
+		return
+	}
+	if p.Channel == "dev" && launcherChannel != "dev" {
+		u.installDevCopy(p, tempName)
 		return
 	}
 	current, err := os.Executable()

@@ -23,10 +23,13 @@ func Build(version, channel string) (string, error) {
 	lane := "0"
 	revision := parts[2]
 	switch channel {
-	case "test":
+	case "test", "dev":
 		lane = "1"
+		if channel == "dev" {
+			lane = "2"
+		}
 		if parts[0] != "0" || version == "0.0.0" {
-			return "", fmt.Errorf("TEST versions must be in the 0.x.x series")
+			return "", fmt.Errorf("private versions must be in the 0.x.x series")
 		}
 	case "", "stable", "beta":
 		if parts[0] != "1" || parts[1] != "1" {

@@ -18,6 +18,9 @@ import (
 var assets embed.FS
 
 func main() {
+	if launcherChannel == "dev" && previewDataDirectory == "" {
+		previewDataDirectory = devLauncherRoot()
+	}
 	if len(os.Args) == 3 && os.Args[1] == "--sintet-import-relaunch" {
 		runImportRelaunch(os.Args[2])
 		return
@@ -38,14 +41,14 @@ func main() {
 		os.Exit(runUpdateHelper(os.Args[2:]))
 	}
 	updateHealthMarker = updateHealthMarkerFromArgs(os.Args[1:])
-	if !identity.ThemePortalIsLocal() && updateHealthMarker == "" && !hasLauncherArg(os.Args[1:], "--startup") && !hasLauncherArg(os.Args[1:], "--sintet-skip-update") && !hasLauncherArg(os.Args[1:], "--discord-launch") {
+	if launcherChannel != "dev" && !identity.ThemePortalIsLocal() && updateHealthMarker == "" && !hasLauncherArg(os.Args[1:], "--startup") && !hasLauncherArg(os.Args[1:], "--sintet-skip-update") && !hasLauncherArg(os.Args[1:], "--discord-launch") {
 		if err := startPrelaunchUpdater(); err == nil {
 			return
 		}
 	}
 	app := NewApp()
 	windowTitle := "Sintet"
-	if launcherChannel == "test" || launcherChannel == "beta" {
+	if launcherChannel == "test" || launcherChannel == "beta" || launcherChannel == "dev" {
 		windowTitle += " " + app.LauncherDisplayVersion()
 	}
 	startHidden := hasLauncherArg(os.Args[1:], "--startup") && app.settings.StartInTray

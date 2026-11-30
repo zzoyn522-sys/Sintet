@@ -12,11 +12,18 @@ import (
 )
 
 func prefersOfficialUpdates(root, key string) bool {
+	return selectedUpdateChannel(root, key) == "official"
+}
+
+func selectedUpdateChannel(root, key string) string {
 	if !(storedProfileKey.MatchString(key) || key == "legacy-sintet") {
-		return false
+		return "test"
 	}
 	data, err := os.ReadFile(filepath.Join(root, "accounts", key+".update-channel"))
-	return err == nil && string(data) == "official"
+	if err == nil && (string(data) == "official" || string(data) == "dev") {
+		return string(data)
+	}
+	return "test"
 }
 
 func updateRoster() *profileRoster {
@@ -44,6 +51,16 @@ func (a *App) updateAccount() (*identity.Client, string, string) {
 }
 
 func (a *App) SetOfficialUpdates(official bool) error {
+	if official {
+		return a.SetUpdateChannel("official")
+	}
+	return a.SetUpdateChannel("test")
+}
+
+func (a *App) SetUpdateChannel(channel string) error {
+	if channel != "official" && channel != "test" && channel != "dev" {
+		return errors.New("Недопустимый канал обновлений")
+	}
 	client, root, key := a.updateAccount()
 	if client == nil {
 		return errors.New("Канал обновлений доступен только тестировщикам")
@@ -61,10 +78,6 @@ func (a *App) SetOfficialUpdates(official bool) error {
 	if active != client {
 		return errors.New("Аккаунт изменился. Повторите действие")
 	}
-	channel := "test"
-	if official {
-		channel = "official"
-	}
 	return accountfiles.Write(filepath.Join(root, "accounts", key+".update-channel"), []byte(channel))
 }
 
@@ -73,7 +86,7 @@ func (a *App) SetOfficialUpdates(official bool) error {
 func writeScopedUpdateOffer(destination string) error {
 	roster := updateRoster()
 	slot := roster.find(roster.active)
-	if slot == nil || slot.Provider != "sintet" || slot.sintet == nil || prefersOfficialUpdates(roster.root, slot.Key) {
+	if slot == nil || slot.Provider != "sintet" || slot.sintet == nil || selectedUpdateChannel(roster.root, slot.Key) != "test" {
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)

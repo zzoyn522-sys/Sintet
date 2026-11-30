@@ -25,7 +25,11 @@ if (!(Test-Path $asm) -or (Get-FileHash $asm).Hash -ne $asmHash) {
     Invoke-WebRequest 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.9.1/asm-9.9.1.jar' -OutFile $asm -TimeoutSec 40
 }
 if ((Get-FileHash $asm).Hash -ne $asmHash) { throw 'ASM digest mismatch' }
-[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'MANIFEST.MF'),"Manifest-Version: 1.0`nPremain-Class: sintet.bridge.SintetBridge`n`n",[Text.UTF8Encoding]::new($false))
+$manifestPath=Join-Path $PSScriptRoot 'MANIFEST.MF'
+$manifest="Manifest-Version: 1.0`nPremain-Class: sintet.bridge.SintetBridge`n`n"
+if (!(Test-Path -LiteralPath $manifestPath) -or [IO.File]::ReadAllText($manifestPath).Replace("`r`n","`n") -ne $manifest) {
+    [IO.File]::WriteAllText($manifestPath,$manifest,[Text.UTF8Encoding]::new($false))
+}
 Push-Location $classes
 try {
     & $jar xf $asm org/objectweb/asm

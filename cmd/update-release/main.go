@@ -47,7 +47,7 @@ func main() {
 	manifest := flag.String("manifest", "", "output signed manifest path")
 	verify := flag.String("verify", "", "verify an existing signed manifest")
 	flag.Parse()
-	if *channel != "" && *channel != "test" && *channel != "beta" {
+	if *channel != "" && *channel != "test" && *channel != "beta" && *channel != "dev" {
 		fatal("unsupported release channel")
 	}
 	if *buildVersion != "" {
@@ -115,6 +115,9 @@ func main() {
 	}
 	sum := sha256.Sum256(data)
 	p := payload{Version: *version, DisplayVersion: *displayVersion, Channel: *channel, URL: fmt.Sprintf("https://sintet-updates.zzoyn522.workers.dev/stable/Sintet-%s.exe", *version), SHA256: hex.EncodeToString(sum[:]), Size: int64(len(data)), Released: time.Now().UTC().Format(time.RFC3339)}
+	if *channel == "dev" {
+		p.URL = "https://sintet-identity.zzoyn522.workers.dev/api/launcher/update/dev/" + *version
+	}
 	if *channel == "beta" {
 		// Installed launchers reject unknown channel values on the public feed.
 		p.Channel, p.Beta, p.PublicBeta = "", !*legacyOfficialBeta, *legacyOfficialBeta
