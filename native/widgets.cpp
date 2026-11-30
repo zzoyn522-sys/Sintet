@@ -35,7 +35,7 @@ bool soundAtDock=false;
 bool performanceMoved=false;
 ImVec2 performancePosition;
 std::array<SintetAudio::Volume,4> previewVolumes;
-constexpr float soundCardHeight=203;
+constexpr float soundCardHeight=211;
 SintetAcrylic::Backdrop barBackdrop,soundBackdrop,networkBackdrop,performanceBackdrop;
 float sceneDim=0;
 
@@ -493,13 +493,16 @@ void volumeRow(SintetAudio::Target target,const SintetAudio::Volume& volume,cons
 void drawSound(ImVec2 position,float width,float scale,float alpha,float delta,bool open,ImFont* heading,const SintetSocial::State& social){
  if(beginCard("##widget-sound",position,ImVec2(width,soundCardHeight*scale),alpha,scale,open,soundBackdrop)){
   auto* draw=ImGui::GetWindowDrawList();
-  const ImVec2 title(position.x+14*scale,position.y+11*scale);
-  draw->AddText(heading,20*scale,title,ImGui::GetColorU32(ImGuiCol_Text),OverlayText("Звук"));
+  const float left=position.x+14*scale;
+  const auto center=SintetOverlayStyle::DrawTitleTile(draw,ImVec2(left,position.y+9*scale),scale);
+  drawIcon(draw,Icon::Audio,center,scale,ImGui::GetColorU32(SintetOverlayStyle::style.accent));
+  draw->AddText(heading,20*scale,ImVec2(left+45*scale,center.y-10*scale),
+   ImGui::GetColorU32(ImGuiCol_Text),OverlayText("Звук"));
   const auto current=volumes();
-  volumeRow(SintetAudio::Target::Windows,current[0],"Windows",ImVec2(title.x,position.y+42*scale),width-28*scale,scale,delta);
-  volumeRow(SintetAudio::Target::Minecraft,current[1],"Minecraft",ImVec2(title.x,position.y+96*scale),width-28*scale,scale,delta);
+  volumeRow(SintetAudio::Target::Windows,current[0],"Windows",ImVec2(left,position.y+50*scale),width-28*scale,scale,delta);
+  volumeRow(SintetAudio::Target::Minecraft,current[1],"Minecraft",ImVec2(left,position.y+104*scale),width-28*scale,scale,delta);
   const auto voice=SintetOverlayStyle::preview?previewVolumes[3]:SintetAudio::Volume{social.voiceMixerAvailable,social.voiceMuted,std::clamp(social.voiceVolume/100.f,0.f,1.f)};
-  volumeRow(SintetAudio::Target::Voice,voice,OverlayText("Голосовой чат"),ImVec2(title.x,position.y+150*scale),width-28*scale,scale,delta);
+  volumeRow(SintetAudio::Target::Voice,voice,OverlayText("Голосовой чат"),ImVec2(left,position.y+158*scale),width-28*scale,scale,delta);
  }
  endCard();
 }

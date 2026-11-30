@@ -42,6 +42,13 @@ inline ImVec4 ControlFill(ImVec4 color,float opacity=.76f){
  return color;
 }
 
+inline ImVec2 DrawTitleTile(ImDrawList* draw,ImVec2 top,float scale){
+ const float size=34*scale;
+ draw->AddRectFilled(top,ImVec2(top.x+size,top.y+size),
+  ImGui::GetColorU32(ControlFill(Accent(.13f),.84f)),10*scale);
+ return ImVec2(top.x+size*.5f,top.y+size*.5f);
+}
+
 inline bool Parse(const char* raw,Appearance& result){
  std::stringstream input(raw);
  std::string field[14],value;

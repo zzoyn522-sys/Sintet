@@ -12,7 +12,7 @@ struct Scene {
  UINT width=0,height=0;
 };
 
-inline Scene loadTexture(BYTE* data,DWORD size){
+inline Scene loadTexture(BYTE* data,DWORD size,UINT maxWidth){
  using Microsoft::WRL::ComPtr;
  ComPtr<IWICImagingFactory> factory;
  ComPtr<IWICStream> stream;
@@ -25,25 +25,50 @@ inline Scene loadTexture(BYTE* data,DWORD size){
     FAILED(stream->InitializeFromMemory(data,size))||
     FAILED(factory->CreateDecoderFromStream(stream.Get(),nullptr,WICDecodeMetadataCacheOnDemand,&decoder))||
     FAILED(decoder->GetFrame(0,&frame))||FAILED(frame->GetSize(&scene.width,&scene.height))||
-    !scene.width||!scene.height||scene.width>4096||scene.height>4096||
-    FAILED(factory->CreateFormatConverter(&converter))||
-    FAILED(converter->Initialize(frame.Get(),GUID_WICPixelFormat32bppRGBA,WICBitmapDitherTypeNone,nullptr,0,WICBitmapPaletteTypeCustom)))return {};
+    !scene.width||!scene.height||scene.width>4096||scene.height>4096)return {};
+ ComPtr<IWICBitmapScaler> scaler;
+ IWICBitmapSource* source=frame.Get();
+ if(maxWidth&&scene.width>maxWidth){
+  scene.height=std::max(1u,scene.height*maxWidth/scene.width);
+  scene.width=maxWidth;
+  if(FAILED(factory->CreateBitmapScaler(&scaler))||
+     FAILED(scaler->Initialize(source,scene.width,scene.height,WICBitmapInterpolationModeFant)))return {};
+  source=scaler.Get();
+ }
+ if(FAILED(factory->CreateFormatConverter(&converter))||
+    FAILED(converter->Initialize(source,GUID_WICPixelFormat32bppRGBA,WICBitmapDitherTypeNone,nullptr,0,WICBitmapPaletteTypeCustom)))return {};
  std::vector<BYTE> rgba(scene.width*scene.height*4);
  if(FAILED(converter->CopyPixels(nullptr,scene.width*4,static_cast<UINT>(rgba.size()),rgba.data())))return {};
+ GLint previousTexture=0,previousRowLength=0,previousSkipRows=0,previousSkipPixels=0,previousAlignment=0;
+ glGetIntegerv(GL_TEXTURE_BINDING_2D,&previousTexture);
+ glGetIntegerv(GL_UNPACK_ROW_LENGTH,&previousRowLength);
+ glGetIntegerv(GL_UNPACK_SKIP_ROWS,&previousSkipRows);
+ glGetIntegerv(GL_UNPACK_SKIP_PIXELS,&previousSkipPixels);
+ glGetIntegerv(GL_UNPACK_ALIGNMENT,&previousAlignment);
  glGenTextures(1,&scene.texture);
+ if(!scene.texture)return {};
  glBindTexture(GL_TEXTURE_2D,scene.texture);
  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,0x812F); // GL_CLAMP_TO_EDGE
  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,0x812F);
+ glPixelStorei(GL_UNPACK_ROW_LENGTH,0);
+ glPixelStorei(GL_UNPACK_SKIP_ROWS,0);
+ glPixelStorei(GL_UNPACK_SKIP_PIXELS,0);
+ glPixelStorei(GL_UNPACK_ALIGNMENT,4);
  glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,scene.width,scene.height,0,GL_RGBA,GL_UNSIGNED_BYTE,rgba.data());
- const auto error=glGetError();
- glBindTexture(GL_TEXTURE_2D,0);
- if(error!=GL_NO_ERROR){glDeleteTextures(1,&scene.texture);return {};}
+ glPixelStorei(GL_UNPACK_ROW_LENGTH,previousRowLength);
+ glPixelStorei(GL_UNPACK_SKIP_ROWS,previousSkipRows);
+ glPixelStorei(GL_UNPACK_SKIP_PIXELS,previousSkipPixels);
+ glPixelStorei(GL_UNPACK_ALIGNMENT,previousAlignment);
+ GLint uploadedWidth=0;
+ glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_WIDTH,&uploadedWidth);
+ glBindTexture(GL_TEXTURE_2D,previousTexture);
+ if(uploadedWidth!=static_cast<GLint>(scene.width)){glDeleteTextures(1,&scene.texture);return {};}
  return scene;
 }
 
-inline Scene Load(){
+inline Scene Load(UINT maxWidth=0){
  HMODULE module=nullptr;
  if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
     reinterpret_cast<LPCWSTR>(&Load),&module))return {};
@@ -53,7 +78,7 @@ inline Scene Load(){
  if(!data)return {};
  const HRESULT com=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
  if(FAILED(com)&&com!=RPC_E_CHANGED_MODE)return {};
- const auto scene=loadTexture(data,SizeofResource(module,resource));
+ const auto scene=loadTexture(data,SizeofResource(module,resource),maxWidth);
  if(SUCCEEDED(com))CoUninitialize();
  return scene;
 }

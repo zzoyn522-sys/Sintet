@@ -124,6 +124,9 @@ float panelAnimation=0.0f;
 enum Section { Friends, Lobby, Settings, Music, Screenshots, Mixer, NoSection };
 enum SettingsPage { PanelSettings, PlayerSettings, VoiceSettings };
 int settingsPage=PanelSettings;
+bool settingsProfileOpen=false;
+SintetPreviewScene::Scene settingsScene;
+bool settingsSceneLoaded=false;
 int oldCursor=0x34001,section=Friends;
 void selectSection(int next);
 std::string selectedFriend;
@@ -578,35 +581,33 @@ void drawBuildMods(float scale){
  ImGui::PopStyleVar(2);
 }
 
-void drawGameProfile(float scale) {
+void drawGameProfile(float scale,float width) {
  if(gameVersionLine.empty()&&buildName.empty())return;
  const ImVec2 top=ImGui::GetCursorScreenPos();
- const float width=ImGui::GetContentRegionAvail().x;
  if(width<=0)return;
  auto p=[&](float x,float y){return ImVec2(top.x+x*scale,top.y+y*scale);};
  auto* draw=ImGui::GetWindowDrawList();
- if(ImGui::InvisibleButton("##current-build",ImVec2(width,54*scale),ImGuiButtonFlags_EnableNav)){
+ if(ImGui::InvisibleButton("##current-build",ImVec2(width,46*scale),ImGuiButtonFlags_EnableNav)){
   buildModsOpen=!buildModsOpen;
   if(buildModsOpen&&!buildMods.ready){buildModsNextRead=0;buildModsReadDeadline=ImGui::GetTime()+15;}
  }
  const bool hovered=ImGui::IsItemHovered()||ImGui::IsItemFocused();
- draw->AddRectFilled(top,ImVec2(top.x+width,top.y+54*scale),ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(hovered?.13f:.05f))),10*scale);
- const ImVec2 tile=p(9,9),tileEnd=p(45,45);
+ if(hovered)draw->AddRectFilled(top,ImGui::GetItemRectMax(),ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(.10f))),9*scale);
+ const ImVec2 tile=p(4,7),tileEnd=p(36,39);
  draw->AddRectFilled(tile,tileEnd,ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(.12f))),7*scale);
  if(buildIconTexture){
   draw->AddImageRounded((ImTextureID)(intptr_t)buildIconTexture,tile,tileEnd,ImVec2(0,0),ImVec2(1,1),ImGui::GetColorU32(IM_COL32_WHITE),7*scale);
  }else{
-  drawBuildPreset(draw,tile,scale);
+  drawBuildPreset(draw,tile,scale*32/36);
  }
- const float available=width-83*scale;
- drawFittedText(draw,headingFont,17*scale,p(55,7),available,ImGui::GetColorU32(ImGuiCol_Text),buildName.empty()?"Minecraft":buildName);
- drawFittedText(draw,ImGui::GetFont(),SintetOverlayStyle::secondaryTextSize*scale,p(55,29),available,ImGui::GetColorU32(ImGuiCol_TextDisabled),gameVersionLine);
- const float x=top.x+width-17*scale,y=top.y+27*scale;
+ const float available=width-62*scale;
+ drawFittedText(draw,headingFont,16*scale,p(45,5),available,ImGui::GetColorU32(ImGuiCol_Text),buildName.empty()?"Minecraft":buildName);
+ drawFittedText(draw,ImGui::GetFont(),15*scale,p(45,25),available,ImGui::GetColorU32(ImGuiCol_TextDisabled),gameVersionLine);
+ const float x=top.x+width-13*scale,y=top.y+23*scale;
  const float tip=(1.f-2.f*buildModsReveal)*2.5f*scale;
  const auto chevron=ImGui::GetColorU32(ImGuiCol_TextDisabled);
  draw->AddLine(ImVec2(x-4*scale,y-tip),ImVec2(x,y+tip),chevron,1.25f*scale);
  draw->AddLine(ImVec2(x,y+tip),ImVec2(x+4*scale,y-tip),chevron,1.25f*scale);
- drawBuildMods(scale);
 }
 
 std::string sessionTimeText() {
@@ -685,6 +686,9 @@ void drawAvatar(ImDrawList* draw,ImVec2 p,float scale,bool showStatus=true) {
  draw->AddCircleFilled(dot,4*scale,ImGui::GetColorU32(ImVec4(.47f,.78f,.55f,1)));
 }
 
+enum OverlayGlyph { FriendsGlyph, LobbyGlyph, SettingsGlyph, NetworkGlyph, MusicGlyph,
+ ScreenshotsGlyph, SoundGlyph, DisplayGlyph, MicrophoneGlyph, PerformanceGlyph, ProfileGlyph };
+
 // Icons are drawn as curves at the current DPI, rather than font symbols.
 void icon(ImDrawList* d, ImVec2 p, int kind, float s, ImU32 color) {
  auto v=[&](float x,float y){return ImVec2(p.x+x*s,p.y+y*s);};
@@ -715,10 +719,30 @@ void icon(ImDrawList* d, ImVec2 p, int kind, float s, ImU32 color) {
   d->AddCircle(v(8,8),2*s,color,12,line);
   const ImVec2 mountain[]={v(3,19),v(15,9),v(22,16)};
   d->AddPolyline(mountain,3,color,0,line);
- }else{
+ }else if(kind==SoundGlyph){
   const ImVec2 speaker[]={v(2,9),v(7,9),v(12,5),v(12,19),v(7,15),v(2,15)};
   d->AddPolyline(speaker,6,color,ImDrawFlags_Closed,line);
   d->AddBezierCubic(v(16,7),v(21,9),v(21,15),v(16,17),color,line);
+ }else if(kind==DisplayGlyph){
+  d->AddRect(v(2,3),v(22,16),color,2*s,0,line);
+  d->AddLine(v(12,16),v(12,21),color,line);
+  d->AddLine(v(7,21),v(17,21),color,line);
+ }else if(kind==MicrophoneGlyph){
+  d->AddRect(v(8,2),v(16,14),color,4*s,0,line);
+  d->AddBezierCubic(v(5,11),v(5,21),v(19,21),v(19,11),color,line);
+  d->AddLine(v(12,19),v(12,23),color,line);
+ }else if(kind==PerformanceGlyph){
+  d->AddRect(v(5,5),v(19,19),color,3*s,0,line);
+  d->AddRect(v(9,9),v(15,15),color,1*s,0,line);
+  for(float offset:{8.f,16.f}){
+   d->AddLine(v(offset,2),v(offset,5),color,line);
+   d->AddLine(v(offset,19),v(offset,22),color,line);
+   d->AddLine(v(2,offset),v(5,offset),color,line);
+   d->AddLine(v(19,offset),v(22,offset),color,line);
+  }
+ }else if(kind==ProfileGlyph){
+  d->AddCircle(v(12,7),4*s,color,24,line);
+  d->AddBezierCubic(v(4,21),v(4,12),v(20,12),v(20,21),color,line);
  }
 }
 GLuint uploadBrandMark() {
@@ -1081,17 +1105,25 @@ void drawFriendProfile(const SintetSocial::State& state,const SintetSocial::Frie
 float approach(float value,float target,float rate,float dt);
 void drawSessionProfile(const SintetSocial::State& state,float scale);
 
-bool overlaySwitch(const char* label,bool& state,bool enabled=true){
+bool overlaySwitch(const char* label,bool& state,bool enabled=true,int glyph=-1){
  const float scale=interfaceScale;
  const auto position=ImGui::GetCursorScreenPos();
  const float width=ImGui::GetContentRegionAvail().x;
  if(width<=39*scale)return false;
  auto* draw=ImGui::GetWindowDrawList();
- const auto ink=ImGui::GetColorU32(enabled?ImGuiCol_Text:ImGuiCol_TextDisabled);
- const float size=SintetOverlayStyle::secondaryTextSize*scale;
- drawFittedText(draw,ImGui::GetFont(),size,ImVec2(position.x,position.y+(32*scale-size)*.5f),width-42*scale,ink,label);
+ const bool card=glyph>=0;
+ const float height=(card?40.f:32.f)*scale;
+ const float labelInset=(card?36.f:0.f)*scale;
+ const float edge=(card?10.f:0.f)*scale;
  ImGui::BeginDisabled(!enabled);
- const bool clicked=ImGui::InvisibleButton(label,ImVec2(width,32*scale));
+ const bool clicked=ImGui::InvisibleButton(label,ImVec2(width,height),ImGuiButtonFlags_EnableNav);
+ if(card)draw->AddRectFilled(position,ImGui::GetItemRectMax(),
+  ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(ImGui::IsItemHovered()?.12f:.06f))),9*scale);
+ const auto ink=ImGui::GetColorU32(ImGuiCol_Text);
+ const float size=(card?16.f:SintetOverlayStyle::secondaryTextSize)*scale;
+ if(card)icon(draw,ImVec2(position.x+11*scale,position.y+(height-16*scale)*.5f),glyph,.69f*scale,ink);
+ drawFittedText(draw,ImGui::GetFont(),size,ImVec2(position.x+labelInset,position.y+(height-size)*.5f),
+  width-labelInset-edge-42*scale,ink,label);
  if(clicked)state=!state;
  const float target=state?1.f:0.f;
  auto* storage=ImGui::GetStateStorage();
@@ -1101,7 +1133,7 @@ bool overlaySwitch(const char* label,bool& state,bool enabled=true){
  const float progress=approach(storage->GetFloat(motionID,clicked?1.f-target:target),
    target,22.f,std::min(ImGui::GetIO().DeltaTime,.05f));
  storage->SetFloat(motionID,progress);
- const float x=position.x+width-31*scale,y=position.y+7*scale;
+ const float x=position.x+width-edge-31*scale,y=position.y+(height-18*scale)*.5f;
  const auto pill=SintetOverlayStyle::Blend(SintetOverlayStyle::Surface(ImGui::IsItemHovered()?.31f:.23f),
                                          SintetOverlayStyle::style.accent,progress);
  draw->AddRectFilled(ImVec2(x,y),ImVec2(x+31*scale,y+18*scale),ImGui::GetColorU32(ControlFill(pill,.88f)),9*scale);
@@ -1133,7 +1165,7 @@ int settingsSegments(const char* id,const std::array<const char*,Count>& labels,
   const float x=p.x+gap+(segment+gap)*i;
   ImGui::PushID(static_cast<int>(i));
   ImGui::SetCursorScreenPos(ImVec2(x,p.y+gap));
-  if(ImGui::InvisibleButton("##choice",ImVec2(segment,height-2*gap)))selected=static_cast<int>(i);
+  if(ImGui::InvisibleButton("##choice",ImVec2(segment,height-2*gap),ImGuiButtonFlags_EnableNav))selected=static_cast<int>(i);
   const bool active=selected==static_cast<int>(i);
   if(ImGui::IsItemHovered()&&!active)
    draw->AddRectFilled(ImVec2(x,p.y+gap),ImVec2(x+segment,p.y+height-gap),
@@ -1153,33 +1185,161 @@ int settingsSegments(const char* id,const std::array<const char*,Count>& labels,
  return selected;
 }
 
+int drawSettingsTabs(int current){
+ const std::array names{OverlayText("Интерфейс"),OverlayText("Плеер"),OverlayText("Голос")};
+ constexpr std::array glyphs{DisplayGlyph,MusicGlyph,MicrophoneGlyph};
+ const float scale=interfaceScale;
+ const auto top=ImGui::GetCursorScreenPos();
+ const float width=ImGui::GetContentRegionAvail().x,height=38*scale,labelSize=16*scale,gap=8*scale;
+ const float fixed=28*scale;
+ std::array<float,names.size()> labels{};
+ float total=0;
+ for(size_t i=0;i<names.size();++i){
+  labels[i]=headingFont->CalcTextSizeA(labelSize,FLT_MAX,0,names[i]).x;
+  total+=labels[i];
+ }
+ const float fit=std::clamp((width-fixed*names.size()-2*gap)/total,0.f,1.f);
+ auto* draw=ImGui::GetWindowDrawList();
+ draw->AddLine(ImVec2(top.x,top.y+height),ImVec2(top.x+width,top.y+height),
+  ImGui::GetColorU32(SintetOverlayStyle::Surface(.19f)),scale);
+ float x=top.x;
+ int selected=current;
+ for(size_t i=0;i<names.size();++i){
+  const float itemWidth=fixed+labels[i]*fit;
+  ImGui::SetCursorScreenPos(ImVec2(x,top.y));
+  if(ImGui::InvisibleButton(names[i],ImVec2(itemWidth,height),ImGuiButtonFlags_EnableNav))selected=static_cast<int>(i);
+  const bool active=selected==static_cast<int>(i);
+  if(ImGui::IsItemHovered()&&!active)
+   draw->AddRectFilled(ImVec2(x,top.y+4*scale),ImVec2(x+itemWidth,top.y+height-4*scale),
+    ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(.10f))),7*scale);
+  const auto ink=ImGui::GetColorU32(active?SintetOverlayStyle::style.accent:SintetOverlayStyle::Surface(.74f));
+  if(active)draw->AddRectFilled(ImVec2(x,top.y+height-scale),ImVec2(x+itemWidth,top.y+height+scale),ink,scale);
+  icon(draw,ImVec2(x+4*scale,top.y+10*scale),glyphs[i],.71f*scale,ink);
+  drawFittedText(draw,headingFont,labelSize,ImVec2(x+25*scale,top.y+10*scale),itemWidth-26*scale,ink,names[i]);
+  x+=itemWidth+gap;
+ }
+ return selected;
+}
+
+void drawSettingsLabel(const char* label){
+ const float size=16*interfaceScale;
+ drawFittedText(ImGui::GetWindowDrawList(),headingFont,size,ImGui::GetCursorScreenPos(),
+  ImGui::GetContentRegionAvail().x,ImGui::GetColorU32(SintetOverlayStyle::Surface(.82f)),label);
+ ImGui::Dummy(ImVec2(0,size));
+}
+
+void drawLayoutChoices(){
+ const float scale=interfaceScale,gap=8*scale;
+ const float width=(ImGui::GetContentRegionAvail().x-gap)*.5f;
+ const float height=81*scale;
+ const auto origin=ImGui::GetCursorScreenPos();
+ const std::array labels{OverlayText("Стандартная"),OverlayText("Пилюля")};
+ auto* draw=ImGui::GetWindowDrawList();
+ if(!settingsSceneLoaded){
+  settingsScene=SintetPreviewScene::Load(384);
+  settingsSceneLoaded=true;
+ }
+ for(int i=0;i<2;++i){
+  const bool pill=i==1;
+  const ImVec2 top(origin.x+i*(width+gap),origin.y);
+  const auto p=[&](float x,float y){return ImVec2(top.x+x*scale,top.y+y*scale);};
+  ImGui::SetCursorScreenPos(top);
+  const bool clicked=ImGui::InvisibleButton(labels[i],ImVec2(width,height),ImGuiButtonFlags_EnableNav);
+  if(clicked&&SintetWidgets::PillEnabled()!=pill)SintetWidgets::SetPillEnabled(pill);
+  const bool selected=SintetWidgets::PillEnabled()==pill;
+  const auto end=ImGui::GetItemRectMax();
+  auto surface=selected?SintetOverlayStyle::Accent(.17f):SintetOverlayStyle::Surface(ImGui::IsItemHovered()?.13f:.055f);
+  auto edge=selected?SintetOverlayStyle::Accent(.44f):SintetOverlayStyle::Surface(.15f);
+  const auto ink=ImGui::GetColorU32(selected?ImGuiCol_Text:ImGuiCol_TextDisabled);
+  draw->AddRectFilled(top,end,ImGui::GetColorU32(ControlFill(surface,.84f)),11*scale);
+  draw->AddRect(top,end,ImGui::GetColorU32(ControlFill(edge)),11*scale,0,scale);
+  const ImVec2 from=p(5,5),to(end.x-5*scale,top.y+52*scale);
+  if(settingsScene.texture){
+   const float aspect=static_cast<float>(settingsScene.width)/settingsScene.height;
+   const float ratio=(to.x-from.x)/(to.y-from.y)/aspect;
+   const float u=(1.f-std::min(1.f,ratio))*.5f;
+   const float v=(1.f-std::min(1.f,1.f/ratio))*.5f;
+   draw->AddImageRounded((ImTextureID)(intptr_t)settingsScene.texture,from,to,
+    ImVec2(u,v),ImVec2(1-u,1-v),ImGui::GetColorU32(IM_COL32(179,185,194,255)),6*scale);
+  }else{
+   draw->AddRectFilled(from,to,ImGui::GetColorU32(SintetOverlayStyle::Surface(.24f)),6*scale);
+  }
+  const float hudWidth=(pill?60.f:52.f)*scale;
+  const float hudX=pill?top.x+(width-hudWidth)*.5f:to.x-hudWidth-5*scale;
+  const float hudY=from.y+6*scale;
+  draw->AddRectFilled(ImVec2(hudX,hudY),ImVec2(hudX+hudWidth,hudY+13*scale),
+   ImGui::GetColorU32(IM_COL32(22,25,30,240)),(pill?7.f:4.f)*scale);
+  if(pill)drawAvatar(draw,ImVec2(hudX+4*scale,hudY+3*scale),7*scale/36,false);
+  const auto hudInk=ImGui::GetColorU32(IM_COL32(216,225,237,225));
+  for(float x=pill?17.f:8.f;x<(pill?51.f:44.f);x+=12.f)
+   draw->AddRectFilled(ImVec2(hudX+x*scale,hudY+6*scale),ImVec2(hudX+(x+7)*scale,hudY+8*scale),hudInk,scale);
+  const ImVec2 radio(end.x-13*scale,top.y+66*scale);
+  if(selected){
+   draw->AddCircleFilled(radio,6.5f*scale,ImGui::GetColorU32(SintetOverlayStyle::style.accent));
+   const ImVec2 mark[]={{radio.x-3*scale,radio.y},{radio.x-1*scale,radio.y+2*scale},{radio.x+3*scale,radio.y-2*scale}};
+   draw->AddPolyline(mark,3,ImGui::GetColorU32(SintetOverlayStyle::style.surface),0,1.25f*scale);
+  }else draw->AddCircle(radio,6.5f*scale,ImGui::GetColorU32(SintetOverlayStyle::Surface(.38f)),0,scale);
+  drawFittedText(draw,headingFont,15*scale,p(8,58),width-34*scale,ink,labels[i]);
+ }
+}
+
+void drawPerformanceSetting(){
+ const float scale=interfaceScale;
+ const auto p=ImGui::GetCursorScreenPos();
+ const float width=ImGui::GetContentRegionAvail().x;
+ const char* label=OverlayText("Производительность");
+ if(ImGui::InvisibleButton(label,ImVec2(width,39*scale),ImGuiButtonFlags_EnableNav))SintetWidgets::TogglePerformance();
+ const auto end=ImGui::GetItemRectMax();
+ auto* draw=ImGui::GetWindowDrawList();
+ draw->AddRectFilled(p,end,ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(ImGui::IsItemHovered()?.14f:.065f))),9*scale);
+ const auto ink=ImGui::GetColorU32(ImGuiCol_Text);
+ icon(draw,ImVec2(p.x+10*scale,p.y+11*scale),PerformanceGlyph,.74f*scale,ink);
+ drawFittedText(draw,headingFont,16*scale,ImVec2(p.x+37*scale,p.y+10*scale),width-66*scale,ink,label);
+ const ImVec2 arrow[]={{end.x-17*scale,p.y+15*scale},{end.x-13*scale,p.y+19.5f*scale},{end.x-17*scale,p.y+24*scale}};
+ draw->AddPolyline(arrow,3,ImGui::GetColorU32(ImGuiCol_TextDisabled),0,1.4f*scale);
+}
+
 void drawOverlaySettings(const SintetSocial::State& state){
  const float scale=interfaceScale;
- const std::array pages{OverlayText("Панель"),OverlayText("Плеер"),OverlayText("Голос")};
- const int page=settingsSegments("settings-page",pages,settingsPage);
+ const int page=drawSettingsTabs(settingsPage);
  if(page!=settingsPage)ImGui::SetScrollY(0);
  settingsPage=page;
  ImGui::Spacing();
  if(settingsPage==PanelSettings){
-  ImGui::TextUnformatted(OverlayText("Верхняя панель"));
-  const std::array layouts{OverlayText("Стандарт"),OverlayText("Пилюля")};
-  const int mode=SintetWidgets::PillEnabled()?1:0;
-  const int layout=settingsSegments("pill-layout",layouts,mode);
-  if(layout!=mode)SintetWidgets::SetPillEnabled(layout==1);
-  if(layout==1){
-   ImGui::TextUnformatted(OverlayText("Источник пинга"));
-   const std::array sources{OverlayText("Авто"),OverlayText("Сервер"),"P2P"};
-   const int current=static_cast<int>(SintetWidgets::PillPingSource());
-   const int selected=settingsSegments("pill-ping",sources,current);
-   if(selected!=current)SintetWidgets::SetPillPingSource(static_cast<SintetWidgets::PingSource>(selected));
-  }
-  if(ImGui::Button(OverlayText("Производительность"),ImVec2(-1,31*scale)))SintetWidgets::TogglePerformance();
+  drawSettingsLabel(OverlayText("Верхняя панель"));
+  drawLayoutChoices();
   ImGui::Spacing();
-  drawSessionProfile(state,scale);
+  drawSettingsLabel(OverlayText("Источник пинга"));
+  const std::array sources{OverlayText("Авто"),OverlayText("Сервер"),"P2P"};
+  const int current=static_cast<int>(SintetWidgets::PillPingSource());
+  const int selected=settingsSegments("pill-ping",sources,current);
+  if(selected!=current)SintetWidgets::SetPillPingSource(static_cast<SintetWidgets::PingSource>(selected));
+  ImGui::Spacing();
+  drawPerformanceSetting();
+  ImGui::Spacing();
+  ImGui::Separator();
+  const float profileWidth=34*scale;
+  const float width=ImGui::GetContentRegionAvail().x;
+  if(!gameVersionLine.empty()||!buildName.empty()){
+   drawGameProfile(scale,width-profileWidth-ImGui::GetStyle().ItemSpacing.x);
+   ImGui::SameLine();
+  }
+  const auto profile=ImGui::GetCursorScreenPos();
+  if(ImGui::InvisibleButton("##session-profile",ImVec2(profileWidth,46*scale),ImGuiButtonFlags_EnableNav))
+   settingsProfileOpen=!settingsProfileOpen;
+  const bool highlighted=ImGui::IsItemHovered()||settingsProfileOpen;
+  auto* draw=ImGui::GetWindowDrawList();
+  if(highlighted)draw->AddRectFilled(ImVec2(profile.x,profile.y+6*scale),ImVec2(profile.x+profileWidth,profile.y+40*scale),
+   ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(.13f))),8*scale);
+  icon(draw,ImVec2(profile.x+7*scale,profile.y+13*scale),ProfileGlyph,.82f*scale,
+   ImGui::GetColorU32(highlighted?ImGuiCol_Text:ImGuiCol_TextDisabled));
+  if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",OverlayText("Профиль"));
+  drawBuildMods(scale);
+  if(settingsProfileOpen||state.turnActive)drawSessionProfile(state,scale);
   return;
  }
  if(settingsPage==PlayerSettings){
-  ImGui::TextUnformatted(OverlayText("Мини-плеер"));
+  drawSettingsLabel(OverlayText("Мини-плеер"));
   const std::array modes{OverlayText("Скрыть"),OverlayText("В оверлее"),OverlayText("Закрепить")};
   const int current=SintetWidgets::MiniPlayerPinned()?2:showMiniPlayer?1:0;
   const int selected=settingsSegments("mini-player-mode",modes,current);
@@ -1187,13 +1347,15 @@ void drawOverlaySettings(const SintetSocial::State& state){
    showMiniPlayer=selected!=0;
    SintetWidgets::SetMiniPlayerPinned(selected==2);
   }
+  ImGui::Spacing();
+  drawPerformanceSetting();
   return;
  }
  const bool canUseVoice=visible&&!state.room.empty();
  bool enabled=state.voiceEnabled;
- if(overlaySwitch(OverlayText("Голосовой чат"),enabled,canUseVoice))dispatchSocial("voice-enable",enabled?"true":"false");
+ if(overlaySwitch(OverlayText("Голосовой чат"),enabled,canUseVoice,MicrophoneGlyph))dispatchSocial("voice-enable",enabled?"true":"false");
  bool spatial=state.voiceSpatial;
- if(overlaySwitch(OverlayText("Пространственный звук"),spatial,canUseVoice))dispatchSocial("voice-spatial",spatial?"true":"false");
+ if(overlaySwitch(OverlayText("Пространственный звук"),spatial,canUseVoice,SoundGlyph))dispatchSocial("voice-spatial",spatial?"true":"false");
  static int voiceRangeDraft=48;
  static bool voiceRangeEditing=false;
  if(state.room.empty()){
@@ -1202,7 +1364,7 @@ void drawOverlaySettings(const SintetSocial::State& state){
   return;
  }
  ImGui::Spacing();
- ImGui::TextUnformatted(OverlayText("Дальность голоса в блоках"));
+ drawSettingsLabel(OverlayText("Дальность голоса в блоках"));
  if(!voiceRangeEditing||!state.leader)voiceRangeDraft=state.voiceRange;
  ImGui::BeginDisabled(!visible||!state.leader);
  ImGui::SetNextItemWidth(-1);
@@ -2157,6 +2319,7 @@ void drawSessionProfile(const SintetSocial::State& state,float scale){
   ImGui::PopStyleVar(2);
   ImGui::PopStyleColor();
  }
+ if(!settingsProfileOpen)return;
  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(px(16),px(10)));
  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,ImVec2(px(8),px(3)));
  ImGui::BeginChild("Player",ImVec2(0,px(70)),ImGuiChildFlags_AlwaysUseWindowPadding,SintetLayout::FixedCard);
@@ -2192,7 +2355,6 @@ void drawSessionProfile(const SintetSocial::State& state,float scale){
  draw->AddRect(ImVec2(copy.x+px(6),copy.y+px(5)),ImVec2(copy.x+px(17),copy.y+px(17)),copyColor,px(2),0,px(1.4f));
  draw->AddRect(ImVec2(copy.x+px(10),copy.y+px(9)),ImVec2(copy.x+px(21),copy.y+px(21)),copyColor,px(2),0,px(1.4f));
  ImGui::EndChild();ImGui::PopStyleVar(2);
- drawGameProfile(scale);
 }
 
 void selectSection(int next){
@@ -2226,7 +2388,7 @@ void endFloatingCard(){ImGui::End();ImGui::PopStyleVar(3);}
 
 enum class CardBack { None, Screenshot, Friend };
 
-void floatingTitle(const char* name,CardBack back=CardBack::None,const char* meta=nullptr,float inset=0.f){
+void floatingTitle(const char* name,OverlayGlyph glyph,CardBack back=CardBack::None,const char* meta=nullptr,float inset=0.f){
  const float scale=interfaceScale;
  if(inset>0)ImGui::SetCursorPosY(ImGui::GetCursorPosY()+inset*scale);
  const auto cursor=ImGui::GetCursorPos();
@@ -2235,7 +2397,7 @@ void floatingTitle(const char* name,CardBack back=CardBack::None,const char* met
   ImGui::SameLine();
  }else if(back==CardBack::Friend){
   const auto iconTop=ImGui::GetCursorScreenPos();
-  if(ImGui::InvisibleButton("##back-to-friends",ImVec2(30*scale,30*scale))){
+  if(ImGui::InvisibleButton("##back-to-friends",ImVec2(30*scale,30*scale),ImGuiButtonFlags_EnableNav)){
    friendProfileOpen=false;
    confirmFriendRemoval=false;
   }
@@ -2251,34 +2413,41 @@ void floatingTitle(const char* name,CardBack back=CardBack::None,const char* met
  }
  if(back!=CardBack::None)ImGui::SetCursorPosY(cursor.y);
  const auto start=ImGui::GetCursorScreenPos();
- const float titleSize=(inset>0?30.f:25.f)*scale;
- drawFittedText(ImGui::GetWindowDrawList(),titleFont,titleSize,start,ImGui::GetContentRegionAvail().x-46*scale,
-  ImGui::GetColorU32(ImGuiCol_Text),name);
- ImGui::Dummy(ImVec2(0,titleSize));
- const auto next=ImGui::GetCursorPos();
- ImGui::SetCursorPos(ImVec2(ImGui::GetWindowWidth()-43*scale,cursor.y));
- if(ImGui::InvisibleButton("##card-close",ImVec2(27*scale,27*scale))){
+ auto* draw=ImGui::GetWindowDrawList();
+ const auto center=SintetOverlayStyle::DrawTitleTile(draw,start,scale);
+ icon(draw,ImVec2(center.x-9.5f*scale,center.y-9.5f*scale),glyph,.80f*scale,
+  ImGui::GetColorU32(SintetOverlayStyle::style.accent));
+ const auto nameStart=ImVec2(start.x+45*scale,center.y);
+ ImGui::SetCursorPos(ImVec2(ImGui::GetWindowWidth()-43*scale,cursor.y+3.5f*scale));
+ if(ImGui::InvisibleButton("##card-close",ImVec2(27*scale,27*scale),ImGuiButtonFlags_EnableNav)){
   if(back==CardBack::Screenshot)selectedScreenshot.clear();
   else selectSection(NoSection);
  }
  const auto p=ImGui::GetItemRectMin();
- auto* draw=ImGui::GetWindowDrawList();
- const auto ink=ImGui::GetColorU32(ImGui::IsItemHovered()?ImGuiCol_Text:ImGuiCol_TextDisabled);
+ const bool closeHovered=ImGui::IsItemHovered();
+ if(closeHovered)draw->AddRectFilled(p,ImGui::GetItemRectMax(),
+  ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(.12f))),7*scale);
+ const auto ink=ImGui::GetColorU32(closeHovered?ImGuiCol_Text:ImGuiCol_TextDisabled);
  draw->AddLine(ImVec2(p.x+9*scale,p.y+9*scale),ImVec2(p.x+18*scale,p.y+18*scale),ink,1.4f*scale);
  draw->AddLine(ImVec2(p.x+18*scale,p.y+9*scale),ImVec2(p.x+9*scale,p.y+18*scale),ink,1.4f*scale);
+ float titleRight=p.x-8*scale;
  if(meta&&*meta){
   const float size=SintetOverlayStyle::secondaryTextSize*scale,y=p.y+(27*scale-size)*.5f;
   const float w=ImGui::GetFont()->CalcTextSizeA(size,FLT_MAX,0,meta).x;
   const float left=p.x-w-15*scale;
-  if(left>ImGui::GetWindowPos().x+120*scale){
+  if(left-nameStart.x>124*scale){
    auto fill=SintetOverlayStyle::Surface(.13f);fill.w=.58f;
    draw->AddRectFilled(ImVec2(left-18*scale,y-3*scale),ImVec2(left+w+8*scale,y+size+3*scale),ImGui::GetColorU32(fill),10*scale);
    const ImVec4 status(.50f,.84f,.67f,1);
    draw->AddCircleFilled(ImVec2(left-9*scale,y+size*.5f+1*scale),2.8f*scale,ImGui::GetColorU32(status));
    draw->AddText(ImGui::GetFont(),size,ImVec2(left,y),ImGui::GetColorU32(ImGuiCol_TextDisabled),meta);
+   titleRight=left-25*scale;
   }
  }
- ImGui::SetCursorPos(ImVec2(cursor.x,std::max(next.y,cursor.y+(inset>0?44.f:33.f)*scale)));
+ const float titleSize=(inset>0?28.f:25.f)*scale;
+ drawFittedText(draw,titleFont,titleSize,ImVec2(nameStart.x,nameStart.y-titleSize*.5f),titleRight-nameStart.x,
+  ImGui::GetColorU32(ImGuiCol_Text),name);
+ ImGui::SetCursorPos(ImVec2(cursor.x,cursor.y+43*scale));
 }
 
 
@@ -2310,7 +2479,7 @@ float drawDock(float alpha,float margin,float height){
  const float scale=interfaceScale,seconds=std::min(io.DeltaTime,.05f);
  const char* names[]={OverlayText("Друзья"),OverlayText("Лобби"),OverlayText("Музыка"),
   OverlayText("Звук"),OverlayText("Снимки"),OverlayText("Настройки")};
- constexpr int icons[]={0,1,4,6,5,2};
+ constexpr OverlayGlyph icons[]={FriendsGlyph,LobbyGlyph,MusicGlyph,SoundGlyph,ScreenshotsGlyph,SettingsGlyph};
  constexpr float referenceWidth[]={85.5f,81.25f,89.66f,69.83f,88.92f,106.42f};
  const float labelSize=18*scale,gap=5*scale;
  std::array<float,dockSections.size()> widths{}, starts{};
@@ -2497,7 +2666,7 @@ void drawScreenshotViewer(float scale,float margin,float dockHeight,float alpha,
  const ImVec2 size(std::min(screen.x-2*margin,940*scale),std::min(screen.y-dockHeight-4*margin,650*scale));
  if(size.x<=100*scale||size.y<=100*scale)return;
  if(beginFloatingCard("##snapshot-viewer",ImVec2((screen.x-size.x)*.5f,(screen.y-size.y)*.5f+offset),size,alpha,acrylic)){
-  floatingTitle(OverlayText("Скриншоты"),CardBack::Screenshot);
+  floatingTitle(OverlayText("Скриншоты"),ScreenshotsGlyph,CardBack::Screenshot);
   const auto image=SintetScreenshot::Selected();
   if(selectedScreenshot.empty()){
    endFloatingCard();
@@ -2563,8 +2732,10 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
  const auto content=workspaceMotion.shown;
  const float panelAlpha=alpha*workspaceMotion.opacity();
  const float bodyWidth=std::min((content==Screenshots?std::max(690.f,material.width):material.width)*scale,io.DisplaySize.x-2*margin);
- const float pillClearance=SintetWidgets::PillClearance(scale,margin+bodyWidth);
- const float availableHeight=io.DisplaySize.y-dockHeight-3*margin-pillClearance;
+ const float panelX=content==Settings?33*scale:margin;
+ const float pillClearance=SintetWidgets::PillClearance(scale,panelX+bodyWidth);
+ const float panelY=content==Settings?std::max(78*scale,margin+pillClearance):margin+pillClearance;
+ const float availableHeight=io.DisplaySize.y-dockHeight-2*margin-panelY;
  static float viewerReveal=0.f;
  static float measuredLobbyHeight=0.f;
  static std::array<float,3> measuredSettingsBase{};
@@ -2599,9 +2770,8 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
   const bool panelSettings=settingsPage==PanelSettings;
   if(content==Settings&&panelSettings)updateBuildModsMotion(std::min(seconds,1.f/30.f));
   const float modsHeight=panelSettings&&buildModsVisibleHeight>0.f?std::max(1.f,buildModsVisibleHeight)+6.f:0.f;
-  const float minimum=panelSettings?(SintetWidgets::PillEnabled()?407.f:355.f):
-   settingsPage==PlayerSettings?155.f:state.room.empty()?206.f:263.f;
-  const float settingsTarget=std::max(minimum,measuredSettingsBase[settingsPage]);
+  const float estimate=panelSettings?397.f:settingsPage==PlayerSettings?222.f:state.room.empty()?220.f:272.f;
+  const float settingsTarget=measuredSettingsBase[settingsPage]>0?measuredSettingsBase[settingsPage]:estimate;
   if(content==Settings)
    displayedSettingsBase=displayedSettingsBase>0?approach(displayedSettingsBase,settingsTarget,20.f,seconds):settingsTarget;
   const float settingsBase=displayedSettingsBase;
@@ -2609,7 +2779,7 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
   const float preferredHeight=content==Settings?settingsHeight:content==Screenshots?galleryHeight:content==Friends?friendsHeight:lobbyHeight;
   const ImVec2 size(bodyWidth,std::min(preferredHeight*scale,availableHeight));
   const float slide=workspaceMotion.offset(workspaceRequest);
-  const ImVec2 position(margin-(1-alpha)*33*scale+slide*19*scale,margin+pillClearance);
+  const ImVec2 position(panelX-(1-alpha)*33*scale+slide*19*scale,panelY);
   const float captureHeight=content==Settings&&panelSettings?std::min((settingsBase+buildModsMaxHeight+6.f)*scale,availableHeight):0.f;
   if(beginFloatingCard("##floating-workspace",position,size,panelAlpha,content==Settings?settingsAcrylic:acrylic,content==workspaceRequest&&open,captureHeight)){
    ImGui::PushID(content);
@@ -2622,7 +2792,9 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
     std::snprintf(meta,sizeof(meta),OverlayText("В сети: %d"),static_cast<int>(online));
    }
    ImGui::SetCursorPosX(ImGui::GetCursorPosX()+4*scale);
-   floatingTitle(title,profileTitle?CardBack::Friend:CardBack::None,meta,8.f);
+   const auto glyph=content==Friends?(profileTitle?ProfileGlyph:FriendsGlyph):
+    content==Lobby?LobbyGlyph:content==Screenshots?ScreenshotsGlyph:SettingsGlyph;
+   floatingTitle(title,glyph,profileTitle?CardBack::Friend:CardBack::None,meta,6.f);
    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(scrollInset*scale,5*scale));
    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,ImVec2(8*scale,6*scale));
    const bool nestedScroll=content==Friends||content==Screenshots;
@@ -2639,7 +2811,11 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
      if(content==workspaceRequest){
       const float header=ImGui::GetWindowPos().y-position.y;
       const float measured=(header+ImGui::GetCursorPosY())/scale+25.f;
-      if(content==Settings)measuredSettingsBase[settingsPage]=std::ceil(measured-(settingsPage==PanelSettings?modsHeight:0.f));
+      if(content==Settings){
+       const float currentMods=settingsPage==PanelSettings&&buildModsVisibleHeight>0.f?
+        std::max(1.f,buildModsVisibleHeight)+6.f:0.f;
+       measuredSettingsBase[settingsPage]=std::ceil(measured-currentMods);
+      }
       if(content==Lobby&&state.enabled&&!state.offline)measuredLobbyHeight=measured;
      }
     }
@@ -2684,7 +2860,7 @@ void drawPanel(const SintetSocial::State& state) {
   const ImVec2 mediaPosition(io.DisplaySize.x-margin-mediaWidth,mediaY);
   const bool interactive=playerMotion.shown==playerRequest&&open;
   if(beginFloatingCard("##floating-media",mediaPosition,ImVec2(mediaWidth,mediaHeight),mediaAlpha*playerMotion.opacity(),mediaAcrylic,interactive)){
-   if(expanded)floatingTitle(OverlayText("Плеер"));
+   if(expanded)floatingTitle(OverlayText("Плеер"),MusicGlyph);
    drawMedia(scale,track,expanded,interactive);
   }
   endFloatingCard();
@@ -3040,6 +3216,7 @@ DWORD WINAPI previewRenderer(void* mode){
   previewSocial={};previewSocial.enabled=true;previewSocial.gameReady=true;previewSocial.preGameLobby=true;
   previewSocial.self={"preview","Player"};
   settingsPage=PanelSettings;
+  settingsProfileOpen=false;
   previewSocial.quality.ping=24;previewSocial.quality.level="good";previewSocial.serverPing=42;
   previewSocial.friends={{{"alex","Alex"},"accepted","world"},{{"steve","Steve"},"accepted","launcher"},{{"sam","Sam"},"accepted"}};
   auto& previewFriend=previewSocial.friends.front();
@@ -3105,6 +3282,8 @@ DWORD WINAPI previewRenderer(void* mode){
   previewWindow=nullptr;
   previewFrameAvailable=false;
   if(scene.texture)glDeleteTextures(1,&scene.texture);
+  if(settingsScene.texture)glDeleteTextures(1,&settingsScene.texture);
+  settingsScene={};settingsSceneLoaded=false;
   acrylic.release();settingsAcrylic.release();mediaAcrylic.release();dockAcrylic.release();welcomeAcrylic.release();
   for(const auto& mod:buildMods.mods)if(mod.texture)glDeleteTextures(1,&mod.texture);
   buildMods={};
