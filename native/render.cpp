@@ -2732,9 +2732,8 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
  const auto content=workspaceMotion.shown;
  const float panelAlpha=alpha*workspaceMotion.opacity();
  const float bodyWidth=std::min((content==Screenshots?std::max(690.f,material.width):material.width)*scale,io.DisplaySize.x-2*margin);
- const float panelX=content==Settings?33*scale:margin;
- const float pillClearance=SintetWidgets::PillClearance(scale,panelX+bodyWidth);
- const float panelY=content==Settings?std::max(78*scale,margin+pillClearance):margin+pillClearance;
+ const float pillClearance=SintetWidgets::PillClearance(scale,margin+bodyWidth);
+ const float panelY=margin+pillClearance;
  const float availableHeight=io.DisplaySize.y-dockHeight-2*margin-panelY;
  static float viewerReveal=0.f;
  static float measuredLobbyHeight=0.f;
@@ -2779,7 +2778,7 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
   const float preferredHeight=content==Settings?settingsHeight:content==Screenshots?galleryHeight:content==Friends?friendsHeight:lobbyHeight;
   const ImVec2 size(bodyWidth,std::min(preferredHeight*scale,availableHeight));
   const float slide=workspaceMotion.offset(workspaceRequest);
-  const ImVec2 position(panelX-(1-alpha)*33*scale+slide*19*scale,panelY);
+  const ImVec2 position(margin-(1-alpha)*33*scale+slide*19*scale,panelY);
   const float captureHeight=content==Settings&&panelSettings?std::min((settingsBase+buildModsMaxHeight+6.f)*scale,availableHeight):0.f;
   if(beginFloatingCard("##floating-workspace",position,size,panelAlpha,content==Settings?settingsAcrylic:acrylic,content==workspaceRequest&&open,captureHeight)){
    ImGui::PushID(content);
