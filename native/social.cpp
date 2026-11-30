@@ -101,13 +101,14 @@ DWORD WINAPI poll(void*) {
    std::lock_guard<std::mutex> lock(mutex);
    if(!value.contains("enabled")){
     state.reconnecting=true;
-    if(++ipcFailures>=3){state.error=value.value("error",OverlayText("Связь с лаунчером недоступна"));state.quality={};state.networkPeers.clear();}
+    if(++ipcFailures>=3){state.error=value.value("error",OverlayText("Связь с лаунчером недоступна"));state.quality={};state.serverPing=-1;state.networkPeers.clear();}
    }else{
    ipcFailures=0;
    state.reconnecting=value.value("reconnecting",false);
    state.busy=commandBusy||value.value("busy",false);state.enabled=value.value("enabled",false);state.offline=value.value("offline",false);state.error=value.value("error","");state.connection=value.value("connection","");
    state.leader=value.value("leader",false);state.gameReady=value.value("gameReady",false);state.gameJoining=value.value("gameJoining",false);state.lanPort=value.value("lanPort",0);state.localPort=value.value("localPort",0);state.connected=value.value("connected",0);state.host=value.value("hostName","");
    state.worldReady=value.value("worldReady",false);state.inWorld=value.value("inWorld",false);
+   state.serverPing=value.value("serverPing",-1);
    state.preGameLobby=value.value("preGameLobby",false);
    state.noPack=value.value("noPack",false);
    state.lobbyConnected=value.value("lobbyConnected",false);

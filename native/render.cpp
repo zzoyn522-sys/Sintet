@@ -122,6 +122,8 @@ float welcomeScale=1.f,welcomeWidth=0.f;
 ULONGLONG sessionStarted=0;
 float panelAnimation=0.0f;
 enum Section { Friends, Lobby, Settings, Music, Screenshots, Mixer, NoSection };
+enum SettingsPage { PanelSettings, PlayerSettings, VoiceSettings };
+int settingsPage=PanelSettings;
 int oldCursor=0x34001,section=Friends;
 void selectSection(int next);
 std::string selectedFriend;
@@ -1077,8 +1079,9 @@ void drawFriendProfile(const SintetSocial::State& state,const SintetSocial::Frie
 }
 
 float approach(float value,float target,float rate,float dt);
+void drawSessionProfile(const SintetSocial::State& state,float scale);
 
-bool overlaySwitch(const char* label,bool& state,bool enabled=true,float* motion=nullptr){
+bool overlaySwitch(const char* label,bool& state,bool enabled=true){
  const float scale=interfaceScale;
  const auto position=ImGui::GetCursorScreenPos();
  const float width=ImGui::GetContentRegionAvail().x;
@@ -1090,12 +1093,14 @@ bool overlaySwitch(const char* label,bool& state,bool enabled=true,float* motion
  ImGui::BeginDisabled(!enabled);
  const bool clicked=ImGui::InvisibleButton(label,ImVec2(width,32*scale));
  if(clicked)state=!state;
- float progress=state?1.f:0.f;
- if(motion){
-  if(*motion<0)*motion=clicked?1.f-progress:progress;
-  *motion=approach(*motion,progress,22.f,std::min(ImGui::GetIO().DeltaTime,.05f));
-  progress=*motion;
- }
+ const float target=state?1.f:0.f;
+ auto* storage=ImGui::GetStateStorage();
+ ImGui::PushID(label);
+ const auto motionID=ImGui::GetID("##switch-motion");
+ ImGui::PopID();
+ const float progress=approach(storage->GetFloat(motionID,clicked?1.f-target:target),
+   target,22.f,std::min(ImGui::GetIO().DeltaTime,.05f));
+ storage->SetFloat(motionID,progress);
  const float x=position.x+width-31*scale,y=position.y+7*scale;
  const auto pill=SintetOverlayStyle::Blend(SintetOverlayStyle::Surface(ImGui::IsItemHovered()?.31f:.23f),
                                          SintetOverlayStyle::style.accent,progress);
@@ -1106,38 +1111,113 @@ bool overlaySwitch(const char* label,bool& state,bool enabled=true,float* motion
  return clicked;
 }
 
+template<size_t Count>
+int settingsSegments(const char* id,const std::array<const char*,Count>& labels,int selected){
+ const float scale=interfaceScale;
+ const auto p=ImGui::GetCursorScreenPos();
+ const float width=ImGui::GetContentRegionAvail().x,height=33*scale,gap=3*scale;
+ const float segment=(width-gap*(Count+1))/Count;
+ if(segment<=0)return selected;
+ auto* draw=ImGui::GetWindowDrawList();
+ draw->AddRectFilled(p,ImVec2(p.x+width,p.y+height),ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(.07f),.74f)),10*scale);
+ ImGui::PushID(id);
+ const auto motionID=ImGui::GetID("##selected");
+ auto* storage=ImGui::GetStateStorage();
+ const float position=approach(storage->GetFloat(motionID,static_cast<float>(selected)),static_cast<float>(selected),
+   24.f,std::min(ImGui::GetIO().DeltaTime,.05f));
+ storage->SetFloat(motionID,position);
+ const float highlight=p.x+gap+(segment+gap)*position;
+ draw->AddRectFilled(ImVec2(highlight,p.y+gap),ImVec2(highlight+segment,p.y+height-gap),
+   ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Accent(.24f),.84f)),7*scale);
+ for(size_t i=0;i<Count;++i){
+  const float x=p.x+gap+(segment+gap)*i;
+  ImGui::PushID(static_cast<int>(i));
+  ImGui::SetCursorScreenPos(ImVec2(x,p.y+gap));
+  if(ImGui::InvisibleButton("##choice",ImVec2(segment,height-2*gap)))selected=static_cast<int>(i);
+  const bool active=selected==static_cast<int>(i);
+  if(ImGui::IsItemHovered()&&!active)
+   draw->AddRectFilled(ImVec2(x,p.y+gap),ImVec2(x+segment,p.y+height-gap),
+     ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(.15f),.74f)),7*scale);
+  const float size=16*scale;
+  const float label=headingFont->CalcTextSizeA(size,FLT_MAX,0,labels[i]).x;
+  const float pad=5*scale;
+  const float y=p.y+(height-size)*.5f;
+  const auto ink=ImGui::GetColorU32(active?ImGuiCol_Text:ImGuiCol_TextDisabled);
+  if(label<=segment-2*pad)draw->AddText(headingFont,size,ImVec2(x+(segment-label)*.5f,y),ink,labels[i]);
+  else drawFittedText(draw,headingFont,size,ImVec2(x+pad,y),segment-2*pad,ink,labels[i]);
+  ImGui::PopID();
+ }
+ ImGui::SetCursorScreenPos(ImVec2(p.x,p.y+height));
+ ImGui::Dummy(ImVec2(0,2*scale));
+ ImGui::PopID();
+ return selected;
+}
+
+void drawOverlaySettings(const SintetSocial::State& state){
+ const float scale=interfaceScale;
+ const std::array pages{OverlayText("Панель"),OverlayText("Плеер"),OverlayText("Голос")};
+ const int page=settingsSegments("settings-page",pages,settingsPage);
+ if(page!=settingsPage)ImGui::SetScrollY(0);
+ settingsPage=page;
+ ImGui::Spacing();
+ if(settingsPage==PanelSettings){
+  ImGui::TextUnformatted(OverlayText("Верхняя панель"));
+  const std::array layouts{OverlayText("Стандарт"),OverlayText("Пилюля")};
+  const int mode=SintetWidgets::PillEnabled()?1:0;
+  const int layout=settingsSegments("pill-layout",layouts,mode);
+  if(layout!=mode)SintetWidgets::SetPillEnabled(layout==1);
+  if(layout==1){
+   ImGui::TextUnformatted(OverlayText("Источник пинга"));
+   const std::array sources{OverlayText("Авто"),OverlayText("Сервер"),"P2P"};
+   const int current=static_cast<int>(SintetWidgets::PillPingSource());
+   const int selected=settingsSegments("pill-ping",sources,current);
+   if(selected!=current)SintetWidgets::SetPillPingSource(static_cast<SintetWidgets::PingSource>(selected));
+  }
+  if(ImGui::Button(OverlayText("Производительность"),ImVec2(-1,31*scale)))SintetWidgets::TogglePerformance();
+  ImGui::Spacing();
+  drawSessionProfile(state,scale);
+  return;
+ }
+ if(settingsPage==PlayerSettings){
+  ImGui::TextUnformatted(OverlayText("Мини-плеер"));
+  const std::array modes{OverlayText("Скрыть"),OverlayText("В оверлее"),OverlayText("Закрепить")};
+  const int current=SintetWidgets::MiniPlayerPinned()?2:showMiniPlayer?1:0;
+  const int selected=settingsSegments("mini-player-mode",modes,current);
+  if(selected!=current){
+   showMiniPlayer=selected!=0;
+   SintetWidgets::SetMiniPlayerPinned(selected==2);
+  }
+  return;
+ }
+ const bool canUseVoice=visible&&!state.room.empty();
+ bool enabled=state.voiceEnabled;
+ if(overlaySwitch(OverlayText("Голосовой чат"),enabled,canUseVoice))dispatchSocial("voice-enable",enabled?"true":"false");
+ bool spatial=state.voiceSpatial;
+ if(overlaySwitch(OverlayText("Пространственный звук"),spatial,canUseVoice))dispatchSocial("voice-spatial",spatial?"true":"false");
+ static int voiceRangeDraft=48;
+ static bool voiceRangeEditing=false;
+ if(state.room.empty()){
+  voiceRangeEditing=false;
+  ImGui::TextWrapped("%s",OverlayText("Голосовой чат доступен в лобби"));
+  return;
+ }
+ ImGui::Spacing();
+ ImGui::TextUnformatted(OverlayText("Дальность голоса в блоках"));
+ if(!voiceRangeEditing||!state.leader)voiceRangeDraft=state.voiceRange;
+ ImGui::BeginDisabled(!visible||!state.leader);
+ ImGui::SetNextItemWidth(-1);
+ ImGui::SliderInt("##voice-range",&voiceRangeDraft,8,128,"%d",ImGuiSliderFlags_AlwaysClamp);
+ voiceRangeEditing=ImGui::IsItemActive();
+ if(state.leader&&ImGui::IsItemDeactivatedAfterEdit())dispatchSocial("voice-range",std::to_string(voiceRangeDraft));
+ ImGui::EndDisabled();
+ if(!state.leader)ImGui::TextDisabled("%s",OverlayText("Дальность для всех участников меняет лидер."));
+ if(!state.voiceError.empty())ImGui::TextWrapped("%s",OverlayText(state.voiceError.c_str()));
+}
+
 void drawSocialContent(const SintetSocial::State& state,float height,int content,const SintetSocial::Friend* profile=nullptr) {
  const float scale=interfaceScale;auto px=[scale](float x){return x*scale;};
  if(content==Settings){
-  bool pill=SintetWidgets::PillEnabled();
-  static float pillSwitchMotion=-1.f;
-  if(overlaySwitch(OverlayText("Режим «Пилюля»"),pill,true,&pillSwitchMotion))SintetWidgets::SetPillEnabled(pill);
-  overlaySwitch(OverlayText("Показывать мини-плеер"),showMiniPlayer);
-  bool pinned=SintetWidgets::MiniPlayerPinned();
-  if(overlaySwitch(OverlayText("Закрепить мини-плеер"),pinned))SintetWidgets::SetMiniPlayerPinned(pinned);
-  if(ImGui::Button(OverlayText("Производительность")))SintetWidgets::TogglePerformance();
-  ImGui::Separator();
-  const bool canUseVoice=visible&&!state.room.empty();
-  bool enabled=state.voiceEnabled;
-  if(overlaySwitch(OverlayText("Голосовой чат"),enabled,canUseVoice))dispatchSocial("voice-enable",enabled?"true":"false");
-  bool spatial=state.voiceSpatial;
-  if(overlaySwitch(OverlayText("Пространственный звук"),spatial,canUseVoice))dispatchSocial("voice-spatial",spatial?"true":"false");
-  static int voiceRangeDraft=48;
-  static bool voiceRangeEditing=false;
-  if(!state.room.empty()){
-   ImGui::Spacing();
-   ImGui::TextUnformatted(OverlayText("Дальность голоса в блоках"));
-   if(!voiceRangeEditing||!state.leader)voiceRangeDraft=state.voiceRange;
-   ImGui::BeginDisabled(!visible||!state.leader);
-   ImGui::SetNextItemWidth(-1);
-   ImGui::SliderInt("##voice-range",&voiceRangeDraft,8,128,"%d",ImGuiSliderFlags_AlwaysClamp);
-   voiceRangeEditing=ImGui::IsItemActive();
-   if(state.leader&&ImGui::IsItemDeactivatedAfterEdit())dispatchSocial("voice-range",std::to_string(voiceRangeDraft));
-   ImGui::EndDisabled();
-   if(!state.leader)ImGui::TextDisabled("%s",OverlayText("Дальность для всех участников меняет лидер."));
-  }else voiceRangeEditing=false;
-  if(state.room.empty())ImGui::TextWrapped("%s",OverlayText("Голосовой чат доступен в лобби"));
-  else if(!state.voiceError.empty())ImGui::TextWrapped("%s",OverlayText(state.voiceError.c_str()));
+  drawOverlaySettings(state);
   return;
  }
  if(state.offline){
@@ -2487,7 +2567,8 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
  const float availableHeight=io.DisplaySize.y-dockHeight-3*margin-pillClearance;
  static float viewerReveal=0.f;
  static float measuredLobbyHeight=0.f;
- static float measuredSettingsBase=0.f;
+ static std::array<float,3> measuredSettingsBase{};
+ static float displayedSettingsBase=0.f;
  if(content==Screenshots&&!selectedScreenshot.empty()){
   viewerReveal=std::min(1.f,viewerReveal+seconds/.19f);
   const float reveal=easeOut(viewerReveal);
@@ -2515,15 +2596,21 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
   const float profileHeight=profile?friendProfileExtra(*profile)+(confirmFriendRemoval||!profile->presence.empty()||profile->incoming?275.f:234.f):234.f;
   const float pageReveal=friendPageProgress*friendPageProgress*(3.f-2.f*friendPageProgress);
   const float friendsHeight=listHeight+(profileHeight-listHeight)*pageReveal;
-  if(content==Settings)updateBuildModsMotion(std::min(seconds,1.f/30.f));
-  const float modsHeight=buildModsVisibleHeight>0.f?std::max(1.f,buildModsVisibleHeight)+6.f:0.f;
-  const float settingsBase=std::max(state.room.empty()?448.f:state.leader?496.f:524.f,measuredSettingsBase);
+  const bool panelSettings=settingsPage==PanelSettings;
+  if(content==Settings&&panelSettings)updateBuildModsMotion(std::min(seconds,1.f/30.f));
+  const float modsHeight=panelSettings&&buildModsVisibleHeight>0.f?std::max(1.f,buildModsVisibleHeight)+6.f:0.f;
+  const float minimum=panelSettings?(SintetWidgets::PillEnabled()?407.f:355.f):
+   settingsPage==PlayerSettings?155.f:state.room.empty()?206.f:263.f;
+  const float settingsTarget=std::max(minimum,measuredSettingsBase[settingsPage]);
+  if(content==Settings)
+   displayedSettingsBase=displayedSettingsBase>0?approach(displayedSettingsBase,settingsTarget,20.f,seconds):settingsTarget;
+  const float settingsBase=displayedSettingsBase;
   const float settingsHeight=settingsBase+modsHeight;
   const float preferredHeight=content==Settings?settingsHeight:content==Screenshots?galleryHeight:content==Friends?friendsHeight:lobbyHeight;
   const ImVec2 size(bodyWidth,std::min(preferredHeight*scale,availableHeight));
   const float slide=workspaceMotion.offset(workspaceRequest);
   const ImVec2 position(margin-(1-alpha)*33*scale+slide*19*scale,margin+pillClearance);
-  const float captureHeight=content==Settings?std::min((settingsBase+buildModsMaxHeight+6.f)*scale,availableHeight):0.f;
+  const float captureHeight=content==Settings&&panelSettings?std::min((settingsBase+buildModsMaxHeight+6.f)*scale,availableHeight):0.f;
   if(beginFloatingCard("##floating-workspace",position,size,panelAlpha,content==Settings?settingsAcrylic:acrylic,content==workspaceRequest&&open,captureHeight)){
    ImGui::PushID(content);
    const bool profileTitle=content==Friends&&friendPageProgress>.5f&&profile;
@@ -2547,13 +2634,12 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
     if(content==Friends)drawFriendsPages(state,profile);
     else if(content==Screenshots)drawScreenshotGallery(scale,recent);
     else {
-     if(content==Settings)drawSessionProfile(state,scale);
      if(content==Lobby&&SintetSocial::MixedProfileLobby(state))drawMixedProfileWarning(scale);
      drawSocialContent(state,ImGui::GetContentRegionAvail().y,content);
      if(content==workspaceRequest){
       const float header=ImGui::GetWindowPos().y-position.y;
       const float measured=(header+ImGui::GetCursorPosY())/scale+25.f;
-      if(content==Settings)measuredSettingsBase=std::ceil(measured-modsHeight);
+      if(content==Settings)measuredSettingsBase[settingsPage]=std::ceil(measured-(settingsPage==PanelSettings?modsHeight:0.f));
       if(content==Lobby&&state.enabled&&!state.offline)measuredLobbyHeight=measured;
      }
     }
@@ -2953,7 +3039,8 @@ DWORD WINAPI previewRenderer(void* mode){
   visible=true;panelAnimation=0;workspaceMotion={};playerMotion={};selectSection(Friends);previewPlaying=true;previewPosition=72;showMiniPlayer=true;sessionStarted=GetTickCount64();
   previewSocial={};previewSocial.enabled=true;previewSocial.gameReady=true;previewSocial.preGameLobby=true;
   previewSocial.self={"preview","Player"};
-  previewSocial.quality.ping=24;previewSocial.quality.level="good";
+  settingsPage=PanelSettings;
+  previewSocial.quality.ping=24;previewSocial.quality.level="good";previewSocial.serverPing=42;
   previewSocial.friends={{{"alex","Alex"},"accepted","world"},{{"steve","Steve"},"accepted","launcher"},{{"sam","Sam"},"accepted"}};
   auto& previewFriend=previewSocial.friends.front();
   previewFriend.person.publicID="412853909164";previewFriend.person.handle="alex";

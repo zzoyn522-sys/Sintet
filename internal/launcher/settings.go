@@ -168,6 +168,7 @@ type LaunchOptions struct {
 	OverlayNetworkPinFile    string
 	OverlayMiniPlayerPinFile string
 	OverlayPillFile          string
+	OverlayPillPingFile      string
 	OverlayScreenshotsRoot   string
 	OverlayModsCatalog       func(context.Context, string) ([]byte, error)
 	InterfaceLanguage        string

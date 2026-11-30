@@ -57,6 +57,7 @@ struct State {
  bool voiceMixerAvailable=false,voiceMuted=false;
  int voiceVolume=100;
  int lanPort=0,localPort=0,connected=0;
+ int serverPing=-1;
  LinkQuality quality;
  std::vector<NetworkPeer> networkPeers;
  std::vector<Member> members;

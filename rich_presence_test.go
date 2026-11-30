@@ -15,6 +15,45 @@ import (
 	"sintet/internal/identity"
 )
 
+func TestNetworkLatencyUsesOnlyCurrentMultiplayerSample(t *testing.T) {
+	m := &socialManager{}
+	headers := http.Header{}
+	headers.Set("X-Sintet-World", "1")
+	headers.Set("X-Sintet-Activity", "multiplayer")
+	headers.Set("X-Sintet-Game-Latency", "72")
+	m.observeBridgeActivity(headers)
+	if ping := m.snapshot().ServerPing; ping == nil || *ping != 72 {
+		t.Fatalf("snapshot ping = %v", ping)
+	}
+	m.bridgeWorldSeen = time.Now().Add(-4 * time.Second)
+	if m.snapshot().ServerPing != nil {
+		t.Fatal("expired latency must not be displayed")
+	}
+	for _, mode := range []string{"singleplayer", "unknown"} {
+		headers.Set("X-Sintet-Activity", mode)
+		m.observeBridgeActivity(headers)
+		if m.snapshot().ServerPing != nil {
+			t.Fatalf("unexpected latency in %s", mode)
+		}
+	}
+	headers.Set("X-Sintet-Activity", "multiplayer")
+	headers.Set("X-Sintet-Game-Latency", "65000")
+	m.observeBridgeActivity(headers)
+	if m.snapshot().ServerPing != nil {
+		t.Fatal("invalid latency must not be displayed")
+	}
+	headers.Set("X-Sintet-Game-Latency", "0")
+	m.observeBridgeActivity(headers)
+	if ping := m.snapshot().ServerPing; ping == nil || *ping != 0 {
+		t.Fatalf("zero latency reported by the server should be preserved, got %v", ping)
+	}
+	headers.Set("X-Sintet-World", "0")
+	m.observeBridgeActivity(headers)
+	if m.snapshot().ServerPing != nil {
+		t.Fatal("latency must clear on disconnect")
+	}
+}
+
 func TestPresenceSendsChangesAndKeepsOnlineHeartbeat(t *testing.T) {
 	const accountID = "ba815a63-4176-45db-8e70-12e3801c1207"
 	var requests atomic.Int32

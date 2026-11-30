@@ -135,6 +135,7 @@ type socialState struct {
 	PreGameLobby      bool              `json:"preGameLobby"`
 	Pack              *packStatus       `json:"pack,omitempty"`
 	Quality           *p2p.LinkQuality  `json:"quality,omitempty"`
+	ServerPing        *int              `json:"serverPing,omitempty"`
 	NetworkPeers      []socialLink      `json:"networkPeers,omitempty"`
 	Leader            bool              `json:"leader"`
 	Offline           bool              `json:"offline"`
@@ -204,6 +205,7 @@ type socialManager struct {
 	bridgeWorld                       bool
 	bridgeMode                        string
 	bridgeServer                      string
+	bridgeLatency                     int
 	bridgeWorldSeen                   time.Time
 	logTail                           string
 	actions                           sync.Mutex
@@ -244,9 +246,11 @@ func newSocialManager(app *App, ctx context.Context) *socialManager {
 	return m
 }
 func (m *socialManager) snapshot() socialState {
+	serverPing := m.serverLatency()
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	state := m.state
+	state.ServerPing = serverPing
 	state.WorldTransfer = m.worldTransferViewLocked()
 	if m.state.Room == nil && m.state.LobbyProvider == "sintet" && m.worldHandoff.savedFor == m.account {
 		state.SavedLobbyWorlds = append([]savedLobbyWorld(nil), m.worldHandoff.saved...)
@@ -624,6 +628,7 @@ func (m *socialManager) resetGameLog() {
 	m.bridgeWorld = false
 	m.bridgeMode = ""
 	m.bridgeServer = ""
+	m.bridgeLatency = -1
 	m.bridgeWorldSeen = time.Time{}
 	m.logTail = ""
 	m.gameMu.Unlock()

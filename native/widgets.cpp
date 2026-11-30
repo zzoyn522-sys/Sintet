@@ -27,7 +27,8 @@ enum class Popup { None, Sound, Network };
 Popup popup=Popup::None;
 bool performanceOpen=false,pinned=false,ghost=false;
 bool networkPinned=false,miniPlayerPinned=false,pillEnabled=false;
-std::wstring networkPinFile,miniPlayerPinFile,pillFile;
+std::wstring networkPinFile,miniPlayerPinFile,pillFile,pillPingFile;
+PingSource pillPingSource=PingSource::Automatic;
 float barMotion=0,soundMotion=0,networkMotion=0,performanceMotion=0;
 float pillMotion=0,pillDetailsMotion=0,pillVisibilityMotion=0;
 bool soundAtDock=false;
@@ -312,18 +313,26 @@ void drawPill(ImVec2 position,float scale,float opacity,float details,bool inter
 
  char rate[16]="–";
  if(fps>0)std::snprintf(rate,sizeof(rate),"%.0f",fps);
- const auto delay=ping(network.quality);
+ const bool server=pillPingSource==PingSource::Server||
+   (pillPingSource==PingSource::Automatic&&network.serverPing>=0);
+ auto quality=network.quality;
+ if(server){
+  quality.ping=network.serverPing;
+  quality.level=quality.ping<0?"":quality.ping<120?"good":quality.ping<250?"unstable":"poor";
+ }
+ const auto delay=ping(quality);
  constexpr float rateX=50.f,rateSpace=37.f,rateSize=17.f,unitSize=14.f;
  const float rateWidth=std::min(rateSpace,heading->CalcTextSizeA(rateSize*scale,FLT_MAX,0,rate).x/scale);
  const float unitX=rateX+rateWidth+4;
  labelClipped(draw,heading,rateSize*scale,p(rateX,middle-rateSize*.5f),rateSpace*scale,ink,rate);
  labelClipped(draw,font,unitSize*scale,p(unitX,middle-unitSize*.5f),std::max(0.f,119-unitX)*scale,muted,"FPS");
- drawIcon(draw,Icon::Network,p(127,middle-1),.60f*scale,ImGui::GetColorU32(networkColor(network.quality)));
+ drawIcon(draw,Icon::Network,p(127,middle-1),.60f*scale,ImGui::GetColorU32(networkColor(quality)));
  labelClipped(draw,heading,rateSize*scale,p(137,middle-rateSize*.5f),47*scale,ink,delay.c_str());
  if(interactive){
   ImGui::SetCursorScreenPos(p(119,middle-14));
-  if(ImGui::InvisibleButton("##pill-network",ImVec2(67*scale,28*scale)))popup=popup==Popup::Network?Popup::None:Popup::Network;
-  if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",OverlayText("Сеть P2P"));
+  if(ImGui::InvisibleButton("##pill-network",ImVec2(67*scale,28*scale))&&!server)
+   popup=popup==Popup::Network?Popup::None:Popup::Network;
+  if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",OverlayText(server?"Пинг сервера Minecraft":"Сеть P2P"));
  }
 
  if(details<=0)return;
@@ -629,6 +638,16 @@ void LoadPreferences(){
  networkPinned=loadPin(L"SINTET_OVERLAY_NETWORK_PIN_FILE",networkPinFile);
  miniPlayerPinned=loadPin(L"SINTET_OVERLAY_MINI_PLAYER_PIN_FILE",miniPlayerPinFile);
  pillEnabled=loadPin(L"SINTET_OVERLAY_PILL_FILE",pillFile);
+ if(loadPin(L"SINTET_OVERLAY_PILL_PING_FILE",pillPingFile)){
+  HANDLE file=CreateFileW(pillPingFile.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+  if(file!=INVALID_HANDLE_VALUE){
+   char value;
+   DWORD length=0;
+   if(ReadFile(file,&value,1,&length,nullptr)&&length==1&&value>='0'&&value<='2')
+    pillPingSource=static_cast<PingSource>(value-'0');
+   CloseHandle(file);
+  }
+ }
 }
 
 bool GhostMode(){return ghost;}
@@ -642,6 +661,18 @@ bool PillEnabled(){return pillEnabled;}
 void SetPillEnabled(bool enabled){
  pillEnabled=enabled;
  savePin(pillFile,enabled);
+}
+PingSource PillPingSource(){return pillPingSource;}
+void SetPillPingSource(PingSource source){
+ pillPingSource=source;
+ if(SintetOverlayStyle::preview||pillPingFile.empty())return;
+ const char value=static_cast<char>('0'+static_cast<int>(source));
+ HANDLE file=CreateFileW(pillPingFile.c_str(),GENERIC_WRITE,FILE_SHARE_READ,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
+ if(file!=INVALID_HANDLE_VALUE){
+  DWORD written=0;
+  WriteFile(file,&value,1,&written,nullptr);
+  CloseHandle(file);
+ }
 }
 float PillClearance(float scale,float panelRight){
  const float screenWidth=ImGui::GetIO().DisplaySize.x;
@@ -657,6 +688,7 @@ void ResetPreview(){
  performanceOpen=pinned=ghost=networkPinned=miniPlayerPinned=performanceMoved=pillEnabled=false;
  barMotion=soundMotion=networkMotion=performanceMotion=0;
  pillMotion=pillDetailsMotion=pillVisibilityMotion=0;
+ pillPingSource=PingSource::Automatic;
  soundAtDock=false;
  previewVolumes={{{true,false,.65f},{true,false,.45f},{true,false,.80f},{true,false,1.f}}};
 }

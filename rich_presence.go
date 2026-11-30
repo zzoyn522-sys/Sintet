@@ -11,6 +11,7 @@ import (
 	"net/netip"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -277,7 +278,21 @@ func (m *socialManager) observeBridgeActivity(headers http.Header) {
 		m.observedWorld, m.observedPort = false, 0
 	}
 	m.bridgeWorld, m.bridgeMode, m.bridgeServer = world == "1", mode, server
+	m.bridgeLatency = -1
+	if latency, err := strconv.Atoi(headers.Get("X-Sintet-Game-Latency")); mode == "multiplayer" && err == nil && latency >= 0 && latency <= 60000 {
+		m.bridgeLatency = latency
+	}
 	m.bridgeWorldSeen = time.Now()
+}
+
+func (m *socialManager) serverLatency() *int {
+	m.gameMu.Lock()
+	defer m.gameMu.Unlock()
+	if m.bridgeMode != "multiplayer" || m.bridgeLatency < 0 || time.Since(m.bridgeWorldSeen) > 3*time.Second {
+		return nil
+	}
+	latency := m.bridgeLatency
+	return &latency
 }
 
 var presenceLogPrefix = regexp.MustCompile(`^(?:\[\d\d:\d\d:\d\d\] )?\[[^\]\r\n]+/(?:INFO|WARN|ERROR)\](?: \[[^\]\r\n]+\])?:\s*`)

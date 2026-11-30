@@ -17,15 +17,7 @@ final class VoicePose {
 
  String read(Object game,Object level,Map<String,String> mappings)throws ReflectiveOperationException{
   if(player==null){
-   for(Field field:game.getClass().getDeclaredFields()){
-    String type=field.getType().getName();
-    if(field.getName().equals(mappings.get(CLIENT+"#player"))||type.equals("net.minecraft.client.player.LocalPlayer")||
-       type.equals("net.minecraft.class_746")||type.equals("net.minecraft.client.entity.EntityPlayerSP")){
-     field.setAccessible(true);
-     player=field;
-     break;
-    }
-   }
+   player=playerField(game.getClass(),mappings);
    if(player==null)return null;
   }
   Object entity=player.get(game);
@@ -64,6 +56,19 @@ final class VoicePose {
   double px=number(entity,x,xField),py=number(entity,y,yField),pz=number(entity,z,zField),rotation=number(entity,yaw,yawField);
   if(!Double.isFinite(px)||!Double.isFinite(py)||!Double.isFinite(pz)||!Double.isFinite(rotation))return null;
   return world+" "+px+" "+py+" "+pz+" "+rotation;
+ }
+
+ static Field playerField(Class<?> gameType,Map<String,String> mappings){
+  for(Field field:gameType.getDeclaredFields()){
+   String type=field.getType().getName();
+   if(field.getName().equals(mappings.get(CLIENT+"#player"))||type.equals("net.minecraft.client.player.LocalPlayer")||
+      type.equals("net.minecraft.class_746")||type.equals("net.minecraft.client.network.ClientPlayerEntity")||
+      type.equals("net.minecraft.client.entity.EntityPlayerSP")){
+    field.setAccessible(true);
+    return field;
+   }
+  }
+  return null;
  }
 
  private static double number(Object target, Method method, Field field)throws ReflectiveOperationException{

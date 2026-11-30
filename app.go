@@ -391,6 +391,7 @@ func (a *App) launchSharedInstance(id, name string, quickPlayPort int, openLobby
 		options.OverlayNetworkPinFile = filepath.Join(a.profiles.root, "overlay-network-pinned")
 		options.OverlayMiniPlayerPinFile = filepath.Join(a.profiles.root, "overlay-mini-player-pinned")
 		options.OverlayPillFile = filepath.Join(a.profiles.root, "overlay-pill")
+		options.OverlayPillPingFile = filepath.Join(a.profiles.root, "overlay-pill-ping")
 		options.OverlayScreenshotsRoot = a.service.Root
 		appearance := a.GetAppearance()
 		options.OverlayAppearance = appearance.Overlay.RendererSettings(appearance.Accent)

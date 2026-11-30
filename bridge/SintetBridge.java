@@ -28,6 +28,7 @@ public final class SintetBridge {
  private static volatile Activity activity;
  private static volatile boolean voiceTracking;
  private static final VoicePose voicePose=new VoicePose();
+ private static final ServerLatency serverLatency=new ServerLatency();
  private static Class<?> gameClass;
  private static Field levelField, screenField, integratedServerField, serverNameField, serverAddressField;
  private static Method singleton, serverEntry, legacyScheduler;
@@ -61,14 +62,19 @@ public final class SintetBridge {
 
  private static final class Activity {
   final String mode, serverName, serverAddress, voiceCoordinates;
-  final long poseSampleTime;
+  final long sampleTime;
+  final int latency;
   Activity(String mode, String serverName, String serverAddress) {
    this(mode,serverName,serverAddress,null);
   }
   Activity(String mode, String serverName, String serverAddress, String voiceCoordinates) {
+   this(mode,serverName,serverAddress,voiceCoordinates,-1);
+  }
+  Activity(String mode, String serverName, String serverAddress, String voiceCoordinates,int latency) {
    this.mode=mode;this.serverName=serverName;this.serverAddress=serverAddress;
    this.voiceCoordinates=voiceCoordinates;
-   this.poseSampleTime=voiceCoordinates==null?0:System.nanoTime();
+   this.latency=latency;
+   this.sampleTime=System.nanoTime();
   }
  }
 
@@ -86,6 +92,7 @@ public final class SintetBridge {
      if(names.contains(owner))mappings.put(owner,line.substring(separator+4,line.length()-1));
     }else if(owner.equals(SERVER)||owner.equals(SERVER+"$Type")||owner.equals(PLAYER_LIST)||owner.equals(INTEGRATED)||
              owner.equals(CLIENT)||owner.equals("net.minecraft.world.entity.Entity")||
+             owner.equals(ServerLatency.LISTENER)||owner.equals(ServerLatency.PLAYER_INFO)||
              owner.equals("net.minecraft.world.level.Level")||owner.equals("net.minecraft.resources.ResourceKey")){
      String member=line.substring(0,separator).trim();
      int split=member.lastIndexOf(' ');
@@ -93,6 +100,7 @@ public final class SintetBridge {
      String name=member.substring(split+1);
      if(name.equals("name")||name.equals("ip")||name.equals("OTHER")||name.equals("maxPlayers")||name.equals("getMaxPlayers()")||
         name.equals("player")||name.equals("getX()")||name.equals("getY()")||name.equals("getZ()")||
+        name.equals("getConnection()")||name.equals("getUUID()")||name.equals("getPlayerInfo(java.util.UUID)")||name.equals("getLatency()")||
         name.equals("getYRot()")||name.equals("dimension()")||name.equals("location()")||name.equals("identifier()"))
       fields.put(owner+"#"+name,line.substring(separator+4));
     }
@@ -164,16 +172,19 @@ public final class SintetBridge {
     }
    }
    if(localServer!=null){activity=new Activity("singleplayer",null,null,voiceCoordinates);return;}
+   int latency=-1;
+   try{latency=serverLatency.read(game,fields);}
+   catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
    try {
     Object server=currentServer(game);
     if(server!=null){
-     activity=new Activity("multiplayer",readString(serverNameField,server),readString(serverAddressField,server),voiceCoordinates);
+     activity=new Activity("multiplayer",readString(serverNameField,server),readString(serverAddressField,server),voiceCoordinates,latency);
      return;
     }
    } catch(ReflectiveOperationException | RuntimeException | LinkageError ignored) {
     // World detection still works if a loader changes the server metadata API.
    }
-   activity=new Activity(integratedServerField==null?"world":"multiplayer",null,null);
+   activity=new Activity(integratedServerField==null?"world":"multiplayer",null,null,voiceCoordinates,latency);
   } catch (ReflectiveOperationException | RuntimeException ignored) {
    activity = null;
   } catch (LinkageError error) {
@@ -296,11 +307,13 @@ public final class SintetBridge {
   if(path.equals("/game/command")&&mixedLobbyReady)c.setRequestProperty("X-Sintet-Mixed-Ready","1");
   Activity current=activity;
   if(path.equals("/game/command")&&voiceTracking&&current!=null&&current.voiceCoordinates!=null&&
-     System.nanoTime()-current.poseSampleTime<400_000_000L)
+     System.nanoTime()-current.sampleTime<400_000_000L)
    c.setRequestProperty("X-Sintet-Voice-Pose",current.voiceCoordinates);
   if((path.equals("/game/command")||path.equals("/game/presence"))&&current!=null){
    c.setRequestProperty("X-Sintet-World",current.mode.equals("menu")?"0":"1");
    c.setRequestProperty("X-Sintet-Activity",current.mode);
+   if(current.latency>=0&&System.nanoTime()-current.sampleTime<3_000_000_000L)
+    c.setRequestProperty("X-Sintet-Game-Latency",Integer.toString(current.latency));
    activityHeader(c,"X-Sintet-Server-Name",current.serverName);
    activityHeader(c,"X-Sintet-Server-Address",current.serverAddress);
   }
