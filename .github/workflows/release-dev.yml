@@ -1,0 +1,107 @@
+name: Publish DEV
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Branch containing the launcher changes
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  resolve:
+    if: github.ref == 'refs/heads/dev-publisher'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+    steps:
+      - name: Resolve source branch
+        id: source
+        shell: bash
+        env:
+          SOURCE: ${{ inputs.source }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE" =~ ^[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}$ ]]
+          git check-ref-format "refs/heads/$SOURCE"
+          response=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$SOURCE")
+          commit=$(jq -er --arg ref "refs/heads/$SOURCE" 'select(.ref == $ref and .object.type == "commit") | .object.sha' <<< "$response")
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: resolve
+    runs-on: windows-2022
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.resolve.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build Windows launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $version="0.2.$env:GITHUB_RUN_NUMBER"
+          $build="2.2.2.$env:GITHUB_RUN_NUMBER"
+          $publicKey=[regex]::Match((Get-Content updates.go -Raw),'var updatePublicKeyHex\s*=\s*"([0-9a-f]{64})"').Groups[1].Value
+          if(!$publicKey){throw 'Missing public updater key'}
+          cmd.exe /d /c native\build.bat
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          ./bridge/build.ps1
+          ./updater/build.ps1 -Version $version -UpdatePublicKey $publicKey
+          go build -trimpath -tags desktop,production -ldflags "-s -w -H windowsgui -X main.launcherVersion=$build -X main.launcherDisplayVersion=$version -X main.launcherChannel=dev" -o .dev-artifact/Sintet-DEV.exe .
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dev-launcher-${{ github.run_id }}
+          path: .dev-artifact/Sintet-DEV.exe
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
+  publish:
+    needs: [resolve, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dev-launcher-${{ github.run_id }}
+      - name: Sign and publish DEV
+        shell: bash
+        env:
+          COMMIT: ${{ needs.resolve.outputs.commit }}
+          DEV_ORIGIN: https://sintet-dev-publisher.zzoyn522.workers.dev
+        run: |
+          set -euo pipefail
+          token=$(curl --fail-with-body --silent --show-error --get \
+            --header "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            --data-urlencode "audience=$DEV_ORIGIN" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -er .value)
+          echo "::add-mask::$token"
+          sum=$(sha256sum Sintet-DEV.exe | cut -d ' ' -f 1)
+          curl --fail-with-body --silent --show-error --max-time 180 \
+            --header "Authorization: Bearer $token" \
+            --header "X-Sintet-Commit: $COMMIT" \
+            --header "X-Sintet-SHA256: $sum" \
+            --header 'Content-Type: application/octet-stream' \
+            --data-binary @Sintet-DEV.exe "$DEV_ORIGIN/publish" | tee /tmp/sintet-release.json
+          jq -r '"Published Sintet " + .displayVersion + " DEV from " + .commit' /tmp/sintet-release.json >> "$GITHUB_STEP_SUMMARY"
