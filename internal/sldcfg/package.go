@@ -15,42 +15,47 @@ import (
 	_ "image/jpeg"
 	"image/png"
 	"io"
+	"math"
 	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
+	imagedraw "golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 )
 
 const (
-	Magic           = "SLD1"
-	draftMagic      = "SLD0"
-	draftMagicV2    = "SLD2"
-	draftMagicV3    = "SLD3"
-	draftMagicV4    = "SLD4"
-	draftMagicV5    = "SLD5"
-	draftMagicV6    = "SLD6"
-	draftMagicV7    = "SLD7"
-	draftMagicV8    = "SLD8"
-	draftMagicV9    = "SLD9"
-	draftMagicV10   = "SLDA"
-	draftMagicV11   = "SLDB"
-	draftMagicV12   = "SLDC"
-	draftMagicV13   = "SLDD"
-	draftMagicV14   = "SLDE"
-	draftMagicV15   = "SLDF"
-	draftMagicV16   = "SLDG"
-	Version         = 16
-	Extension       = ".sldcfg"
-	headerSize      = 74
-	signatureOffset = 6
-	lengthOffset    = 70
-	MaxBackground   = 12 << 20
-	MaxFont         = 4 << 20
-	MaxIcon         = 512 << 10
-	maxPlain        = MaxBackground + MaxFont + MaxIcon + 1024
-	MaxFile         = headerSize + maxPlain + (64 << 10)
+	Magic               = "SLD1"
+	draftMagic          = "SLD0"
+	draftMagicV2        = "SLD2"
+	draftMagicV3        = "SLD3"
+	draftMagicV4        = "SLD4"
+	draftMagicV5        = "SLD5"
+	draftMagicV6        = "SLD6"
+	draftMagicV7        = "SLD7"
+	draftMagicV8        = "SLD8"
+	draftMagicV9        = "SLD9"
+	draftMagicV10       = "SLDA"
+	draftMagicV11       = "SLDB"
+	draftMagicV12       = "SLDC"
+	draftMagicV13       = "SLDD"
+	draftMagicV14       = "SLDE"
+	draftMagicV15       = "SLDF"
+	draftMagicV16       = "SLDG"
+	draftMagicV17       = "SLDH"
+	draftMagicV18       = "SLDI"
+	Version             = 18
+	Extension           = ".sldcfg"
+	headerSize          = 74
+	signatureOffset     = 6
+	lengthOffset        = 70
+	MaxBackground       = 12 << 20
+	MaxBackgroundSource = 150 << 20
+	MaxFont             = 4 << 20
+	MaxIcon             = 512 << 10
+	maxPlain            = MaxBackground + MaxFont + MaxIcon + 1024
+	MaxFile             = headerSize + maxPlain + (64 << 10)
 )
 
 // This key is independent of the launcher update key.
@@ -110,6 +115,10 @@ func MarshalDraft(p Package) ([]byte, error) {
 		magic = draftMagicV15
 	case 16:
 		magic = draftMagicV16
+	case 17:
+		magic = draftMagicV17
+	case 18:
+		magic = draftMagicV18
 	}
 	return append([]byte(magic), plain...), nil
 }
@@ -151,6 +160,10 @@ func OpenDraft(data []byte) (Package, error) {
 		return decode(data[4:], 15)
 	case draftMagicV16:
 		return decode(data[4:], 16)
+	case draftMagicV17:
+		return decode(data[4:], 17)
+	case draftMagicV18:
+		return decode(data[4:], 18)
 	default:
 		return Package{}, errors.New("Некорректный черновик оформления")
 	}
@@ -274,6 +287,13 @@ func ValidCreatorVersion(value string) bool { return creatorVersionPattern.Match
 
 func packageVersion(p Package) int {
 	settings, defaults := p.Settings, Default()
+	if settings.ParticlesSnow || settings.SnowSway != defaults.SnowSway {
+		return 18
+	}
+	o := settings.Overlay
+	if o.ControlOpacity != 0 || o.HideWelcome || o.MiniPlayer != 0 {
+		return 17
+	}
 	if settings.ProfileWaveAlpha != 0 || settings.ProfileWaveTrail != 0 {
 		return 16
 	}
@@ -296,7 +316,6 @@ func packageVersion(p Package) int {
 		settings.ParticleDepth != defaults.ParticleDepth || settings.ParticleColor != defaults.ParticleColor {
 		return 12
 	}
-	o := settings.Overlay
 	if o.Position == "bottom" || o.Scale != 0 || o.Width != 0 || o.Rounding != 0 || o.UseLauncherAccent {
 		return 11
 	}
@@ -456,6 +475,21 @@ func encode(p Package, version int) ([]byte, error) {
 		if version >= 16 {
 			out = append(out, byte(p.Settings.ProfileWaveAlpha), byte(p.Settings.ProfileWaveTrail))
 		}
+	}
+	if version >= 17 {
+		o := p.Settings.Overlay
+		hidden := byte(0)
+		if o.HideWelcome {
+			hidden = 1
+		}
+		out = append(out, byte(o.ControlOpacity), hidden, byte(o.MiniPlayer))
+	}
+	if version >= 18 {
+		snow := byte(0)
+		if p.Settings.ParticlesSnow {
+			snow = 1
+		}
+		out = append(out, snow, byte(p.Settings.SnowSway))
 	}
 	return out, nil
 }
@@ -639,6 +673,23 @@ func decode(data []byte, version int) (Package, error) {
 			p.Settings.ProfileWaveTrail = int(raw[1])
 		}
 	}
+	if version >= 17 {
+		if raw := d.take(3); raw != nil && raw[1] <= 1 {
+			p.Settings.Overlay.ControlOpacity = int(raw[0])
+			p.Settings.Overlay.HideWelcome = raw[1] == 1
+			p.Settings.Overlay.MiniPlayer = int(raw[2])
+		} else {
+			d.bad = true
+		}
+	}
+	if version >= 18 {
+		if raw := d.take(2); raw != nil && raw[0] <= 1 {
+			p.Settings.ParticlesSnow = raw[0] == 1
+			p.Settings.SnowSway = int(raw[1])
+		} else {
+			d.bad = true
+		}
+	}
 	if d.bad || len(d.data) != 0 || version < 7 && p.Settings.BackgroundSaturation > 180 {
 		return Package{}, errFormat
 	}
@@ -686,9 +737,13 @@ func validate(p Package) error {
 // bytes. Only static PNG may be signed or imported.
 func PreparePNG(data []byte, icon bool) ([]byte, error) {
 	if icon {
-		return normalizePNG(data, 256, MaxIcon)
+		return normalizePNG(data, 256, MaxIcon, false)
 	}
-	return normalizePNG(data, 2560, MaxBackground)
+	return PrepareBackgroundPNG(data, MaxBackground)
+}
+
+func PrepareBackgroundPNG(data []byte, maximum int) ([]byte, error) {
+	return normalizePNG(data, 2560, min(maximum, MaxBackground), true)
 }
 
 func fitsImage(cfg image.Config, side int) bool {
@@ -729,13 +784,21 @@ func validPNG(data []byte, side, maximum int) bool {
 	return false
 }
 
-func normalizePNG(data []byte, side, maximum int) ([]byte, error) {
+func normalizePNG(data []byte, side, maximum int, resize bool) ([]byte, error) {
 	bad := errors.New("Не удалось подготовить изображение. Проверь формат PNG, JPEG, WebP или GIF и размер файла.")
-	if len(data) == 0 || len(data) > maximum {
+	sourceLimit := maximum
+	if resize {
+		sourceLimit = MaxBackgroundSource
+	}
+	if len(data) == 0 || len(data) > sourceLimit {
 		return nil, bad
 	}
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
-	if err != nil || !fitsImage(cfg, side) {
+	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > 16_384 ||
+		cfg.Height > 16_384 || int64(cfg.Width)*int64(cfg.Height) > 64_000_000 {
+		return nil, bad
+	}
+	if !resize && !fitsImage(cfg, side) {
 		return nil, bad
 	}
 	switch format {
@@ -756,11 +819,31 @@ func normalizePNG(data []byte, side, maximum int) ([]byte, error) {
 		draw.Draw(frame, img.Bounds(), img, img.Bounds().Min, draw.Src)
 		img = frame
 	}
-	var output bytes.Buffer
-	if err = png.Encode(&output, img); err != nil || output.Len() > maximum {
-		return nil, bad
+	width, height := cfg.Width, cfg.Height
+	if !fitsImage(cfg, side) {
+		scale := math.Min(float64(side)/float64(max(width, height)), math.Sqrt(5_760_000/float64(width*height)))
+		width, height = max(1, int(float64(width)*scale)), max(1, int(float64(height)*scale))
 	}
-	return output.Bytes(), nil
+	for {
+		frame := img
+		if width != cfg.Width || height != cfg.Height {
+			scaled := image.NewNRGBA(image.Rect(0, 0, width, height))
+			imagedraw.ApproxBiLinear.Scale(scaled, scaled.Bounds(), img, img.Bounds(), draw.Src, nil)
+			frame = scaled
+		}
+		var output bytes.Buffer
+		if err = png.Encode(&output, frame); err != nil {
+			return nil, bad
+		}
+		if output.Len() <= maximum {
+			return output.Bytes(), nil
+		}
+		if !resize || max(width, height) <= 256 {
+			return nil, errors.New("После обработки изображение всё ещё слишком велико для экспорта оформления.")
+		}
+		scale := min(.85, .96*math.Sqrt(float64(maximum)/float64(output.Len())))
+		width, height = max(1, int(float64(width)*scale)), max(1, int(float64(height)*scale))
+	}
 }
 
 // Only standalone TrueType outlines, with a bounded, non-overlapping table

@@ -86,7 +86,7 @@ func (s *Service) LaunchWithOptions(id, name string, options LaunchOptions) erro
 		return e
 	}
 	r, e := s.readReceipt(id)
-	if e != nil || !s.Installed(id) {
+	if e != nil {
 		return fmt.Errorf("сначала установите выбранную версию")
 	}
 	s.mu.Lock()
@@ -209,6 +209,17 @@ func (s *Service) buildLaunch(r Receipt, name string, options LaunchOptions) (la
 	if options.Fullscreen {
 		game = append(game, "--fullscreen")
 	}
+	if options.QuickPlayWorld != "" {
+		if options.QuickPlayPort != 0 || !filepath.IsLocal(options.QuickPlayWorld) || filepath.Base(options.QuickPlayWorld) != options.QuickPlayWorld {
+			return launchSpec{}, errors.New("некорректный мир быстрого запуска")
+		}
+		for _, argument := range r.Profile.Arguments.Game {
+			if strings.Contains(string(argument), "--quickPlaySingleplayer") {
+				game = append(game, "--quickPlaySingleplayer", options.QuickPlayWorld)
+				break
+			}
+		}
+	}
 	if options.QuickPlayPort != 0 {
 		if options.QuickPlayPort < 1 || options.QuickPlayPort > 65535 {
 			return spec, fmt.Errorf("неверный порт P2P")
@@ -276,6 +287,7 @@ func supportsQuickPlay(profile Profile) bool {
 func (s *Service) launch(ctx context.Context, cancel context.CancelFunc, r Receipt, name string, options LaunchOptions) {
 	defer cancel()
 	var log *os.File
+	var repairAvailable bool
 	fail := func(e error) {
 		if log != nil {
 			fmt.Fprintf(log, "\nОшибка запуска: %v\n", e)
@@ -285,6 +297,7 @@ func (s *Service) launch(ctx context.Context, cancel context.CancelFunc, r Recei
 		s.state.Running = false
 		s.state.Stage = "Ошибка запуска"
 		s.state.Error = e.Error()
+		s.state.RepairAvailable = repairAvailable
 		s.cancel = nil
 		s.mu.Unlock()
 	}
@@ -306,16 +319,14 @@ func (s *Service) launch(ctx context.Context, cancel context.CancelFunc, r Recei
 	s.mu.Lock()
 	s.state.Log = logPath
 	s.mu.Unlock()
-	for _, f := range r.Files {
-		if e := ctx.Err(); e != nil {
-			fail(e)
-			return
-		}
-		path, e := join(s.Root, f.Path)
-		if e != nil || !validFile(path, f, true) {
-			fail(fmt.Errorf("повреждён или отсутствует файл %s; нажмите «Переустановить»", f.Path))
-			return
-		}
+	repaired, err := s.repairGameFiles(ctx, r, false)
+	if err != nil {
+		repairAvailable = ctx.Err() == nil
+		fail(err)
+		return
+	}
+	if len(repaired) > 0 {
+		fmt.Fprintf(log, "Sintedot: восстановлено перед запуском: %d\n", len(repaired))
 	}
 	if options.JavaPath != "" {
 		e = checkJavaForProfile(ctx, options.JavaPath, r.Profile.JavaVersion.MajorVersion)
@@ -324,6 +335,7 @@ func (s *Service) launch(ctx context.Context, cancel context.CancelFunc, r Recei
 		r.Java, e = s.ensureJava(ctx, r.Profile.JavaVersion.MajorVersion)
 	}
 	if e != nil {
+		repairAvailable = options.JavaPath == "" && ctx.Err() == nil
 		fail(e)
 		return
 	}
@@ -420,6 +432,12 @@ func (s *Service) launch(ctx context.Context, cancel context.CancelFunc, r Recei
 		cmd.Env = append(cmd.Environ(), overlayEnvironment(r, name, options)...)
 		cmd.Env = append(cmd.Env, "SINTET_BRIDGE_MAPPINGS="+bridgeMappings)
 	}
+	if overlayPath != "" && options.OverlayModsCatalog != nil {
+		if catalog, cleanup := startOverlayModCatalog(ctx, spec.Directory, options.OverlayModsCatalog); catalog != "" {
+			defer cleanup()
+			cmd.Env = append(cmd.Env, "SINTET_OVERLAY_MODS_CATALOG="+catalog)
+		}
+	}
 	if bridgeEnabled {
 		bridgeRun = rand.Text()
 		cmd.Env = append(cmd.Env, "SINTET_BRIDGE_RUN="+bridgeRun)
@@ -502,6 +520,32 @@ func (s *Service) launch(ctx context.Context, cancel context.CancelFunc, r Recei
 		s.state.Stage = "Игра закрыта"
 	}
 	s.mu.Unlock()
+}
+
+func startOverlayModCatalog(ctx context.Context, gameDirectory string, scan func(context.Context, string) ([]byte, error)) (string, func()) {
+	dir, err := os.MkdirTemp("", "sintet-overlay-mods-")
+	if err != nil {
+		return "", nil
+	}
+	path := filepath.Join(dir, "catalog.tsv")
+	ctx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		data, err := scan(ctx, gameDirectory)
+		if ctx.Err() != nil {
+			return
+		}
+		if err != nil {
+			data = []byte("error\n")
+		}
+		_ = save(path, data)
+	}()
+	return path, func() {
+		cancel()
+		<-done
+		_ = os.RemoveAll(dir)
+	}
 }
 
 func overlayEnvironment(r Receipt, name string, options LaunchOptions) []string {

@@ -236,19 +236,28 @@ public:
 };
 
 inline void DrawSurface(Backdrop& backdrop,ImDrawList* draw,ImVec2 position,ImVec2 size,float scale,float alpha,float rounding,float sceneDim,
-                        const SintetOverlayStyle::Appearance& material=SintetOverlayStyle::style){
+                        const SintetOverlayStyle::Appearance& material=SintetOverlayStyle::style,bool stableCapture=false,
+                        float captureHeight=0.f){
  const ImVec2 end(position.x+size.x,position.y+size.y);
  draw->PushClipRectFullScreen();
  if(material.acrylic&&material.opacity<1.f&&material.blur>0.f){
   const auto screen=ImGui::GetIO().DisplaySize;
   const float blur=material.blur*scale;
   const int padding=static_cast<int>(std::ceil(blur))+2;
-  const int left=std::max(0,static_cast<int>(std::floor(position.x))-padding);
-  const int top=std::max(0,static_cast<int>(std::floor(position.y))-padding);
+  int left=std::max(0,static_cast<int>(std::floor(position.x))-padding);
+  int top=std::max(0,static_cast<int>(std::floor(position.y))-padding);
   const int right=std::min(static_cast<int>(screen.x),static_cast<int>(std::ceil(end.x))+padding);
   const int bottom=std::min(static_cast<int>(screen.y),static_cast<int>(std::ceil(end.y))+padding);
-  const int width=right-left,height=bottom-top;
-  if(const GLuint texture=backdrop.capture(left,static_cast<int>(screen.y)-bottom,width,height,blur)){
+  int width=right-left,height=bottom-top;
+  if(stableCapture){
+   // Keep the capture textures the same size while a card crosses the screen edge.
+   width=std::min(static_cast<int>(screen.x),static_cast<int>(std::ceil(size.x))+2*padding+1);
+   height=std::min(static_cast<int>(screen.y),static_cast<int>(std::ceil(std::max(size.y,captureHeight)))+2*padding+1);
+   left=std::clamp(left,0,static_cast<int>(screen.x)-width);
+   top=std::clamp(top,0,static_cast<int>(screen.y)-height);
+  }
+  const int captureBottom=static_cast<int>(screen.y)-top-height;
+  if(const GLuint texture=backdrop.capture(left,captureBottom,width,height,blur)){
    const ImVec2 uv0((position.x-left)/width,1.f-(position.y-top)/height);
    const ImVec2 uv1((end.x-left)/width,1.f-(end.y-top)/height);
    const float light=1.f-sceneDim;

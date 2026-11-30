@@ -44,6 +44,8 @@ public final class SintetBridge {
  private static final Map<String,String> mappings=new HashMap<>();
  private static final Map<String,String> fields=new HashMap<>();
  private static boolean activityFieldsResolved;
+ private static volatile Object observedLocalWorld, permittedLocalWorld;
+ private static Object publishedReceivedWorld;
  private static final AtomicBoolean worldProbePending = new AtomicBoolean();
  private static volatile boolean worldProbeDisabled, joinReady;
  private static volatile boolean mixedLobbyReady;
@@ -128,6 +130,7 @@ public final class SintetBridge {
    if(levelField==null)return;
    Object level=levelField.get(game);
    if(level==null){
+    observedLocalWorld=null;permittedLocalWorld=null;
     activity=new Activity("menu",null,null);
     Object screen=screenField==null?null:screenField.get(game);
     for(Class<?> type=screen==null?null:screen.getClass();type!=null;type=type.getSuperclass()){
@@ -145,11 +148,20 @@ public final class SintetBridge {
     catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
    }
    Object localServer=integratedServerField==null?null:integratedServerField.get(game);
+   observedLocalWorld=localServer;
    updateLegacyCapacity(localServer);
    if(localServer!=null) {
     String listener = gameClass.getName().equals("net.minecraft.class_310") ? "net.minecraft.class_3248"
       : obfuscated(gameClass) ? mappings.get(MixedLobbyLogin.LISTENER) : MixedLobbyLogin.LISTENER;
     mixedLobbyReady=MixedLobbyLogin.available(gameClass.getClassLoader(),listener);
+    if(permittedLocalWorld==localServer && publishedReceivedWorld != localServer){
+     permittedLocalWorld=null;
+     publishedReceivedWorld=localServer;
+     try { publishReceivedWorld(localServer); }
+     catch (Exception | LinkageError error) {
+      System.err.println("[Sintet Bridge] Could not open the received world to LAN: "+error);
+     }
+    }
    }
    if(localServer!=null){activity=new Activity("singleplayer",null,null,voiceCoordinates);return;}
    try {
@@ -169,6 +181,23 @@ public final class SintetBridge {
    worldProbeDisabled = true;
    System.err.println("[Sintet Bridge] World probe unavailable: "+error);
   }
+ }
+ private static void publishReceivedWorld(Object server) throws Exception {
+  Method publish = null;
+  for(Method candidate : server.getClass().getDeclaredMethods()){
+   Class<?>[] parameters=candidate.getParameterTypes();
+   if(Modifier.isStatic(candidate.getModifiers()) || candidate.getReturnType()!=boolean.class ||
+      parameters.length!=3 || !parameters[0].isEnum() || parameters[1]!=boolean.class || parameters[2]!=int.class)continue;
+   if(publish!=null)throw new NoSuchMethodException("Ambiguous LAN method");
+   publish=candidate;
+  }
+  if(publish==null)throw new NoSuchMethodException("LAN method is unavailable");
+  int port;
+  try (java.net.ServerSocket socket=new java.net.ServerSocket(0)) { port=socket.getLocalPort(); }
+  publish.setAccessible(true);
+  // Null leaves each player's mode at the world's default. LAN does not enable cheats.
+  if(!Boolean.TRUE.equals(publish.invoke(server,null,false,port)))throw new IOException("LAN port unavailable");
+  System.out.println("[Sintet Bridge] Started serving on "+port);
  }
  private static void updateLegacyCapacity(Object server){
   int capacity=lobbyCapacity;
@@ -275,11 +304,13 @@ public final class SintetBridge {
    activityHeader(c,"X-Sintet-Server-Name",current.serverName);
    activityHeader(c,"X-Sintet-Server-Address",current.serverAddress);
   }
+  final Object commandWorld=observedLocalWorld;
   try {
    if(body!=null){c.setRequestMethod("POST");c.setDoOutput(true);try(OutputStream out=c.getOutputStream()){out.write(body.getBytes(StandardCharsets.UTF_8));}}
    if(c.getResponseCode()!=200)throw new IOException("IPC status "+c.getResponseCode());
    if(path.equals("/game/command")){
     voiceTracking="1".equals(c.getHeaderField("X-Sintet-Voice-Track"));
+    if("1".equals(c.getHeaderField("X-Sintet-World-Open")))permittedLocalWorld=commandWorld;
     shaderCommand=c.getHeaderField("X-Sintet-Shader-Reload");
     int capacity=Math.max(8,Math.min(150,c.getHeaderFieldInt("X-Sintet-Lobby-Capacity",8)));
     if(lobbyCapacity!=capacity){

@@ -263,7 +263,7 @@ func (n *worldNBT) fields(depth int) map[string]worldTag {
 		}
 		name, start := n.name(), n.pos
 		n.skip(kind, depth+1)
-		if depth == 0 && name == "Data" || depth == 1 && slices.Contains([]string{"LevelName", "Difficulty", "DifficultyLocked", "hardcore", "allowCommands", "DataPacks"}, name) || depth == 2 && (name == "Enabled" || name == "Disabled") {
+		if depth == 0 && name == "Data" || depth == 1 && slices.Contains([]string{"LevelName", "Difficulty", "DifficultyLocked", "hardcore", "allowCommands", "DataPacks", "Player"}, name) || depth == 2 && (name == "Enabled" || name == "Disabled") {
 			if _, exists := fields[name]; exists {
 				n.invalid = true
 			}

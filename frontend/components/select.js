@@ -30,10 +30,10 @@
       this.menu = document.createElement('div');
       this.menu.className = 's-select-menu';
       this.compact = source.hasAttribute('data-compact-select');
-      if (this.compact) {
-        this.menu.classList.add('s-select-menu-compact');
-        this.menu.popover = 'manual';
-      }
+      this.floating = this.compact || source.hasAttribute('data-floating-select');
+      if (this.compact) this.menu.classList.add('s-select-menu-compact');
+      if (this.floating) this.menu.popover = 'manual';
+      if (source.hasAttribute('data-lobby-recipient')) this.menu.classList.add('s-select-lobby-recipient');
       if (source.form?.id) this.menu.dataset.form = source.form.id;
       this.menu.id = `s-select-${++nextId}`;
       this.menu.setAttribute('role', 'listbox');
@@ -99,13 +99,13 @@
       this.refresh();
       active = this;
       this.menu.hidden = false;
-      if (this.compact) this.menu.showPopover();
+      if (this.floating) this.menu.showPopover();
       this.button.setAttribute('aria-expanded', 'true');
       this.position();
       this.highlight(this.validIndex(this.source.selectedIndex));
     }
     close() {
-      if (this.compact && this.menu.matches(':popover-open')) this.menu.hidePopover();
+      if (this.floating && this.menu.matches(':popover-open')) this.menu.hidePopover();
       this.menu.hidden = true;
       this.button.setAttribute('aria-expanded', 'false');
       this.button.removeAttribute('aria-activedescendant');
@@ -123,7 +123,7 @@
       // block. Keep the popup in the top layer, but compensate its origin.
       const host = this.menu.parentElement;
       let originX = 0, originY = 0;
-      if (!this.compact && host !== document.body) {
+      if (!this.floating && host !== document.body) {
         const style = getComputedStyle(host);
         if (style.transform !== 'none' || style.filter !== 'none' || style.backdropFilter && style.backdropFilter !== 'none' || style.perspective !== 'none') {
           const hostRect = host.getBoundingClientRect();
@@ -142,7 +142,12 @@
       this.items.forEach((item, i) => item.classList.toggle('is-focused', i === index));
       if (this.items[index]) {
         this.button.setAttribute('aria-activedescendant', this.items[index].id);
-        this.items[index].scrollIntoView({block: 'nearest'});
+        if (this.floating) {
+          const item = this.items[index].getBoundingClientRect();
+          const menu = this.menu.getBoundingClientRect();
+          if (item.top < menu.top) this.menu.scrollTop += item.top - menu.top;
+          else if (item.bottom > menu.bottom) this.menu.scrollTop += item.bottom - menu.bottom;
+        } else this.items[index].scrollIntoView({block: 'nearest'});
       }
     }
     move(direction) {

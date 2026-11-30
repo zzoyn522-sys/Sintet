@@ -21,7 +21,7 @@ const (
 	windowWidth     = 1100
 	windowHeight    = 700
 	fontLimit       = 12 << 20
-	backgroundLimit = 150 << 20
+	backgroundLimit = sldcfg.MaxBackgroundSource
 	backgroundRoute = "/custom-background/"
 )
 

@@ -112,6 +112,17 @@ DWORD WINAPI poll(void*) {
    state.noPack=value.value("noPack",false);
    state.lobbyConnected=value.value("lobbyConnected",false);
    state.hostNeedsPack=value.value("hostNeedsPack",false);
+   const auto world=value.value("worldTransfer",Json());
+   if(world.is_object()){
+    state.worldTransferID=world.value("id","");
+    state.worldPhase=world.value("phase","");
+    state.worldOffer=world.value("available",false);
+    state.worldSender=world.value("mine",false);
+    state.worldWorking=world.value("waiting",false);
+    state.worldLaunch=world.value("launch",false);
+    state.worldStage=world.value("label","");
+    state.worldFailure=world.value("failure","");
+   }
    state.voiceEnabled=value.value("voiceEnabled",false);state.voiceError=value.value("voiceError","");
    state.voiceSpatial=value.value("voiceSpatial",true);
    state.voiceRange=value.value("voiceRange",48);

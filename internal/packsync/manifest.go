@@ -65,14 +65,14 @@ func transientConfigPath(value string) bool {
 	return false
 }
 
-func AllowedPath(value string) bool {
+var reservedDevicePattern = regexp.MustCompile(`^(COM|LPT)[1-9¹²³]$`)
+
+// PortablePath checks a relative slash-separated path for Windows and Unix.
+func PortablePath(value string) bool {
 	if len(value) > 240 || strings.ContainsAny(value, "\\:\x00\r\n") || strings.HasPrefix(value, "/") || path.Clean(value) != value {
 		return false
 	}
 	parts := strings.Split(value, "/")
-	if len(parts) < 2 {
-		return false
-	}
 	for _, part := range parts {
 		if part == "" || part == "." || part == ".." || strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
 			return false
@@ -83,9 +83,20 @@ func AllowedPath(value string) bool {
 			}
 		}
 		stem := strings.ToUpper(strings.TrimSpace(strings.SplitN(part, ".", 2)[0]))
-		if stem == "CON" || stem == "PRN" || stem == "AUX" || stem == "NUL" || stem == "CONIN$" || stem == "CONOUT$" || regexp.MustCompile(`^(COM|LPT)[1-9¹²³]$`).MatchString(stem) {
+		if stem == "CON" || stem == "PRN" || stem == "AUX" || stem == "NUL" || stem == "CONIN$" || stem == "CONOUT$" || reservedDevicePattern.MatchString(stem) {
 			return false
 		}
+	}
+	return true
+}
+
+func AllowedPath(value string) bool {
+	if !PortablePath(value) {
+		return false
+	}
+	parts := strings.Split(value, "/")
+	if len(parts) < 2 {
+		return false
 	}
 	if parts[0] == "mods" {
 		return len(parts) == 2 && strings.EqualFold(path.Ext(value), ".jar")

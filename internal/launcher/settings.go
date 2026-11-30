@@ -154,6 +154,7 @@ type LaunchOptions struct {
 	OverlayAppearance        string
 	GamePreferences          GamePreferences
 	QuickPlayPort            int
+	QuickPlayWorld           string
 	OpenOverlayLobby         bool
 	LauncherVersion          string
 	ObserveLog               func([]byte)
@@ -167,6 +168,7 @@ type LaunchOptions struct {
 	OverlayNetworkPinFile    string
 	OverlayMiniPlayerPinFile string
 	OverlayScreenshotsRoot   string
+	OverlayModsCatalog       func(context.Context, string) ([]byte, error)
 	InterfaceLanguage        string
 	OverlayHotkey            string
 	OverlayBuildName         string
@@ -262,7 +264,7 @@ func (s *Service) ProfileDirectory(id, mode string) (string, error) {
 		return "", fmt.Errorf("неверный режим папок")
 	}
 	r, err := s.readReceipt(id)
-	if err != nil || !s.Installed(id) {
+	if err != nil {
 		return "", fmt.Errorf("сначала установите выбранную версию")
 	}
 	if err = validateID(r.Base); err != nil {

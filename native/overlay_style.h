@@ -17,6 +17,9 @@ struct Appearance {
  float scale=1.f;
  float width=360.f;
  float rounding=16.f;
+ float controlOpacity=.76f;
+ bool hideWelcome=false;
+ int miniPlayer=0;
  ImVec4 surface{24.f/255,24.f/255,24.f/255,1};
  ImVec4 text{237.f/255,237.f/255,237.f/255,1};
  ImVec4 accent{210.f/255,210.f/255,210.f/255,1};
@@ -34,16 +37,20 @@ inline ImVec4 Accent(float amount){return Blend(style.surface,style.accent,amoun
 
 // Inner controls let their panel's already blurred surface show through.
 inline ImVec4 ControlFill(ImVec4 color,float opacity=.76f){
- if(style.opacity<1.f)color.w*=opacity;
+ if(style.opacity<1.f||style.controlOpacity!=.76f)
+  color.w*=std::clamp(style.controlOpacity+(opacity-.76f),0.f,1.f);
  return color;
 }
 
 inline bool Parse(const char* raw,Appearance& result){
  std::stringstream input(raw);
- std::string field[11];
- for(int i=0;i<8;++i)if(!std::getline(input,field[i],','))return false;
- const bool extended=std::getline(input,field[8],',').good();
- if(extended&&(!std::getline(input,field[9],',')||!std::getline(input,field[10],',')))return false;
+ std::string field[14],value;
+ int count=0;
+ while(std::getline(input,value,',')){
+  if(count==14)return false;
+  field[count++]=value;
+ }
+ if((count!=8&&count!=11&&count!=14)||input.str().back()==',')return false;
  if((field[0]!="top"&&field[0]!="right"&&field[0]!="bottom")||
     (field[1]!="acrylic"&&field[1]!="tint"&&field[1]!="solid"))return false;
  auto parseColor=[](const std::string& text,ImVec4& color){
@@ -62,13 +69,21 @@ inline bool Parse(const char* raw,Appearance& result){
  Appearance next;
  if(!parseColor(field[2],next.surface)||!parseColor(field[3],next.text)||!parseColor(field[4],next.accent)||
     !parseNumber(field[5],100,next.opacity)||!parseNumber(field[6],24,next.blur)||!parseNumber(field[7],100,next.dim))return false;
- if(extended){
+ if(count>=11){
   float scale=0,width=0,rounding=0;
   if(!parseNumber(field[8],125,scale)||!parseNumber(field[9],520,width)||!parseNumber(field[10],28,rounding)||
      (scale&&scale<75)||(width&&width<350)||(rounding&&rounding<4))return false;
   if(scale)next.scale=scale/100;
   if(width)next.width=width;
   if(rounding)next.rounding=rounding;
+ }
+ if(count==14){
+  float opacity=0,hideWelcome=0,miniPlayer=0;
+  if(!parseNumber(field[11],100,opacity)||(opacity&&opacity<25)||
+     !parseNumber(field[12],1,hideWelcome)||!parseNumber(field[13],3,miniPlayer))return false;
+  if(opacity)next.controlOpacity=opacity/100;
+  next.hideWelcome=hideWelcome!=0;
+  next.miniPlayer=static_cast<int>(miniPlayer);
  }
  next.vertical=field[0]=="right";
  next.bottom=field[0]=="bottom";

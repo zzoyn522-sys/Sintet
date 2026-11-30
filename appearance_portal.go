@@ -179,20 +179,6 @@ func (a *App) appearanceDraft(index int, current *Appearance) (int, AppearanceSl
 	}
 	p := sldcfg.Package{Name: slot.Name, Settings: settings, CreatorVersion: slot.CreatorVersion}
 	p.Settings.Background, p.Settings.FontFile = "", ""
-	if name := settings.Background; name != "" {
-		ext := strings.ToLower(filepath.Ext(name))
-		if ext == ".mp4" || ext == ".webm" {
-			return index, slot, nil, errors.New("В выбранном оформлении сохранён видеофон. Для экспорта в .sldcfg выбери изображение.")
-		}
-		source, err := readLimitedFile(filepath.Join(a.backgroundDir, name), sldcfg.MaxBackground)
-		if err != nil {
-			return index, slot, nil, err
-		}
-		p.Background, err = sldcfg.PreparePNG(source, false)
-		if err != nil {
-			return index, slot, nil, err
-		}
-	}
 	if name := settings.FontFile; name != "" {
 		if filepath.Ext(name) != ".ttf" {
 			return index, slot, nil, errors.New("Для подписи выбери шрифт TrueType (.ttf).")
@@ -214,5 +200,29 @@ func (a *App) appearanceDraft(index int, current *Appearance) (int, AppearanceSl
 		}
 	}
 	data, err := sldcfg.MarshalDraft(p)
+	if err != nil {
+		return index, slot, nil, err
+	}
+	// Keep the request under the signing endpoint's body limit, including the font and icon.
+	const maxHostedDraft = 4 << 20
+	remaining := maxHostedDraft - len(data)
+	if remaining <= 0 {
+		return index, slot, nil, errors.New("Оформление слишком велико для экспорта. Выбери шрифт или иконку меньшего размера.")
+	}
+	if name := settings.Background; name != "" {
+		ext := strings.ToLower(filepath.Ext(name))
+		if ext == ".mp4" || ext == ".webm" {
+			return index, slot, nil, errors.New("В выбранном оформлении сохранён видеофон. Для экспорта в .sldcfg выбери изображение.")
+		}
+		source, err := readLimitedFile(filepath.Join(a.backgroundDir, name), sldcfg.MaxBackgroundSource)
+		if err != nil {
+			return index, slot, nil, err
+		}
+		p.Background, err = sldcfg.PrepareBackgroundPNG(source, remaining)
+		if err != nil {
+			return index, slot, nil, err
+		}
+		data, err = sldcfg.MarshalDraft(p)
+	}
 	return index, slot, data, err
 }

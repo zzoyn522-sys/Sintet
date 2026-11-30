@@ -120,8 +120,10 @@ func (s *Service) ensureJava(ctx context.Context, major int) (string, error) {
 		var found string
 		_ = filepath.WalkDir(dir, func(p string, d os.DirEntry, e error) error {
 			if e == nil && !d.IsDir() && d.Name() == "java.exe" && filepath.Base(filepath.Dir(p)) == "bin" {
-				found = p
-				return filepath.SkipAll
+				if info, err := d.Info(); err == nil && info.Mode().IsRegular() && info.Size() > 0 {
+					found = p
+					return filepath.SkipAll
+				}
 			}
 			return nil
 		})
@@ -181,10 +183,36 @@ func (s *Service) ensureJava(ctx context.Context, major int) (string, error) {
 	if data, e := cmd.CombinedOutput(); e != nil {
 		return "", fmt.Errorf("Java не запускается: %s: %w", data, e)
 	}
-	if e = os.Rename(tmp, dir); e != nil {
+	if e = replaceIncompleteRuntime(tmp, dir); e != nil {
 		return "", e
 	}
 	return find(dir), nil
+}
+
+func replaceIncompleteRuntime(source, target string) error {
+	if _, err := os.Lstat(target); errors.Is(err, os.ErrNotExist) {
+		return os.Rename(source, target)
+	} else if err != nil {
+		return err
+	}
+	backup, err := os.MkdirTemp(filepath.Dir(target), ".previous-java-")
+	if err != nil {
+		return err
+	}
+	previous := filepath.Join(backup, "runtime")
+	if err := os.Rename(target, previous); err != nil {
+		_ = os.Remove(backup)
+		return err
+	}
+	if err := os.Rename(source, target); err != nil {
+		if restoreErr := os.Rename(previous, target); restoreErr != nil {
+			return errors.Join(err, fmt.Errorf("резервная папка Java %s: %w", previous, restoreErr))
+		}
+		_ = os.Remove(backup)
+		return err
+	}
+	_ = os.RemoveAll(backup)
+	return nil
 }
 func mergeProfiles(base, child Profile) Profile {
 	out := base
@@ -422,6 +450,9 @@ func (s *Service) prepare(ctx context.Context, r *Receipt) error {
 			for name, asset := range index.Objects {
 				if e := ctx.Err(); e != nil {
 					return e
+				}
+				if len(asset.Hash) != 40 || !safeID.MatchString(asset.Hash) {
+					return fmt.Errorf("неверный asset hash")
 				}
 				src := filepath.Join(s.Root, "assets", "objects", asset.Hash[:2], asset.Hash)
 				targets := []string{}

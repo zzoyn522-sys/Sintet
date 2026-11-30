@@ -18,27 +18,29 @@ import (
 )
 
 type State struct {
-	GameBridgeRun string  `json:"-"`
-	GameVersion   string  `json:"-"`
-	GameLoader    string  `json:"-"`
-	GameBuild     string  `json:"-"`
-	GameStarted   int64   `json:"-"`
-	GameAccount   string  `json:"-"`
-	PID           int     `json:"pid,omitempty"`
-	Directory     string  `json:"directory,omitempty"`
-	Busy          bool    `json:"busy"`
-	Running       bool    `json:"running"`
-	Profile       string  `json:"profile"`
-	Stage         string  `json:"stage"`
-	Percent       float64 `json:"percent"`
-	Done          int64   `json:"done"`
-	Total         int64   `json:"total"`
-	Files         int64   `json:"files"`
-	FileCount     int64   `json:"fileCount"`
-	Error         string  `json:"error"`
-	LaunchWarning string  `json:"launchWarning,omitempty"`
-	ErrorDetails  string  `json:"errorDetails,omitempty"`
-	Log           string  `json:"log"`
+	GameBridgeRun   string  `json:"-"`
+	GameVersion     string  `json:"-"`
+	GameLoader      string  `json:"-"`
+	GameBuild       string  `json:"-"`
+	GameStarted     int64   `json:"-"`
+	GameAccount     string  `json:"-"`
+	PID             int     `json:"pid,omitempty"`
+	Directory       string  `json:"directory,omitempty"`
+	Busy            bool    `json:"busy"`
+	Running         bool    `json:"running"`
+	Repairing       bool    `json:"-"`
+	RepairAvailable bool    `json:"repairAvailable,omitempty"`
+	Profile         string  `json:"profile"`
+	Stage           string  `json:"stage"`
+	Percent         float64 `json:"percent"`
+	Done            int64   `json:"done"`
+	Total           int64   `json:"total"`
+	Files           int64   `json:"files"`
+	FileCount       int64   `json:"fileCount"`
+	Error           string  `json:"error"`
+	LaunchWarning   string  `json:"launchWarning,omitempty"`
+	ErrorDetails    string  `json:"errorDetails,omitempty"`
+	Log             string  `json:"log"`
 }
 type Service struct {
 	Root          string
@@ -260,7 +262,7 @@ func (s *Service) StartInstallAs(id, base, kind, loaderVersion, javaPath string)
 	return s.startInstallAs(id, base, kind, loaderVersion, javaPath)
 }
 
-func (s *Service) startInstallAs(id, base, kind, loaderVersion, javaPath string) error {
+func validateInstallIdentity(id, base, kind, loaderVersion string) error {
 	if e := validateID(id); e != nil {
 		return e
 	}
@@ -276,6 +278,13 @@ func (s *Service) startInstallAs(id, base, kind, loaderVersion, javaPath string)
 	}
 	if kind != "vanilla" && kind != "fabric" && kind != "forge" && kind != "neoforge" {
 		return fmt.Errorf("неизвестный загрузчик")
+	}
+	return nil
+}
+
+func (s *Service) startInstallAs(id, base, kind, loaderVersion, javaPath string) error {
+	if err := validateInstallIdentity(id, base, kind, loaderVersion); err != nil {
+		return err
 	}
 	s.mu.Lock()
 	if s.state.Busy || s.state.Running {
@@ -568,8 +577,8 @@ func (s *Service) Installations() []InstalledProfile {
 	result := []InstalledProfile{}
 	paths, _ := filepath.Glob(filepath.Join(s.Root, ".sintet", "installed", "*.json"))
 	for _, path := range paths {
-		var r Receipt
-		if readJSON(path, &r) == nil && filepath.Base(path) == r.ID+".json" && s.Installed(r.ID) {
+		id := strings.TrimSuffix(filepath.Base(path), ".json")
+		if r, err := s.readReceipt(id); err == nil && r.Base != "" && r.Loader != "" {
 			result = append(result, InstalledProfile{ID: r.ID, Base: r.Base, Loader: r.Loader, LoaderVersion: r.LoaderVersion})
 		}
 	}

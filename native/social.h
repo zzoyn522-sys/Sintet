@@ -43,6 +43,8 @@ struct State {
  bool enabled=false,busy=false,gameReady=false,gameJoining=false,leader=false,offline=false,reconnecting=false;
  bool worldReady=false,autoConnect=false,inWorld=false,friendsOpen=false,friendLobbiesAvailable=false,voiceEnabled=false,voiceSpatial=true;
  std::string voiceError;
+ std::string worldTransferID,worldPhase,worldStage,worldFailure;
+ bool worldOffer=false,worldSender=false,worldWorking=false,worldLaunch=false;
  bool preGameLobby=false,noPack=false,lobbyConnected=false,hostNeedsPack=false;
  bool turnActive=false;
  long long turnUsed=0,turnLimit=0,turnNotice=0;

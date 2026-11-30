@@ -131,6 +131,14 @@ func (m *socialManager) applyLobbyHostLocked(selection lobbyHostSelection) {
 	}
 }
 
+// The automatic choice must publish a running named build with its files.
+func lobbyCreationProfile(requested string, game launcher.State) string {
+	if requested == manualLobbyProfile && game.Running && strings.HasPrefix(game.Profile, "build-") {
+		return game.Profile
+	}
+	return requested
+}
+
 func (m *socialManager) lobbyHostProfile(requested string) (string, error) {
 	state := m.app.service.State()
 	if state.Running {

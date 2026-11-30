@@ -9,7 +9,29 @@ function colorChannels(value) {
 
 function randomPoint() {
   const lifetime = 12 + Math.random() * 12;
-  return {x:Math.random(), y:Math.random(), depth:Math.random(), age:Math.random() * lifetime, lifetime};
+  return {x:Math.random(), y:Math.random(), depth:Math.random(), age:Math.random() * lifetime, lifetime,
+    phase:Math.random() * Math.PI * 2};
+}
+
+function snowCrystal(rgb) {
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = 64;
+  const brush = sprite.getContext('2d');
+  brush.translate(32, 32);
+  brush.strokeStyle = `rgb(${rgb})`;
+  brush.lineCap = 'round';
+  brush.lineWidth = 3;
+  for (let arm = 0; arm < 6; arm++) {
+    brush.beginPath();
+    brush.moveTo(0, 0);
+    brush.lineTo(0, -27);
+    brush.moveTo(-7, -22);
+    brush.lineTo(0, -15);
+    brush.lineTo(7, -22);
+    brush.stroke();
+    brush.rotate(Math.PI / 3);
+  }
+  return sprite;
 }
 
 function wrapPosition(position) {
@@ -34,6 +56,7 @@ export function configureEffects(canvas, next) {
   const context = canvas.getContext('2d', {alpha:true});
   if (!context) return;
   let width = 0, height = 0, ratio = 1, frame = 0, lastTime = 0, elapsed = 0;
+  let crystal, crystalColor;
   const particles = [];
 
   function resize() {
@@ -127,13 +150,49 @@ export function configureEffects(canvas, next) {
     context.fill();
   }
 
+  function drawSnow(point, delta, rgb) {
+    const depth = config.particleDepth / 100;
+    const near = .5 + (point.depth - .5) * depth;
+    const movement = delta * config.speed / 50;
+    point.age = (point.age + movement) % point.lifetime;
+    const sway = config.snowSway / 100 * Math.sin(point.phase + elapsed * (1.15 + point.depth));
+    const perspective = .55 + near * 1.15;
+    point.x = wrapPosition(point.x + (config.particleSpeedX * .58 + sway * 22) * movement * perspective / width);
+    point.y = wrapPosition(point.y + config.particleSpeedY * .86 * movement * perspective / height);
+    const life = Math.sin(Math.PI * point.age / point.lifetime) ** 2;
+    const opacity = config.particleOpacity / 100 * (.31 + near * .65) * (1 - config.particleFade / 100 * (1 - life));
+    if (opacity < .004) return;
+    const min = config.particleMinSize;
+    const size = min + (Math.max(min, config.particleMaxSize) - min) * near ** 1.45;
+    const x = point.x * width;
+    const y = point.y * height;
+    if (size >= 6) {
+      context.save();
+      context.globalAlpha = opacity;
+      context.translate(x, y);
+      context.rotate(point.phase + elapsed * (point.depth - .5) * .62 * config.speed / 50);
+      context.drawImage(crystal, -size / 2, -size / 2, size, size);
+      context.restore();
+    } else {
+      context.fillStyle = `rgba(${rgb},${opacity})`;
+      context.beginPath();
+      context.arc(x, y, size / 2, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+
   function drawFrame(delta = 0) {
     if (!width || !height) return;
     context.clearRect(0, 0, width, height);
     drawGlints(colorChannels(config.glintColor).join(','));
     resizeList(particles, config.particlesEnabled ? Math.min(180, Math.max(0, Number(config.particleCount || 0))) : 0);
     const particleRGB = colorChannels(config.particleColor).join(',');
-    for (const point of particles) drawParticle(point, delta, particleRGB);
+    if (config.particlesSnow && crystalColor !== particleRGB) {
+      crystalColor = particleRGB;
+      crystal = snowCrystal(particleRGB);
+    }
+    const draw = config.particlesSnow ? drawSnow : drawParticle;
+    for (const point of particles) draw(point, delta, particleRGB);
   }
 
   function stop() {

@@ -8,9 +8,42 @@ import (
 	"encoding/binary"
 	"errors"
 	"image"
+	"image/jpeg"
 	"image/png"
+	randv2 "math/rand/v2"
 	"testing"
 )
+
+func TestPrepareBackgroundPNGScalesToPackageLimits(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		maximum int
+	}{
+		{"dimensions", MaxBackground},
+		{"request budget", 64 << 10},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := image.NewRGBA(image.Rect(0, 0, 3000, 1500))
+			random := randv2.NewChaCha8([32]byte{})
+			_, _ = random.Read(source.Pix)
+			for i := 3; i < len(source.Pix); i += 4 {
+				source.Pix[i] = 255
+			}
+			var input bytes.Buffer
+			if err := jpeg.Encode(&input, source, nil); err != nil {
+				t.Fatal(err)
+			}
+			background, err := PrepareBackgroundPNG(input.Bytes(), tc.maximum)
+			if err != nil || !validPNG(background, 2560, tc.maximum) {
+				t.Fatalf("invalid export background (%d bytes): %v", len(background), err)
+			}
+			cfg, err := png.DecodeConfig(bytes.NewReader(background))
+			if err != nil || cfg.Width > 2560 || max(cfg.Width-2*cfg.Height, 2*cfg.Height-cfg.Width) > 2 {
+				t.Fatalf("unexpected image size %+v: %v", cfg, err)
+			}
+		})
+	}
+}
 
 func TestOpenRejectsUntrustedBeforeDecompression(t *testing.T) {
 	pub, key, _ := ed25519.GenerateKey(rand.Reader)
@@ -441,8 +474,69 @@ func TestOverlayLayoutOptionsRoundTrip(t *testing.T) {
 	if err != nil || verified.Settings != settings || verified.FormatVersion != 11 {
 		t.Fatalf("signed layout settings lost: %+v, %v", verified.Settings.Overlay, err)
 	}
-	if got := settings.Overlay.RendererSettings("#ff77aa"); got != "bottom,acrylic,#181818,#ededed,#ff77aa,72,21,21,115,475,21" {
+	if got := settings.Overlay.RendererSettings("#ff77aa"); got != "bottom,acrylic,#181818,#ededed,#ff77aa,72,21,21,115,475,21,0,0,0" {
 		t.Fatalf("unexpected renderer settings: %q", got)
+	}
+}
+
+func TestOverlayGameOptionsRoundTrip(t *testing.T) {
+	settings := Default()
+	settings.Overlay.ControlOpacity = 58
+	settings.Overlay.HideWelcome = true
+	settings.Overlay.MiniPlayer = 2
+	pack := Package{Name: "Overlay game options", Settings: settings}
+	draft, err := MarshalDraft(pack)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := OpenDraft(draft)
+	if err != nil || decoded.FormatVersion != 17 || decoded.Settings != settings {
+		t.Fatalf("draft settings lost: %+v, %v", decoded.Settings.Overlay, err)
+	}
+	pub, key, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signed, err := Seal(decoded, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	verified, err := Open(signed, pub)
+	if err != nil || verified.FormatVersion != 17 || verified.Settings != settings {
+		t.Fatalf("signed settings lost: %+v, %v", verified.Settings.Overlay, err)
+	}
+	if got := verified.Settings.Overlay.RendererSettings(""); got != "top,acrylic,#181818,#ededed,#d2d2d2,72,21,21,0,0,0,58,1,2" {
+		t.Fatalf("unexpected renderer settings: %q", got)
+	}
+}
+
+func TestSnowAppearanceRoundTrip(t *testing.T) {
+	settings := Default()
+	settings.ParticlesSnow = true
+	settings.SnowSway = 0
+	settings.ParticleMinSize = 2
+	settings.ParticleMaxSize = 13
+	settings.ParticleSpeedY = 48
+	pack := Package{Name: "Snow", Settings: settings}
+	draft, err := MarshalDraft(pack)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := OpenDraft(draft)
+	if err != nil || decoded.FormatVersion != 18 || decoded.Settings != settings {
+		t.Fatalf("snow settings lost in draft: %v", err)
+	}
+	pub, key, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signed, err := Seal(decoded, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	verified, err := Open(signed, pub)
+	if err != nil || verified.Settings != settings {
+		t.Fatalf("snow settings lost in signed theme: %v", err)
 	}
 }
 

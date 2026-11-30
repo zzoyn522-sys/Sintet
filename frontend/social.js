@@ -327,6 +327,209 @@
  lobbyWarning.hidden=true;
  footer.prepend(lobbyWarning);
  function element(tag,cls,text){const node=document.createElement(tag);if(cls)node.className=cls;if(text)node.textContent=text;return node}
+ const worldTransferPanel=element('section','lobby-world-transfer');
+ const worldTransferHeader=element('div','lobby-world-transfer-header');
+ const worldTransferIcon=element('span','lobby-world-transfer-icon');
+ worldTransferIcon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg>';
+ const worldTransferTitle=element('strong','','Передать мир другу');
+ const worldTransferCopy=element('div','lobby-world-transfer-copy');
+ const worldTransferStatus=element('p','lobby-world-transfer-status');
+ worldTransferStatus.setAttribute('role','status');
+ worldTransferCopy.append(worldTransferTitle,worldTransferStatus);
+ const worldTransferCancel=element('button','lobby-world-transfer-cancel');
+ worldTransferCancel.type='button';
+ worldTransferCancel.title='Отменить передачу';
+ worldTransferCancel.setAttribute('aria-label','Отменить передачу');
+ worldTransferCancel.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
+ worldTransferCancel.onclick=()=>act('world-cancel');
+ worldTransferHeader.append(worldTransferIcon,worldTransferCopy,worldTransferCancel);
+ const worldTransferSteps=element('ol','lobby-world-transfer-steps');
+ worldTransferSteps.setAttribute('aria-label','Этапы передачи мира');
+ for(const title of ['Сборка','Передача','Запуск'])worldTransferSteps.append(element('li','',title));
+ const worldTransferActions=element('div','lobby-world-transfer-actions');
+ const worldTransferToggle=element('button','lobby-world-transfer-toggle');
+ worldTransferToggle.type='button';
+ worldTransferToggle.setAttribute('aria-expanded','false');
+ worldTransferActions.id='lobby-world-transfer-actions';
+ worldTransferToggle.setAttribute('aria-controls',worldTransferActions.id);
+ const transferArrow=element('span','lobby-world-transfer-arrow');
+ transferArrow.setAttribute('aria-hidden','true');
+ worldTransferToggle.append(worldTransferIcon.cloneNode(true),element('span','','Передать мир'),transferArrow);
+ worldTransferPanel.append(worldTransferToggle,worldTransferHeader,worldTransferSteps,worldTransferActions);
+ footer.append(worldTransferPanel);
+
+ const worldConfirmDialog=element('dialog','pack-sync-confirm lobby-world-confirm');
+ worldConfirmDialog.setAttribute('aria-labelledby','lobby-world-confirm-title');
+ worldConfirmDialog.innerHTML='<h2 id="lobby-world-confirm-title">Принять мир друга</h2><p class="lobby-world-confirm-restart"></p><p>Моды запускаются на твоём компьютере. Принимай сборку, если доверяешь хосту.</p><footer><button type="button" data-world-back autofocus>Назад</button><button type="button" data-world-accept>Подтвердить</button></footer>';
+ panel.append(worldConfirmDialog);
+ let worldConsent='';
+ worldConfirmDialog.querySelector('[data-world-back]').onclick=()=>worldConfirmDialog.close();
+ worldConfirmDialog.querySelector('[data-world-accept]').onclick=()=>{
+  const offer=worldConsent;
+  worldConfirmDialog.close();
+  if(offer)void act('world-accept',offer);
+ };
+ worldConfirmDialog.addEventListener('close',()=>{if(!worldConfirmDialog.open)worldConsent=''});
+ function confirmWorldTransfer(transfer){
+  if(!transfer.id)return;
+  worldConsent=transfer.id;
+  worldConfirmDialog.querySelector('.lobby-world-confirm-restart').textContent=state.gameRunning
+   ?'Minecraft может перезапуститься. Sintet подготовит сборку, при необходимости закроет игру и сам откроет полученный мир.'
+   :'Sintet проверит сборку, получит копию мира и запустит Minecraft. Если игра будет открыта к этому моменту, она может перезапуститься.';
+  worldConfirmDialog.showModal();
+ }
+
+ const savedWorldsButton=element('button','lobby-saved-worlds','Сохранённые миры');
+ savedWorldsButton.type='button';
+ savedWorldsButton.hidden=true;
+ lobbySettings.append(savedWorldsButton);
+ const savedWorldsDialog=element('dialog','pack-sync-confirm lobby-world-confirm');
+ savedWorldsDialog.setAttribute('aria-labelledby','saved-lobby-worlds-title');
+ const savedWorldsTitle=element('h2','','Сохранённые миры');
+ savedWorldsTitle.id='saved-lobby-worlds-title';
+ const savedWorldsStatus=element('p','');
+ savedWorldsStatus.setAttribute('role','status');
+ const savedWorldsList=element('div','lobby-saved-worlds-list');
+ const savedWorldsFooter=element('footer','');
+ const savedWorldsClose=element('button','','Закрыть');
+ savedWorldsClose.type='button';
+ savedWorldsClose.onclick=()=>savedWorldsDialog.close();
+ savedWorldsFooter.append(savedWorldsClose);
+ savedWorldsDialog.append(savedWorldsTitle,savedWorldsStatus,savedWorldsList,savedWorldsFooter);
+ panel.append(savedWorldsDialog);
+ let savedWorldsLoading=false,savedWorldsKey='';
+ savedWorldsButton.onclick=async()=>{
+  savedWorldsLoading=true;
+  savedWorldsDialog.showModal();
+  renderSavedWorlds();
+  await act('world-list');
+  savedWorldsLoading=false;
+  renderSavedWorlds();
+ };
+ function renderSavedWorlds(){
+  const available=!state.room&&state.lobbyProvider==='sintet';
+  savedWorldsButton.hidden=!available;
+  if(!savedWorldsDialog.open)return;
+  if(!available){savedWorldsDialog.close();return}
+  const worlds=state.savedLobbyWorlds||[];
+  const key=JSON.stringify([savedWorldsLoading,state.savedWorldStatus,worlds,busy,state.busy]);
+  if(key===savedWorldsKey)return;
+  savedWorldsKey=key;
+  savedWorldsStatus.textContent=state.savedWorldStatus||(savedWorldsLoading?'Загружаем список…':worlds.length?'':'Сохранённых миров пока нет.');
+  savedWorldsStatus.hidden=!savedWorldsStatus.textContent;
+  savedWorldsList.replaceChildren(...worlds.map(world=>button(
+   (world.pack_name||'Мир')+' · '+world.revision,'world-resume',world.id)));
+ }
+
+ let worldTransferKey='', selectedWorldFriend='', worldPickerRoom='', worldPickerExpanded=false;
+ worldTransferToggle.onclick=()=>{
+  worldPickerExpanded=!worldPickerExpanded;
+  renderWorldTransfer();
+ };
+
+ function worldFriendPicker(members){
+  const picker=element('div','lobby-world-picker');
+  const select=element('select','');
+  select.setAttribute('aria-label','Кому передать мир');
+  select.setAttribute('data-floating-select','');
+  select.setAttribute('data-lobby-recipient','');
+  select.disabled=busy||state.busy;
+  const placeholder=element('option','','Выбрать участника');
+  placeholder.value='';
+  placeholder.disabled=true;
+  select.append(placeholder);
+  for(const member of members){
+   const option=element('option','',member.username);
+   option.value=member.id;
+   option.sintetRenderLabel=label=>{
+    label.classList.add('lobby-world-picker-label');
+    const text=element('span','lobby-world-picker-text');
+    text.append(element('strong','',member.username));
+    if(member.handle)text.append(element('small','','@'+member.handle));
+    label.replaceChildren(friendAvatar(member),text);
+   };
+   select.append(option);
+  }
+  select.value=selectedWorldFriend;
+  select.addEventListener('change',()=>{
+   selectedWorldFriend=select.value;
+   const send=worldTransferActions.querySelector('.world-transfer-primary');
+   if(send)send.disabled=!selectedWorldFriend||busy||state.busy;
+  });
+  picker.append(select);
+  return picker;
+ }
+ function renderWorldTransfer(){
+  const transfer=state.worldTransfer;
+  const roster=state.members||[];
+  const members=roster.filter(member=>!member.leader&&(!member.provider||member.provider==='sintet'));
+  const room=state.room?.code||'';
+  if(worldPickerRoom!==room){
+   worldPickerRoom=room;
+   selectedWorldFriend='';
+   worldPickerExpanded=false;
+  }
+  if(!transfer?.available)worldPickerExpanded=false;
+  if(!members.some(member=>member.id===selectedWorldFriend))selectedWorldFriend='';
+  if(worldConfirmDialog.open&&(!transfer?.id||transfer.id!==worldConsent||transfer.phase!=='offered'))worldConfirmDialog.close();
+  const key=JSON.stringify([transfer,room,busy,
+   state.busy,state.gameRunning,state.localPort,state.worldReady,state.inWorld,state.gameJoining,worldPickerExpanded,
+   roster.map(member=>[member.id,member.username,member.handle,member.avatarUrl,member.leader,member.provider])]);
+  if(key===worldTransferKey)return;
+  worldTransferKey=key;
+  worldTransferActions.replaceChildren();
+  worldTransferSteps.hidden=true;
+  worldTransferCancel.hidden=true;
+  worldTransferActions.classList.remove('is-choosing');
+  worldTransferPanel.dataset.phase=transfer?.failure?'error':'';
+  worldTransferTitle.textContent='Передать мир другу';
+  const phase=transfer?.phase;
+  const pending=['offered','prepared','published'].includes(phase);
+  const canReconnect=phase==='committed'&&state.worldReady&&state.localPort&&!state.inWorld&&!state.gameJoining;
+  const canChoose=transfer?.available&&members.length>0&&!pending&&!transfer.failure;
+  worldTransferToggle.hidden=!canChoose;
+  worldTransferToggle.disabled=busy||state.busy;
+  worldTransferToggle.setAttribute('aria-expanded',String(canChoose&&worldPickerExpanded));
+  worldTransferHeader.hidden=!!canChoose;
+  worldTransferPanel.dataset.phase=canChoose?'idle':transfer?.failure?'error':'';
+  worldTransferPanel.hidden=!transfer||(!canChoose&&!pending&&!transfer.launch&&!transfer.failure&&!canReconnect);
+  if(worldTransferPanel.hidden)return;
+  const recipient=roster.find(member=>member.id===transfer.recipient)?.username;
+  const sender=roster.find(member=>member.id===transfer.sender)?.username;
+  worldTransferStatus.textContent=transfer.failure||transfer.label||(pending?
+   phase==='offered'?(transfer.mine?(recipient?'Ждём согласия от '+recipient:'Ждём согласия'):(sender||'Хост')+' предлагает передать тебе мир.'):
+   phase==='prepared'?'Сборка готова. Хост сохраняет мир.':'Проверяем файлы у нового хоста.':
+   canReconnect?'Мир открыт у нового хоста.':transfer.launch?'Мир сохранён. Его можно открыть из лаунчера.':
+   'Когда друг будет готов, Sintet сохранит и закроет твой Minecraft.');
+  worldTransferCancel.hidden=!pending;
+  worldTransferCancel.disabled=busy||state.busy;
+  if(transfer.waiting||phase==='prepared'||phase==='published'||transfer.launch||canReconnect){
+   const step=phase==='offered'?0:phase==='committed'?2:1;
+   worldTransferSteps.hidden=false;
+   Array.from(worldTransferSteps.children).forEach((item,index)=>{
+    item.dataset.step=index<step?'done':index===step?'current':'pending';
+    if(index===step)item.setAttribute('aria-current','step');
+    else item.removeAttribute('aria-current');
+   });
+  }
+  if(canChoose&&worldPickerExpanded){
+   worldTransferActions.classList.add('is-choosing');
+   const send=button('Передать','world-offer');
+   send.classList.add('world-transfer-primary');
+   send.disabled||=!selectedWorldFriend;
+   send.onclick=()=>act('world-offer',selectedWorldFriend);
+   worldTransferActions.append(worldFriendPicker(members),send);
+  }
+  if(phase==='offered'&&!transfer.mine&&!transfer.waiting){
+   const accept=button('Принять мир','world-accept');
+   accept.classList.add('world-transfer-primary');
+   accept.onclick=()=>confirmWorldTransfer(transfer);
+   worldTransferActions.append(accept);
+  }
+  if(transfer.failure&&pending&&!transfer.waiting&&phase!=='offered')worldTransferActions.append(button('Повторить','world-retry'));
+  if(transfer.launch&&!state.gameRunning)worldTransferActions.append(button('Открыть полученный мир','world-launch'));
+  if(canReconnect)worldTransferActions.append(button('Переподключиться','connect-game'));
+ }
  function button(label,action,target){const node=element('button','friend-action',label);node.type='button';node.disabled=busy||state?.busy;node.onclick=()=>act(action,target);return node}
  async function act(action,target=''){
   if(busy||state?.busy||!api()||window.SintetNetwork.offline&&!action.startsWith('voice-'))return false;
@@ -1007,7 +1210,7 @@
   guideLink,
  );
  lobbySettings.append(lobbySettingsOptions,lobbyConnection);
- const lobbyProfile=element('select','');lobbyProfile.setAttribute('aria-label','Версия или сборка');lobbySetup.append(lobbyProfile);
+ const lobbyProfile=element('select','');lobbyProfile.setAttribute('data-floating-select','');lobbyProfile.setAttribute('aria-label','Версия или сборка');lobbySetup.append(lobbyProfile);
  const manualLobbyOption=()=>{const option=element('option','','Версия из запущенной игры');option.value=manualLobbyProfile;return option};
  lobbyProfile.append(manualLobbyOption());
  const changePack=element('button','pack-cancel','Сменить сборку');changePack.type='button';changePack.hidden=true;
@@ -1081,7 +1284,7 @@
    if(pack.phase==='required'&&!pack.versionOnly)card.querySelector('strong').textContent=pack.missing?window.SintetText.format('Нужно %d файлов · %s',pack.missing,packSize(pack.bytes)):state.preGameLobby?'Подготовить сборку':'Нужен перезапуск';
    card.append(element('p','',pack.error||(pack.versionOnly?'Лаунчер установит ту же версию Minecraft, что у лидера.':'Сборка сохраняется отдельно')));
    if(pack.digest){
-    const action=element('button','pack-sync-button',pack.versionOnly?'Подготовить версию':state.preGameLobby?'Подготовить':pack.restart?'Скачать и перезапустить':'Скачать и войти');
+    const action=element('button','pack-sync-button',pack.versionOnly?'Подготовить версию':state.preGameLobby?'Подготовить сборку':pack.restart?'Скачать и перезапустить':'Скачать и войти');
     action.disabled=busy||state.busy;action.onclick=()=>pack.versionOnly?act('sync-pack',pack.digest):confirmPack(pack);card.append(action);
    }else if(pack.phase==='error'&&state.lobbyConnected){
     const retry=button('Повторить проверку','retry-pack');
@@ -1175,6 +1378,8 @@
   document.querySelector('#friends-room').hidden=!state.room;
   lobbyPage.classList.toggle('has-room',!!state.room||!!state.localPort);
   renderLobbyMembers();
+  renderWorldTransfer();
+  renderSavedWorlds();
   renderCapacityWarning();
   capacityToggle.hidden=!state.leader;
   document.querySelector('#friends-copy-room').textContent=state.room?.code||'';
@@ -1188,9 +1393,9 @@
   let address=document.querySelector('#lobby-address');if(!address){address=element('p','');address.id='lobby-address';endpoint.parentElement.before(address)}address.hidden=endpoint.hidden||overlayHidden;address.textContent=address.hidden?'':'127.0.0.1:'+state.localPort;
   const autoJoin=document.querySelector('#friends-auto-join');
   const worldJoin=state.worldReady&&state.localPort;
-  const launchVersion=!state.leader&&state.lobbyConnected&&state.pack?.versionOnly&&state.pack.phase==='ready'&&(!state.gameRunning||state.pack.restart);
-  autoJoin.hidden=(!worldJoin&&!launchVersion)||state.inWorld||state.gameJoining||state.noPack&&!state.gameReady||!!state.pack&&state.pack.phase!=='ready';
-  autoJoin.textContent=worldJoin?(state.gameRunning?(state.pack?.restart?'Перезапустить и войти':'Присоединиться'):'Запустить и присоединиться'):(state.pack?.restart?'Перезапустить Minecraft':'Запустить Minecraft');
+  const launchPrepared=!state.leader&&state.lobbyConnected&&state.pack?.phase==='ready'&&(!state.gameRunning||state.pack.restart);
+  autoJoin.hidden=(!worldJoin&&!launchPrepared)||state.inWorld||state.gameJoining||state.noPack&&!state.gameReady||!!state.pack&&state.pack.phase!=='ready';
+  autoJoin.textContent=worldJoin?(state.gameRunning?(state.pack?.restart?'Перезапустить и войти':'Присоединиться'):'Запустить и присоединиться'):(state.pack?.restart?'Перезапустить Minecraft':state.pack?.versionOnly?'Запустить Minecraft':'Запустить сборку');
   autoJoin.title=autoJoin.textContent;
   autoJoin.setAttribute('aria-label',autoJoin.textContent);
   let manualNote=document.querySelector('#lobby-manual-note');
@@ -1198,7 +1403,7 @@
   manualNote.hidden=!state.noPack||state.leader;
   manualNote.textContent='Запусти ту же версию Minecraft, что и у лидера';
   const syncMessage=document.querySelector('#friends-error');syncMessage.textContent=state.error||(state.reconnecting?'Восстанавливаем связь с Sintet ID…':'');syncMessage.classList.toggle('is-reconnecting',!state.error&&!!state.reconnecting);
-  for(const field of footer.querySelectorAll('input,button'))field.disabled=busy||state.busy||!state.enabled||(field===autoJoin&&!state.gameReady&&state.pack?.phase!=='ready');
+  for(const field of footer.querySelectorAll('input,button'))if(!field.closest('.lobby-world-transfer'))field.disabled=busy||state.busy||!state.enabled||(field===autoJoin&&!state.gameReady&&state.pack?.phase!=='ready');
   changePack.disabled=busy||state.busy||!state.enabled||!lobbyProfile.value||lobbyProfile.value===state.hostProfile;
   let autoOption=document.querySelector('#lobby-auto-connect');
   if(!autoOption){

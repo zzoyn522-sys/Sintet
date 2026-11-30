@@ -13,6 +13,8 @@
 }
 .install-status[hidden] {display: none}
 #install-stage {overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0}
+#install-error-repair {flex: none; white-space: nowrap; min-height: 22px; padding: 0 8px; border-radius: 5px; background: #ffffff16; color: var(--launcher-text,#ededed); --wails-draggable: no-drag}
+#install-error-repair:hover {background: #ffffff26}
 #install-detail {color: #777; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0}
 #install-percent {margin-left: auto; font-size: 10px; font-variant-numeric: tabular-nums; flex: none}
 .app-footer #cancel-install {width: 20px; height: 20px; padding: 0; font-size: 17px; color: #888; flex: none; border-radius: 4px}

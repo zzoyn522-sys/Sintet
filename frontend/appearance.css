@@ -193,6 +193,8 @@ html[data-button-radius] :is(.nav,.primary,.soft-button,.ws-action,.settings-can
 .appearance-heading-title {display:flex; align-items:center; flex-wrap:wrap; gap:14px}
 .appearance-depth-controls {margin-top:12px}
 .appearance-depth-controls > .appearance-panel-options {margin:4px 0 8px}
+.appearance-particle-style {display:grid; gap:6px; max-width:260px; margin:0 0 8px}
+#appearance-snow-sway[hidden] {display:none}
 .appearance-effects-color {display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:38px; color:#cfcfcf; font-size:13px}
 #appearance-form .appearance-effects-color input {width:46px; height:30px; padding:3px; border:0; border-radius:7px; background:#ffffff0d}
 #appearance-form .appearance-depth-controls summary {font-size:13px}
@@ -236,6 +238,7 @@ html[data-custom-text] .appearance-editor-tabs button:is([aria-selected=true],:h
 .appearance-wave-preview {display: block; width: 100%; height: 92px; margin: 3px 0 4px; border-radius: 9px; background: var(--custom-canvas,#0d0d0d)}
 .appearance-wave-preview[data-wave-style="pixel"],.background-preview-wave canvas[data-wave-style="pixel"] {image-rendering: pixelated}
 .appearance-wave-color-field {max-width: 260px}
+.appearance-wave-color-field + .appearance-wave-color-field {margin-top:12px}
 .appearance-color-value {display: flex; align-items: center; gap: 10px; height: 39px; padding: 0 10px; border-radius: 8px; background: #ffffff0e}
 #appearance-form .appearance-color-value input {width: 26px; height: 26px; padding: 0; border: 0; background: none}
 .appearance-color-value input::-webkit-color-swatch-wrapper {padding: 0}
@@ -455,6 +458,7 @@ html[data-text-scale] #logs-dialog :where(pre,.journal-evidence code,.journal-ac
 #overlay-preview-canvas {display:block; width:100%; height:auto; transform:scaleY(-1); pointer-events:none}
 #overlay-preview-status:not(:empty) {position:absolute; inset:0; display:grid; place-content:center; padding:14px; font-size:12px; color:var(--text-color,#ededed); background:#171717}
 .overlay-inherit-accent {display:flex; align-items:center; gap:8px; margin-bottom:14px}
+.overlay-appearance-heading {margin:18px 0 12px; padding-top:14px; border-top:1px solid rgb(255 255 255 / 8%); font-size:14px}
 .overlay-style-controls {margin-bottom:15px}
 .overlay-style-colors {display:flex; flex-wrap:wrap; gap:10px 22px; margin:0 0 12px}
 .overlay-style-colors label {display:flex; align-items:center; gap:8px}

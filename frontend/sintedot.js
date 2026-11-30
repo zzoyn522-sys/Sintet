@@ -33,21 +33,25 @@
 
   function updateControls() {
     actions.forEach(action => {
+      action.hidden = action.dataset.sintedot === 'game' && !!current?.shared;
       action.disabled = !!task;
       action.setAttribute('aria-pressed', String(action.dataset.sintedot === mode));
     });
     q('options').disabled = !!task;
-    q('config-row').hidden = !!current?.shared;
+    q('config-row').hidden = !!current?.shared || mode === 'game';
+    q('stable-row').hidden = mode === 'game';
     q('configs').disabled = mode !== 'repair';
     const readOnly = current?.shared && (current.shared.offlineReason || (current.shared.role !== 'owner' &&
       (!current.shared.owner_online || !current.shared.access_open)));
     q('preview').disabled = !!readOnly;
     if (readOnly) q('preview').checked = true;
     q('run').disabled = !!task;
-    q('run').textContent = q('preview').checked ? 'Показать план' : mode === 'update' ? 'Обновить моды' : 'Начать ремонт';
-    q('rollback').hidden = !!task || !canRollback;
+    q('run').textContent = q('preview').checked ? 'Показать план' :
+      mode === 'game' ? 'Восстановить Minecraft' : mode === 'update' ? 'Обновить моды' : 'Начать ремонт';
+    q('rollback').hidden = !!task || !canRollback || mode === 'game';
     if (!current?.shared) {
-      const note = q('preview').checked ? '' : mode === 'update' && !q('stable').checked ?
+      const note = mode === 'game' ? 'Проверяет клиент, ресурсы, библиотеки и Java. Миры, моды и настройки сборки сохраняются.' :
+        q('preview').checked ? '' : mode === 'update' && !q('stable').checked ?
         'Обновление может выбрать альфа- или бета-версию. Чтобы их пропустить, включи только стабильные версии.' :
         mode === 'repair' && q('configs').checked ?
         'Повреждённые JSON и TOML будут переименованы. При следующем запуске мод может создать новый конфиг.' : '';
@@ -145,7 +149,7 @@
       clearInterval(timer);
       task = null;
       footer(result);
-      if ((!result.error && (rollback || (!result.preview && result.changes?.length))) || (result.error && profile.id.startsWith('shared:'))) {
+      if (mode !== 'game' && ((!result.error && (rollback || (!result.preview && result.changes?.length))) || (result.error && profile.id.startsWith('shared:')))) {
         window.dispatchEvent(new CustomEvent('sintet:mods-changed', {detail:{id:profile.id}}));
       }
       void refreshRollback(profile);

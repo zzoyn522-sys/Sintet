@@ -2,6 +2,7 @@ package workshop
 
 import (
 	"archive/zip"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -302,6 +303,10 @@ func localMetadata(path, kind string, item *LocalItem) {
 }
 
 func Scan(dir, kind string) ([]LocalItem, error) {
+	return ScanContext(context.Background(), dir, kind)
+}
+
+func ScanContext(ctx context.Context, dir, kind string) ([]LocalItem, error) {
 	folder, err := localFolder(dir, kind)
 	if err != nil {
 		return nil, err
@@ -326,6 +331,9 @@ func Scan(dir, kind string) ([]LocalItem, error) {
 	}
 	result := []LocalItem{}
 	for _, file := range rows {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		if !file.Type().IsRegular() {
 			continue
 		}

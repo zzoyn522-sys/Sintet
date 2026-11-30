@@ -537,7 +537,10 @@ void LoadPreferences(){
 bool GhostMode(){return ghost;}
 bool NetworkPinned(){return networkPinned;}
 bool MiniPlayerPinned(){return miniPlayerPinned;}
-void SetMiniPlayerPinned(bool enabled){miniPlayerPinned=enabled;savePin(miniPlayerPinFile,enabled);}
+void SetMiniPlayerPinned(bool enabled,bool persist){
+ miniPlayerPinned=enabled;
+ if(persist)savePin(miniPlayerPinFile,enabled);
+}
 void TogglePerformance(){performanceOpen=!performanceOpen;if(!performanceOpen)pinned=false;}
 
 void ResetPreview(){

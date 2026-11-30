@@ -301,3 +301,57 @@ func TestPreparedGuestWaitsForHostInsteadOfLaunchingGame(t *testing.T) {
 		t.Fatalf("guest should skip preparation when already installed: %+v", state.Pack)
 	}
 }
+
+func TestLobbyCreationKeepsNamedRunningBuild(t *testing.T) {
+	for _, test := range []struct {
+		name, requested, profile, want string
+		running                        bool
+	}{
+		{"running build", manualLobbyProfile, "build-survival", "build-survival", true},
+		{"running linked build", manualLobbyProfile, "build-shared-survival", "build-shared-survival", true},
+		{"plain version", manualLobbyProfile, "1.21.4-fabric", manualLobbyProfile, true},
+		{"game stopped", manualLobbyProfile, "build-survival", manualLobbyProfile, false},
+		{"explicit choice", "build-other", "build-survival", "build-other", true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := lobbyCreationProfile(test.requested, launcher.State{Running: test.running, Profile: test.profile}); got != test.want {
+				t.Fatalf("profile = %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+func TestRunningBuildPublishesPackManifest(t *testing.T) {
+	ctx := context.Background()
+	app := lobbyFixture(t)
+	m := newSocialManager(app, ctx)
+	const build = "build-running-example"
+	data, err := json.Marshal(launcher.Receipt{ID: build, Base: "1.21.1", Loader: "fabric", LoaderVersion: "0.20.0"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	receipt := filepath.Join(app.service.Root, ".sintet", "installed", build+".json")
+	if err := os.WriteFile(receipt, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	dir, err := app.service.ProfileDirectory(build, app.settings.InstanceMode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mods := filepath.Join(dir, "mods")
+	if err := os.MkdirAll(mods, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(mods, "sample.jar"), []byte("fixture mod"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	profile := lobbyCreationProfile(manualLobbyProfile, launcher.State{Running: true, Profile: build})
+	selection, err := m.prepareLobbyHost(ctx, profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if selection.profile != build || selection.versionOnly || selection.pack == nil ||
+		len(selection.pack.Manifest.Files) != 1 || selection.pack.Manifest.Files[0].Path != "mods/sample.jar" {
+		t.Fatalf("running build was not prepared with its mod: %+v", selection)
+	}
+}

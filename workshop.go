@@ -334,6 +334,13 @@ func (a *App) runSintedotLocked(targetID, mode string, options workshop.Sintedot
 	if state := a.State(); state.Busy || state.Running || a.workshopBusy() {
 		return errors.New("закрой игру и дождись завершения установки")
 	}
+	if mode == "game" {
+		report := a.runGameSintedot(targetID, options.DryRun)
+		if report.Error != "" {
+			return errors.New(report.Error)
+		}
+		return nil
+	}
 	if id := a.sintedotSharedID(targetID); id != "" {
 		return a.runSharedSintedot(targetID, id, mode, options)
 	}
@@ -371,6 +378,9 @@ func (a *App) RunSintedotReport(targetID, mode string, options workshop.Sintedot
 		return workshop.SintedotState{Target: targetID, InstallState: workshop.InstallState{Stage: "Другая операция уже выполняется", Error: "Дождись завершения текущей операции"}}
 	}
 	defer a.contentMu.Unlock()
+	if mode == "game" {
+		return a.runGameSintedot(targetID, options.DryRun)
+	}
 	before := a.SintedotState().RunID
 	err := a.runSintedotLocked(targetID, mode, options)
 	state := a.SintedotState()
@@ -432,8 +442,57 @@ func (a *App) RollbackLastSintedot(profileID string) error {
 	return workshop.RollbackSintedot(target.Directory)
 }
 
-func (a *App) SintedotState() workshop.SintedotState { return a.workshop.SintedotState() }
-func (a *App) CancelSintedot()                       { a.workshop.CancelSintedot() }
+func (a *App) runGameSintedot(targetID string, preview bool) workshop.SintedotState {
+	report := workshop.SintedotState{Target: targetID, Preview: preview}
+	if a.workshopBusy() || strings.HasPrefix(targetID, sharedProfilePrefix) || a.sharedWorkshopID(targetID) != "" {
+		report.Stage, report.Error = "Ошибка Sintedot", "Восстановление доступно для локальной установки Minecraft"
+		return report
+	}
+	a.mu.RLock()
+	service, java := a.service, a.settings.JavaPath
+	if build, ok := a.workshopBuildByID(targetID); ok && !build.UseGlobalSettings {
+		java = build.JavaPath
+	}
+	a.mu.RUnlock()
+	ctx := a.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	changes, err := service.RepairGame(ctx, targetID, java, preview)
+	report.Changes = changes
+	switch {
+	case errors.Is(err, context.Canceled):
+		report.Stage = "Отменено"
+	case err != nil:
+		report.Stage, report.Error = "Ошибка Sintedot", err.Error()
+	case preview:
+		report.Stage = "Проверка завершена"
+	case len(changes) == 0:
+		report.Stage = "Изменения не требуются"
+	default:
+		report.Stage = "Файлы Minecraft восстановлены"
+	}
+	if err == nil {
+		report.Percent = 100
+	}
+	return report
+}
+
+func (a *App) SintedotState() workshop.SintedotState {
+	if state := a.State(); state.Repairing {
+		return workshop.SintedotState{Target: state.Profile, InstallState: workshop.InstallState{
+			Busy: state.Busy, Stage: state.Stage, Percent: state.Percent,
+		}}
+	}
+	return a.workshop.SintedotState()
+}
+
+func (a *App) CancelSintedot() {
+	a.mu.RLock()
+	a.service.CancelRepair()
+	a.mu.RUnlock()
+	a.workshop.CancelSintedot()
+}
 
 func (a *App) ModInstallState() workshop.InstallState { return a.workshop.State() }
 func (a *App) CancelModInstall()                      { a.workshop.Cancel() }

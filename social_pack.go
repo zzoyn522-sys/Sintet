@@ -318,6 +318,10 @@ func (m *socialManager) updatePack(epoch uint64, phase, current string, done, to
 	m.state.Pack.Error = ""
 }
 func (m *socialManager) connectPreparedPack(ctx context.Context) error {
+	return m.connectPreparedPackWithLaunch(ctx, false)
+}
+
+func (m *socialManager) connectPreparedPackWithLaunch(ctx context.Context, launchBeforeWorld bool) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -355,7 +359,7 @@ func (m *socialManager) connectPreparedPack(ctx context.Context) error {
 	port := m.state.LocalPort
 	restart := status.Restart
 	m.mu.Unlock()
-	if !plan.peer.Connected() || (port <= 0 && !plan.versionOnly) {
+	if !plan.peer.Connected() || (port <= 0 && !plan.versionOnly && !launchBeforeWorld) {
 		return errors.New("ждём, пока лидер откроет мир для сети")
 	}
 	if m.app.State().Running {

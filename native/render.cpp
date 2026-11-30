@@ -26,6 +26,8 @@
 #include "screenshot.h"
 #include "widgets.h"
 #include "overlay_style.h"
+#include "overlay_mods.h"
+#include "preview_scene.h"
 #include "acrylic.h"
 #include "layout.h"
 #include "brand.h"
@@ -71,7 +73,7 @@ float fontRasterScale=1.0f;
 ImFont* titleFont;
 ImFont* headingFont;
 GLuint avatarTexture=0,buildIconTexture=0,brandTexture=0;
-SintetAcrylic::Backdrop acrylic,mediaAcrylic,dockAcrylic,welcomeAcrylic;
+SintetAcrylic::Backdrop acrylic,settingsAcrylic,mediaAcrylic,dockAcrylic,welcomeAcrylic;
 SintetSocial::State previewSocial;
 constexpr int previewWidth=704,previewHeight=396;
 bool previewEmbedded=false;
@@ -85,6 +87,23 @@ std::atomic<bool> previewFrameAvailable{false};
 std::shared_ptr<const SintetSocial::BadgeCatalog> badgeCatalog;
 std::unordered_map<std::string,GLuint> badgeTextures;
 std::string buildName,buildPreset,gameVersionLine,gpuRenderer;
+bool buildModsOpen=false;
+float buildModsReveal=0.f;
+float buildModsHeight=78.f;
+int selectedBuildMod=-1;
+int shownBuildMod=-1;
+float buildModDetailReveal=0.f;
+double buildModsNextRead=0,buildModsReadDeadline=0;
+SintetOverlayMods::Catalog buildMods;
+
+const std::filesystem::path& buildModsPath(){
+ static const auto path=[]{
+  wchar_t value[2048]{};
+  const DWORD length=GetEnvironmentVariableW(L"SINTET_OVERLAY_MODS_CATALOG",value,2048);
+  return length&&length<2048?std::filesystem::path(value):std::filesystem::path();
+ }();
+ return path;
+}
 std::string overlayHotkey="Shift + Tab";
 int overlayHotkeyKey=VK_TAB,overlayHotkeyMods=MOD_SHIFT;
 float copiedUntil=0;
@@ -98,7 +117,8 @@ std::atomic<bool> acceptWheel{false};
 std::atomic<int> pendingWheelX{0},pendingWheelY{0};
 std::atomic<ULONGLONG> mouseResumeAfter{0};
 std::atomic<unsigned> gameMouseButtons{0},carriedMouseButtons{0};
-ULONGLONG welcomeStarted=0;
+float welcomeElapsed=-1.f;
+float welcomeScale=1.f,welcomeWidth=0.f;
 ULONGLONG sessionStarted=0;
 float panelAnimation=0.0f;
 enum Section { Friends, Lobby, Settings, Music, Screenshots, Mixer, NoSection };
@@ -112,6 +132,11 @@ bool lobbyInvites=false;
 bool previewPlaying=true;
 float previewPosition=72.f;
 bool showMiniPlayer=true;
+
+void applyMiniPlayerMode(int mode){
+ showMiniPlayer=mode!=3;
+ SintetWidgets::SetMiniPlayerPinned(mode==2,false);
+}
 constexpr int CursorMode=0x33001,CursorNormal=0x34001;
 constexpr int CursorDisabled=0x34003;
 double savedGameCursorX=0,savedGameCursorY=0;
@@ -263,11 +288,13 @@ float easeOut(float value) {
 }
 
 void drawWelcome() {
- if(!welcomeStarted||visible)return;
- const float elapsed=(float)(GetTickCount64()-welcomeStarted)/1000.0f;
+ if(visible){welcomeElapsed=6.1f;return;}
+ const float elapsed=welcomeElapsed;
  if(elapsed>6.0f)return;
- const float scale=interfaceScale;
- const float slide=elapsed>5.4f?1.0f-easeOut((elapsed-5.4f)/.6f):easeOut(elapsed/.55f);
+ const float delta=ImGui::GetIO().DeltaTime;
+ const float scale=elapsed<0.f?interfaceScale:welcomeScale;
+ const float exit=std::clamp((elapsed-5.4f)/.6f,0.f,1.f);
+ const float slide=elapsed>5.4f?1.f-exit*exit*exit:easeOut(elapsed/.55f);
  const std::string title=OverlayText("Игра запущена через Sintet");
  const std::string shortcut=OverlayText("Открыть оверлей");
  auto* bodyFont=ImGui::GetFont();
@@ -277,9 +304,13 @@ void drawWelcome() {
  const float keyWidth=bodyFont->CalcTextSizeA(keySize,FLT_MAX,0,overlayHotkey.c_str()).x+14*scale;
  const float textWidth=std::max(headingFont->CalcTextSizeA(titleSize,FLT_MAX,0,title.c_str()).x,
                                 shortcutWidth+keyWidth+9*scale);
- const float width=std::min(ImGui::GetIO().DisplaySize.x-2*margin,std::max(320*scale,left+textWidth+right));
+ const float width=elapsed<0.f?std::floor(std::min(ImGui::GetIO().DisplaySize.x-2*margin,std::max(320*scale,left+textWidth+right))):welcomeWidth;
  if(width<=left+right+keyWidth)return;
- const ImVec2 top(margin-(1-slide)*(width+margin+8*scale),margin);
+ welcomeScale=scale;
+ welcomeWidth=width;
+ welcomeElapsed=elapsed<0.f?0.f:elapsed+((elapsed<.55f||elapsed>=5.4f)?std::min(delta,1.f/30.f):std::min(delta,5.4f-elapsed));
+ // Text and artwork use the same pixel-aligned origin during the entire slide.
+ const ImVec2 top(std::round(margin-(1-slide)*(width+margin+8*scale)),std::round(margin));
  const auto at=[&](float x,float y){return ImVec2(top.x+x*scale,top.y+y*scale);};
  auto* draw=ImGui::GetForegroundDrawList();
  auto appearance=SintetOverlayStyle::style;
@@ -289,7 +320,7 @@ void drawWelcome() {
  }
  const float rounding=std::clamp(appearance.rounding+7.f,22.f,34.f)*scale;
  draw->AddRectFilled(ImVec2(top.x,top.y+4*scale),ImVec2(top.x+width,top.y+height+4*scale),IM_COL32(0,0,0,48),rounding);
- SintetAcrylic::DrawSurface(welcomeAcrylic,draw,top,ImVec2(width,height),scale,1.f,rounding,0.f,appearance);
+ SintetAcrylic::DrawSurface(welcomeAcrylic,draw,top,ImVec2(width,height),scale,1.f,rounding,0.f,appearance,true);
  const auto ink=ImGui::GetColorU32(ImGuiCol_Text),muted=ImGui::GetColorU32(ImGuiCol_TextDisabled);
  draw->AddRectFilled(at(13,13),at(63,63),ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(.12f),.64f)),14*scale);
  logo(draw,at(23,24),.86f*scale,ink);
@@ -431,6 +462,120 @@ void drawMixedProfileWarning(float scale){
  ImGui::PopStyleColor();
 }
 
+constexpr float buildModsMaxHeight=300.f;
+float buildModsVisibleHeight=0.f;
+
+void updateBuildModsMotion(float dt){
+ const double now=ImGui::GetTime();
+ if(buildModsOpen&&!buildMods.ready&&now>=buildModsNextRead){
+  buildMods=buildModsPath().empty()?SintetOverlayMods::Catalog{}:SintetOverlayMods::Read(buildModsPath());
+  if(!buildMods.ready&&(buildModsPath().empty()||now>=buildModsReadDeadline))buildMods.ready=buildMods.failed=true;
+  buildModsNextRead=now+.45;
+ }
+ const float duration=.28f;
+ buildModsReveal=std::clamp(buildModsReveal+(buildModsOpen?dt:-dt)/duration,0.f,1.f);
+ if(buildModDetailReveal<=0.f)shownBuildMod=selectedBuildMod;
+ buildModDetailReveal=std::clamp(buildModDetailReveal+
+   (shownBuildMod>=0&&shownBuildMod==selectedBuildMod?dt:-dt)/.16f,0.f,1.f);
+ const float target=std::clamp(43.f+static_cast<float>(buildMods.mods.size())*54.f+buildModDetailReveal*88.f,78.f,buildModsMaxHeight);
+ if(buildModsReveal<=0.f){buildModsHeight=target;buildModsVisibleHeight=0.f;return;}
+ const float showing=buildModsReveal*buildModsReveal*(3.f-2.f*buildModsReveal);
+ buildModsHeight+=(target-buildModsHeight)*(1.f-std::exp(-dt*19.f));
+ if(std::abs(target-buildModsHeight)<.5f)buildModsHeight=target;
+ buildModsVisibleHeight=buildModsHeight*showing;
+}
+
+void drawBuildMods(float scale){
+ if(buildModsVisibleHeight<=0.f)return;
+ auto px=[scale](float value){return value*scale;};
+ const auto origin=ImGui::GetCursorScreenPos();
+ const float windowWidth=ImGui::GetContentRegionAvail().x;
+ const float windowHeight=std::max(px(1),px(buildModsVisibleHeight));
+ ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(px(10),px(9)));
+ ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding,px(9));
+ ImGui::PushStyleColor(ImGuiCol_ChildBg,ControlFill(SintetOverlayStyle::Surface(.045f)));
+ const auto flags=ImGuiWindowFlags_NoScrollbar|(buildModsReveal<1.f?ImGuiWindowFlags_NoInputs:0);
+ if(ImGui::BeginChild("##installed-mods",ImVec2(0,windowHeight),ImGuiChildFlags_AlwaysUseWindowPadding,flags)){
+  ImGui::TextUnformatted(OverlayText("Установленные моды"));
+  if(!buildMods.ready||buildMods.failed||buildMods.mods.empty()){
+   ImGui::TextWrapped("%s",OverlayText(!buildMods.ready?"Читаю список модов…":buildMods.failed?"Не удалось прочитать список модов":"В сборке пока нет модов."));
+  }
+  for(size_t i=0;i<buildMods.mods.size();i++){
+   auto& mod=buildMods.mods[i];
+   const int index=static_cast<int>(i);
+   ImGui::PushID(index);
+   const auto from=ImGui::GetCursorScreenPos();
+   const float width=ImGui::GetContentRegionAvail().x;
+   if(ImGui::InvisibleButton("##mod",ImVec2(width,px(48)),ImGuiButtonFlags_EnableNav))
+    selectedBuildMod=selectedBuildMod==index?-1:index;
+   auto* draw=ImGui::GetWindowDrawList();
+   const bool selected=selectedBuildMod==index;
+   const float detail=shownBuildMod==index?easeOut(buildModDetailReveal):0.f;
+   if(ImGui::IsItemVisible()){
+    draw->AddRectFilled(from,ImGui::GetItemRectMax(),ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(
+      selected||ImGui::IsItemHovered()?.13f:.065f))),px(8));
+    const auto ink=ImGui::GetColorU32(mod.enabled?ImGuiCol_Text:ImGuiCol_TextDisabled);
+    const auto muted=ImGui::GetColorU32(ImGuiCol_TextDisabled);
+    const ImVec2 tile(from.x+px(8),from.y+px(8)),tileEnd(tile.x+px(32),tile.y+px(32));
+    draw->AddRectFilled(tile,tileEnd,ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Accent(.13f))),px(7));
+    if(!mod.icon.empty()&&!mod.texture){
+     mod.texture=uploadIcon<24>(mod.icon);
+     mod.icon.clear();
+    }
+    if(mod.texture)draw->AddImageRounded((ImTextureID)(intptr_t)mod.texture,tile,tileEnd,ImVec2(0,0),ImVec2(1,1),
+     ImGui::GetColorU32(ImVec4(1,1,1,mod.enabled?1.f:.52f)),px(7));
+    else {
+     const ImVec2 center(tile.x+px(16),tile.y+px(16));
+     draw->AddQuad(ImVec2(center.x,center.y-px(7)),ImVec2(center.x+px(7),center.y),
+      ImVec2(center.x,center.y+px(7)),ImVec2(center.x-px(7),center.y),muted,px(1.2f));
+    }
+    drawFittedText(draw,headingFont,px(17),ImVec2(from.x+px(48),from.y+px(6)),width-px(86),ink,mod.name);
+    std::string meta=mod.version;
+    if(!mod.authors.empty())meta+=(meta.empty()?"":" · ")+mod.authors;
+    if(meta.empty())meta=mod.file;
+    drawFittedText(draw,ImGui::GetFont(),px(15),ImVec2(from.x+px(48),from.y+px(26)),width-px(86),muted,meta);
+    draw->AddCircleFilled(ImVec2(from.x+width-px(29),from.y+px(24)),px(2.4f),
+     mod.enabled?ImGui::GetColorU32(SintetOverlayStyle::Accent(1)):ImGui::GetColorU32(SintetOverlayStyle::Surface(.3f)));
+    const float x=from.x+width-px(13),y=from.y+px(24),tip=px(2.5f)*(1.f-2.f*detail);
+    draw->AddLine(ImVec2(x-px(4),y-tip),ImVec2(x,y+tip),muted,px(1.3f));
+    draw->AddLine(ImVec2(x,y+tip),ImVec2(x+px(4),y-tip),muted,px(1.3f));
+   }
+   if(detail>0.f){
+    const auto pos=ImGui::GetCursorScreenPos();
+    auto* font=ImGui::GetFont();
+    const float textSize=px(15),wrap=std::max(1.f,width-px(18));
+    std::string copy=OverlayText(mod.enabled?"Включён":"Выключен");
+    if(!mod.loader.empty())copy+=" · "+mod.loader;
+    copy+="\n"+mod.file;
+    if(!mod.description.empty())copy+="\n"+mod.description;
+    const float height=(font->CalcTextSizeA(textSize,FLT_MAX,wrap,copy.c_str()).y+px(12))*detail;
+    ImGui::Dummy(ImVec2(width,height));
+    if(ImGui::IsItemVisible()){
+     auto shade=SintetOverlayStyle::style.text;
+     shade.w=.75f*detail;
+     draw->PushClipRect(pos,ImVec2(pos.x+width,pos.y+height),true);
+     draw->AddText(font,textSize,ImVec2(pos.x+px(9),pos.y+px(3)),ImGui::GetColorU32(shade),copy.c_str(),nullptr,wrap);
+     draw->PopClipRect();
+    }
+   }
+   ImGui::PopID();
+  }
+  if(buildMods.truncated)ImGui::TextWrapped("%s",OverlayText("Показана часть списка модов."));
+  const float scroll=ImGui::GetScrollMaxY();
+  if(buildModsReveal>=1.f&&buildModsVisibleHeight>=buildModsMaxHeight-.5f&&scroll>px(4)){
+   const float rail=windowHeight-px(16);
+   const float thumb=std::max(px(18),rail*windowHeight/(windowHeight+scroll));
+   const float y=origin.y+px(8)+(rail-thumb)*std::clamp(ImGui::GetScrollY()/scroll,0.f,1.f);
+   const float x=origin.x+windowWidth-px(4);
+   ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(x,y),ImVec2(x+px(2),y+thumb),
+    ImGui::GetColorU32(ImGuiCol_ScrollbarGrab),px(1));
+  }
+ }
+ ImGui::EndChild();
+ ImGui::PopStyleColor();
+ ImGui::PopStyleVar(2);
+}
+
 void drawGameProfile(float scale) {
  if(gameVersionLine.empty()&&buildName.empty())return;
  const ImVec2 top=ImGui::GetCursorScreenPos();
@@ -438,7 +583,12 @@ void drawGameProfile(float scale) {
  if(width<=0)return;
  auto p=[&](float x,float y){return ImVec2(top.x+x*scale,top.y+y*scale);};
  auto* draw=ImGui::GetWindowDrawList();
- draw->AddRectFilled(top,ImVec2(top.x+width,top.y+54*scale),ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(.05f))),10*scale);
+ if(ImGui::InvisibleButton("##current-build",ImVec2(width,54*scale),ImGuiButtonFlags_EnableNav)){
+  buildModsOpen=!buildModsOpen;
+  if(buildModsOpen&&!buildMods.ready){buildModsNextRead=0;buildModsReadDeadline=ImGui::GetTime()+15;}
+ }
+ const bool hovered=ImGui::IsItemHovered()||ImGui::IsItemFocused();
+ draw->AddRectFilled(top,ImVec2(top.x+width,top.y+54*scale),ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(hovered?.13f:.05f))),10*scale);
  const ImVec2 tile=p(9,9),tileEnd=p(45,45);
  draw->AddRectFilled(tile,tileEnd,ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(.12f))),7*scale);
  if(buildIconTexture){
@@ -446,10 +596,15 @@ void drawGameProfile(float scale) {
  }else{
   drawBuildPreset(draw,tile,scale);
  }
- const float available=width-66*scale;
+ const float available=width-83*scale;
  drawFittedText(draw,headingFont,17*scale,p(55,7),available,ImGui::GetColorU32(ImGuiCol_Text),buildName.empty()?"Minecraft":buildName);
  drawFittedText(draw,ImGui::GetFont(),SintetOverlayStyle::secondaryTextSize*scale,p(55,29),available,ImGui::GetColorU32(ImGuiCol_TextDisabled),gameVersionLine);
- ImGui::Dummy(ImVec2(width,54*scale));
+ const float x=top.x+width-17*scale,y=top.y+27*scale;
+ const float tip=(1.f-2.f*buildModsReveal)*2.5f*scale;
+ const auto chevron=ImGui::GetColorU32(ImGuiCol_TextDisabled);
+ draw->AddLine(ImVec2(x-4*scale,y-tip),ImVec2(x,y+tip),chevron,1.25f*scale);
+ draw->AddLine(ImVec2(x,y+tip),ImVec2(x+4*scale,y-tip),chevron,1.25f*scale);
+ drawBuildMods(scale);
 }
 
 std::string sessionTimeText() {
@@ -637,10 +792,16 @@ void dispatchSocial(const std::string& action,const std::string& target=""){
   state.packName=OverlayText("Моё выживание");
   state.packGame="1.21.4";
   state.worldReady=state.friendsOpen=state.friendLobbiesAvailable=state.voiceEnabled=true;
+  state.worldOffer=state.leader;
+  state.members[1].person.provider=SintetSocial::AccountProvider::Sintet;
   state.members[0].voiceMic=state.members[1].voiceMic=true;
   state.members[1].voiceSpeaking=true;
+ }else if(action=="world-offer"&&state.worldOffer){
+  state.worldOffer=false;state.worldPhase="offered";state.worldSender=true;
+ }else if(action=="world-cancel"){
+  state.worldPhase.clear();state.worldOffer=state.leader;
  }else if(action=="close"){
-  state.room.clear();state.members.clear();state.leader=false;
+  state.room.clear();state.members.clear();state.leader=false;state.worldOffer=false;state.worldPhase.clear();
  }else if(action=="kick"&&state.leader){
   state.members.erase(std::remove_if(state.members.begin(),state.members.end(),
       [&](const SintetSocial::Member& member){return !member.leader&&member.person.id==target;}),state.members.end());
@@ -1355,6 +1516,170 @@ void drawSocialContent(const SintetSocial::State& state,float height,int content
    ImGui::PushStyleColor(ImGuiCol_ButtonActive,ControlFill(ImVec4(.55f,.22f,.24f,1),.86f));
    if(ImGui::Button(leave,ImVec2(inlineInvite?half:-1.f,px(36))))dispatchSocial("close");
    ImGui::PopStyleColor(2);
+   const bool handoffPending=state.worldPhase=="offered"||state.worldPhase=="prepared"||state.worldPhase=="published";
+   static std::string worldPickerRoom,chosenWorldFriend,worldConsentID;
+   static bool worldPickerExpanded=false;
+   if(worldPickerRoom!=state.room){
+    worldPickerRoom=state.room;
+    chosenWorldFriend.clear();
+    worldConsentID.clear();
+    worldPickerExpanded=false;
+   }
+   const char* sendTitle=OverlayText("Передать мир другу");
+   if(state.worldOffer||handoffPending||!state.worldFailure.empty()||!worldConsentID.empty()||ImGui::IsPopupOpen(sendTitle)){
+    const auto canReceive=[](const SintetSocial::Member& member){
+     return !member.leader&&member.person.provider==SintetSocial::AccountProvider::Sintet;
+    };
+    const auto chosen=std::find_if(state.members.begin(),state.members.end(),[&](const SintetSocial::Member& member){
+     return canReceive(member)&&member.person.id==chosenWorldFriend;
+    });
+    if(chosen==state.members.end())chosenWorldFriend.clear();
+    const bool canOffer=state.worldOffer&&!handoffPending&&std::any_of(state.members.begin(),state.members.end(),canReceive);
+    if(!canOffer)worldPickerExpanded=false;
+    if(canOffer){
+     const bool toggle=ImGui::InvisibleButton("##share-world-toggle",ImVec2(-1,px(34)),ImGuiButtonFlags_EnableNav);
+     if(toggle)worldPickerExpanded=!worldPickerExpanded;
+     const auto top=ImGui::GetItemRectMin(),end=ImGui::GetItemRectMax();
+     auto* draw=ImGui::GetWindowDrawList();
+     const bool hovered=ImGui::IsItemHovered()||ImGui::IsItemFocused();
+     draw->AddRectFilled(top,end,ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(hovered?.12f:.065f))),px(9));
+     const auto ink=ImGui::GetColorU32(ImGuiCol_TextDisabled);
+     auto point=[&](float x,float y){return ImVec2(top.x+px(x),top.y+px(y));};
+     const ImVec2 shaft[]={point(12,14),point(17,9),point(22,14)};
+     draw->AddPolyline(shaft,3,ink,0,px(1.3f));
+     draw->AddLine(point(17,9),point(17,20),ink,px(1.3f));
+     const ImVec2 tray[]={point(10,18),point(10,24),point(24,24),point(24,18)};
+     draw->AddPolyline(tray,4,ink,0,px(1.3f));
+     drawFittedText(draw,ImGui::GetFont(),px(17),point(34,7),end.x-top.x-px(62),
+                    ImGui::GetColorU32(ImGuiCol_Text),OverlayText("Передать мир"));
+     const float x=end.x-px(15),y=(top.y+end.y)*.5f;
+     const float direction=worldPickerExpanded?-1.f:1.f;
+     const ImVec2 arrow[]={{x-px(4),y-direction*px(2)},{x,y+direction*px(2)},{x+px(4),y-direction*px(2)}};
+     draw->AddPolyline(arrow,3,ImGui::GetColorU32(ImGuiCol_TextDisabled),0,px(1.4f));
+    }
+    if(!state.worldFailure.empty()){
+     ImGui::PushStyleColor(ImGuiCol_Text,ImVec4(.95f,.68f,.68f,1));
+     ImGui::TextWrapped("%s",state.worldFailure.c_str());
+     ImGui::PopStyleColor();
+    }else if(!state.worldStage.empty())ImGui::TextWrapped("%s",state.worldStage.c_str());
+    else if(handoffPending){
+     const char* label=state.worldPhase=="offered"?
+      (state.worldSender?"Ждём согласия друга":"Хост предлагает передать тебе мир"):
+      state.worldPhase=="prepared"?"Сохраняем мир":"Проверяем снимок у нового хоста";
+     ImGui::TextWrapped("%s",OverlayText(label));
+    }
+    if(handoffPending&&(state.worldWorking||state.worldPhase!="offered")){
+     auto* draw=ImGui::GetWindowDrawList();
+     const auto top=ImGui::GetCursorScreenPos();
+     const float width=ImGui::GetContentRegionAvail().x;
+     const float segment=(width-px(10))/3.f;
+     const int step=state.worldPhase=="offered"?0:1;
+     for(int index=0;index<3;++index){
+      const float x=top.x+index*(segment+px(5));
+      const auto color=index<=step?SintetOverlayStyle::Accent(index==step?.85f:.38f):SintetOverlayStyle::Surface(.17f);
+      draw->AddRectFilled(ImVec2(x,top.y),ImVec2(x+segment,top.y+px(3)),ImGui::GetColorU32(color),px(2));
+     }
+     ImGui::Dummy(ImVec2(width,px(3)));
+    }
+    bool askToSend=false;
+    if(canOffer&&worldPickerExpanded){
+     const auto eligible=std::count_if(state.members.begin(),state.members.end(),canReceive);
+     const bool scrollRecipients=eligible>4;
+     if(scrollRecipients)ImGui::BeginChild("##world-recipients",ImVec2(0,px(184)),0,ImGuiWindowFlags_NoBackground);
+     for(const auto& member:state.members){
+      if(!canReceive(member))continue;
+      ImGui::PushID(member.person.id.c_str());
+      if(ImGui::InvisibleButton("##recipient",ImVec2(-1,px(41)),ImGuiButtonFlags_EnableNav)){
+       chosenWorldFriend=member.person.id;
+       askToSend=true;
+      }
+      const auto top=ImGui::GetItemRectMin(),end=ImGui::GetItemRectMax();
+      const auto next=ImGui::GetCursorScreenPos();
+      const bool hovered=ImGui::IsItemHovered()||ImGui::IsItemFocused();
+      auto* draw=ImGui::GetWindowDrawList();
+      draw->AddRectFilled(top,end,ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(hovered?.13f:.05f))),px(9));
+      ImGui::SetCursorScreenPos(ImVec2(top.x+px(8),top.y+px(6)));
+      socialAvatar(member.person,scale*.8f,true);
+      const float width=std::max(0.f,end.x-top.x-px(67));
+      const float nameY=top.y+px(member.handle.empty()?12:5);
+      drawFittedText(draw,headingFont,px(15),ImVec2(top.x+px(45),nameY),width,ImGui::GetColorU32(ImGuiCol_Text),member.person.name);
+      if(!member.handle.empty())drawFittedText(draw,ImGui::GetFont(),px(12),ImVec2(top.x+px(45),top.y+px(22)),width,ImGui::GetColorU32(ImGuiCol_TextDisabled),"@"+member.handle);
+      const float x=end.x-px(14),y=(top.y+end.y)*.5f;
+      const ImVec2 arrow[]={{x-px(2),y-px(4)},{x+px(2),y},{x-px(2),y+px(4)}};
+      draw->AddPolyline(arrow,3,ImGui::GetColorU32(ImGuiCol_TextDisabled),0,px(1.4f));
+      ImGui::SetCursorScreenPos(next);
+      ImGui::PopID();
+     }
+     if(scrollRecipients)ImGui::EndChild();
+    }
+    if(askToSend)ImGui::OpenPopup(sendTitle);
+    ImGui::PushStyleVar(ImGuiStyleVar_PopupRounding,px(14));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(px(16),px(14)));
+    ImGui::PushStyleColor(ImGuiCol_PopupBg,ControlFill(SintetOverlayStyle::Surface(.04f),.98f));
+    ImGui::PushStyleColor(ImGuiCol_ModalWindowDimBg,ImVec4(0,0,0,.32f));
+    if(ImGui::BeginPopupModal(sendTitle,nullptr,ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoSavedSettings)){
+     const auto recipient=std::find_if(state.members.begin(),state.members.end(),[&](const SintetSocial::Member& member){
+      return canReceive(member)&&member.person.id==chosenWorldFriend;
+     });
+     if(!canOffer||recipient==state.members.end())ImGui::CloseCurrentPopup();
+     else{
+      socialTitle(sendTitle);
+      ImGui::Spacing();
+      socialAvatar(recipient->person,scale*.83f,true);
+      ImGui::AlignTextToFramePadding();
+      ImGui::TextUnformatted(recipient->person.name.c_str());
+      ImGui::PushTextWrapPos(ImGui::GetCursorPosX()+px(295));
+      ImGui::TextWrapped("%s",OverlayText("Как только друг будет готов, Sintet сохранит мир и закроет Minecraft."));
+      ImGui::PopTextWrapPos();
+      if(ImGui::Button(OverlayText("Назад")))ImGui::CloseCurrentPopup();
+      ImGui::SameLine();
+      if(ImGui::Button(OverlayText("Передать"))){
+       dispatchSocial("world-offer",chosenWorldFriend);
+       worldPickerExpanded=false;
+       ImGui::CloseCurrentPopup();
+      }
+     }
+     ImGui::EndPopup();
+    }
+    ImGui::PopStyleColor(2);
+    ImGui::PopStyleVar(2);
+    if(!ImGui::IsPopupOpen(sendTitle))chosenWorldFriend.clear();
+    const bool canAccept=state.worldPhase=="offered"&&!state.worldSender&&!state.worldWorking&&!state.worldTransferID.empty();
+    const char* confirmTitle=OverlayText("Принять мир друга");
+    if(canAccept&&ImGui::SmallButton(OverlayText("Принять мир"))){
+     worldConsentID=state.worldTransferID;
+     ImGui::OpenPopup(confirmTitle);
+    }
+    if(ImGui::BeginPopupModal(confirmTitle,nullptr,ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoSavedSettings)){
+     if(!canAccept||worldConsentID!=state.worldTransferID)ImGui::CloseCurrentPopup();
+     else{
+      ImGui::PushTextWrapPos(ImGui::GetCursorPosX()+px(310));
+      ImGui::TextWrapped("%s",OverlayText("Minecraft может перезапуститься. Sintet подготовит сборку и сам откроет полученный мир."));
+      ImGui::TextDisabled("%s",OverlayText("Принимай сборку, если доверяешь хосту."));
+      ImGui::PopTextWrapPos();
+      if(ImGui::Button(OverlayText("Назад"))){worldConsentID.clear();ImGui::CloseCurrentPopup();}
+      ImGui::SameLine();
+      if(ImGui::Button(OverlayText("Подтвердить"))){
+       dispatchSocial("world-accept",worldConsentID);
+       worldConsentID.clear();
+       ImGui::CloseCurrentPopup();
+      }
+     }
+     ImGui::EndPopup();
+    }
+    if(!ImGui::IsPopupOpen(confirmTitle))worldConsentID.clear();
+    if(handoffPending){
+     if(!state.worldFailure.empty()&&!state.worldWorking&&state.worldPhase!="offered"){
+      if(ImGui::SmallButton(OverlayText("Повторить")))dispatchSocial("world-retry");
+      ImGui::SameLine();
+     }
+     if(ImGui::SmallButton(OverlayText("Отменить передачу")))dispatchSocial("world-cancel");
+    }
+    ImGui::Spacing();
+   }
+   if(state.worldPhase=="committed"&&state.worldReady&&state.localPort&&!state.inWorld&&!state.gameJoining){
+    if(ImGui::Button(OverlayText("Переподключиться"),ImVec2(-1,px(36))))dispatchSocial("connect-game");
+   }
   }else{
    ImGui::TextWrapped("%s",state.preGameLobby?OverlayText("Соберитесь в лобби и подготовьте сборку. Мир можно открыть для сети позже."):OverlayText("Откройте одиночный мир для сети в Minecraft"));
    ImGui::PushStyleColor(ImGuiCol_Button,ControlFill(SintetOverlayStyle::Accent(.26f)));
@@ -1792,7 +2117,7 @@ constexpr ImGuiWindowFlags floatingFlags=ImGuiWindowFlags_NoDecoration|ImGuiWind
  ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoBackground|ImGuiWindowFlags_NoScrollWithMouse;
 
 bool beginFloatingCard(const char* id,ImVec2 position,ImVec2 size,float alpha,
-                       SintetAcrylic::Backdrop& glass,bool interactive=true){
+                       SintetAcrylic::Backdrop& glass,bool interactive=true,float captureHeight=0.f){
  const auto& material=SintetOverlayStyle::style;
  const float scale=interfaceScale;
  ImGui::SetNextWindowPos(position);
@@ -1801,7 +2126,8 @@ bool beginFloatingCard(const char* id,ImVec2 position,ImVec2 size,float alpha,
  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(16*scale,13*scale));
  ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0);
  const bool content=ImGui::Begin(id,nullptr,floatingFlags|(visible&&interactive?0:ImGuiWindowFlags_NoInputs));
- if(content)SintetAcrylic::DrawSurface(glass,ImGui::GetWindowDrawList(),position,size,scale,alpha,material.rounding*scale,overlaySceneDim());
+ if(content)SintetAcrylic::DrawSurface(glass,ImGui::GetWindowDrawList(),position,size,scale,alpha,material.rounding*scale,overlaySceneDim(),
+  material,captureHeight>0.f,captureHeight);
  return content;
 }
 void endFloatingCard(){ImGui::End();ImGui::PopStyleVar(3);}
@@ -2148,7 +2474,7 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
  const float availableHeight=io.DisplaySize.y-dockHeight-3*margin;
  static float viewerReveal=0.f;
  static float measuredLobbyHeight=0.f;
- static float measuredSettingsHeight=0.f;
+ static float measuredSettingsBase=0.f;
  if(content==Screenshots&&!selectedScreenshot.empty()){
   viewerReveal=std::min(1.f,viewerReveal+seconds/.19f);
   const float reveal=easeOut(viewerReveal);
@@ -2176,12 +2502,16 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
   const float profileHeight=profile?friendProfileExtra(*profile)+(confirmFriendRemoval||!profile->presence.empty()||profile->incoming?275.f:234.f):234.f;
   const float pageReveal=friendPageProgress*friendPageProgress*(3.f-2.f*friendPageProgress);
   const float friendsHeight=listHeight+(profileHeight-listHeight)*pageReveal;
-  const float settingsHeight=std::max(state.room.empty()?448.f:state.leader?496.f:524.f,measuredSettingsHeight);
+  if(content==Settings)updateBuildModsMotion(std::min(seconds,1.f/30.f));
+  const float modsHeight=buildModsVisibleHeight>0.f?std::max(1.f,buildModsVisibleHeight)+6.f:0.f;
+  const float settingsBase=std::max(state.room.empty()?448.f:state.leader?496.f:524.f,measuredSettingsBase);
+  const float settingsHeight=settingsBase+modsHeight;
   const float preferredHeight=content==Settings?settingsHeight:content==Screenshots?galleryHeight:content==Friends?friendsHeight:lobbyHeight;
   const ImVec2 size(bodyWidth,std::min(preferredHeight*scale,availableHeight));
   const float slide=workspaceMotion.offset(workspaceRequest);
   const ImVec2 position(margin-(1-alpha)*33*scale+slide*19*scale,margin);
-  if(beginFloatingCard("##floating-workspace",position,size,panelAlpha,acrylic,content==workspaceRequest&&open)){
+  const float captureHeight=content==Settings?std::min((settingsBase+buildModsMaxHeight+6.f)*scale,availableHeight):0.f;
+  if(beginFloatingCard("##floating-workspace",position,size,panelAlpha,content==Settings?settingsAcrylic:acrylic,content==workspaceRequest&&open,captureHeight)){
    ImGui::PushID(content);
    const bool profileTitle=content==Friends&&friendPageProgress>.5f&&profile;
    const char* title=content==Friends?OverlayText(profileTitle?"Профиль":"Друзья"):content==Lobby?OverlayText(lobbyInvites?"Пригласить в лобби":"Лобби"):
@@ -2198,7 +2528,8 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
    const bool nestedScroll=content==Friends||content==Screenshots;
    if(!nestedScroll)ImGui::SetCursorPosX(ImGui::GetCursorPosX()-scrollInset*scale);
    const auto childFlags=ImGuiWindowFlags_NoBackground|(content==workspaceRequest&&open?0:ImGuiWindowFlags_NoInputs)|
-    (nestedScroll?ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse:0);
+    (nestedScroll?ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse:0)|
+    (content==Settings?ImGuiWindowFlags_NoScrollbar:0);
    if(ImGui::BeginChild("##workspace-content",ImVec2(-4*scale,0),nestedScroll?ImGuiChildFlags_None:ImGuiChildFlags_AlwaysUseWindowPadding,childFlags)){
     if(content==Friends)drawFriendsPages(state,profile);
     else if(content==Screenshots)drawScreenshotGallery(scale,recent);
@@ -2208,8 +2539,8 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
      drawSocialContent(state,ImGui::GetContentRegionAvail().y,content);
      if(content==workspaceRequest){
       const float header=ImGui::GetWindowPos().y-position.y;
-      const float measured=std::ceil((header+ImGui::GetCursorPosY())/scale)+25.f;
-      if(content==Settings)measuredSettingsHeight=measured;
+      const float measured=(header+ImGui::GetCursorPosY())/scale+25.f;
+      if(content==Settings)measuredSettingsBase=std::ceil(measured-modsHeight);
       if(content==Lobby&&state.enabled&&!state.offline)measuredLobbyHeight=measured;
      }
     }
@@ -2434,7 +2765,7 @@ void drawOverlayFrame(){
   if(!visible)openPanel();
  }
  const bool showPassive=!SintetWidgets::GhostMode();
- if(showPassive&&!SintetOverlayStyle::preview)drawWelcome();
+ if(showPassive&&!SintetOverlayStyle::preview&&!SintetOverlayStyle::style.hideWelcome)drawWelcome();
  drawPanel(state);
  const bool networkHUD=!visible&&showPassive&&SintetWidgets::NetworkPinned()&&drawNetworkHUD(state);
  const auto gameSeconds=(GetTickCount64()-sessionStarted)/1000;
@@ -2484,8 +2815,9 @@ void renderFrame(GLFWwindow* current) {
   oldCursor=game&&getMode?getMode(game,CursorMode):CursorNormal;
   loadGameProfile();
   SintetWidgets::LoadPreferences();
+  if(SintetOverlayStyle::style.miniPlayer)applyMiniPlayerMode(SintetOverlayStyle::style.miniPlayer);
   openLobbyOnStart=environmentText(L"SINTET_OVERLAY_OPEN_LOBBY")=="true";
-  welcomeStarted=GetTickCount64();
+  welcomeElapsed=-1.f;
   fputs("Sintet Overlay: isolated OpenGL renderer initialized\n",stderr);
  }
  if(visible){if(usingGLFWCursor)inputMode(game,CursorMode,CursorNormal);else{ClipCursor(nullptr);SetCursor(LoadCursorW(nullptr,IDC_ARROW));}}
@@ -2557,10 +2889,11 @@ LRESULT CALLBACK previewInput(HWND hwnd,UINT message,WPARAM wp,LPARAM lp){
  return DefWindowProcW(hwnd,message,wp,lp);
 }
 
-void previewBackdrop(int width,int height){
+void previewBackdrop(int width,int height,const SintetPreviewScene::Scene& scene){
  glViewport(0,0,width,height);
  glClearColor(.15f,.21f,.26f,1);
  glClear(GL_COLOR_BUFFER_BIT);
+ if(SintetPreviewScene::Draw(scene,width,height))return;
  glBegin(GL_QUADS);
  glColor3f(.11f,.19f,.28f);glVertex2f(-1,1);glVertex2f(1,1);
  glColor3f(.49f,.30f,.23f);glVertex2f(1,-.15f);glVertex2f(-1,-.15f);
@@ -2612,8 +2945,15 @@ DWORD WINAPI previewRenderer(void* mode){
   previewFriend.person.publicID="412853909164";previewFriend.person.handle="alex";
   previewFriend.version="1.21.4";previewFriend.hasTotals=true;previewFriend.minecraftMs=14'400'000;previewFriend.launcherMs=32'400'000;
   previewFriend.musicTitle=OverlayText("После заката");previewFriend.musicArtist="Sintet";
-  buildName.clear();gameVersionLine="Minecraft Java Edition";
+ buildName=OverlayText("Моё выживание");gameVersionLine="Minecraft 1.21.4 · Fabric";
+ buildModsOpen=false;buildModsReveal=0.f;buildModsHeight=78.f;selectedBuildMod=shownBuildMod=-1;buildModDetailReveal=0.f;
+ buildMods={{{true,"Sodium","0.6.13","CaffeineMC","Fabric","sodium-fabric.jar",""},
+             {true,"Iris Shaders","1.8.8","Iris Team","Fabric","iris-fabric.jar",""},
+             {false,"Mod Menu","13.0.3","TerraformersMC","Fabric","modmenu.jar.disabled",""}},true};
   SintetWidgets::ResetPreview();
+  int miniPlayerMode=config.appearance.miniPlayer;
+  applyMiniPlayerMode(miniPlayerMode);
+  const auto scene=SintetPreviewScene::Load();
   const auto* renderer=glGetString(GL_RENDERER);
   gpuRenderer=renderer?reinterpret_cast<const char*>(renderer):"";
   previewFullscreen=false;
@@ -2641,9 +2981,13 @@ DWORD WINAPI previewRenderer(void* mode){
     previewFrameAvailable=false;
    }
    SintetOverlayStyle::style=config.appearance;
+   if(miniPlayerMode!=config.appearance.miniPlayer){
+    miniPlayerMode=config.appearance.miniPlayer;
+    applyMiniPlayerMode(miniPlayerMode);
+   }
    RECT client{};
    if((previewFullscreen||previewInlineActive)&&!IsIconic(host)&&GetClientRect(host,&client)&&client.right>0&&client.bottom>0){
-    previewBackdrop(client.right,client.bottom);
+    previewBackdrop(client.right,client.bottom,scene);
     drawOverlayFrame();
     if(previewEmbedded){
      glReadBuffer(GL_BACK);
@@ -2659,7 +3003,10 @@ DWORD WINAPI previewRenderer(void* mode){
   }
   previewWindow=nullptr;
   previewFrameAvailable=false;
-  acrylic.release();mediaAcrylic.release();dockAcrylic.release();welcomeAcrylic.release();
+  if(scene.texture)glDeleteTextures(1,&scene.texture);
+  acrylic.release();settingsAcrylic.release();mediaAcrylic.release();dockAcrylic.release();welcomeAcrylic.release();
+  for(const auto& mod:buildMods.mods)if(mod.texture)glDeleteTextures(1,&mod.texture);
+  buildMods={};
   SintetWidgets::ReleaseGraphics();
   screenshotTextures.clear();
   if(mediaCoverTexture)glDeleteTextures(1,&mediaCoverTexture);

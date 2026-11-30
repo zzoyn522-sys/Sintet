@@ -5,7 +5,9 @@
 #sintedot-dialog { --utility-width: 600px; }
 .sintedot-body h2, .sintedot-body h3 { margin: 0; font-size: 14px; }
 .sintedot-body p, .sintedot-body ul { margin: 0; }
-#sintedot-choices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+#sintedot-choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+#sintedot-choices:has(button[hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#sintedot-choices button[hidden], #sintedot-options label[hidden] { display: none; }
 #sintedot-choices button { align-items: center; justify-content: center; min-height: 39px; padding: 8px 10px; text-align: center; white-space: normal; }
 #sintedot-choices button:hover:enabled { background: var(--build-hover); color: var(--build-ink); }
 #sintedot-dialog #sintedot-choices button[aria-pressed=true] { background: var(--build-highlight); color: var(--build-selected-ink); }

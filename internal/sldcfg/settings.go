@@ -21,6 +21,9 @@ type OverlayAppearance struct {
 	Scale             int    `json:"scale"`
 	Width             int    `json:"width"`
 	Rounding          int    `json:"rounding"`
+	ControlOpacity    int    `json:"controlOpacity"`
+	HideWelcome       bool   `json:"hideWelcome"`
+	MiniPlayer        int    `json:"miniPlayer"`
 	UseLauncherAccent bool   `json:"useLauncherAccent"`
 }
 
@@ -35,7 +38,9 @@ func (p OverlayAppearance) Valid() bool {
 		p.Opacity >= 0 && p.Opacity <= 100 && p.Blur >= 0 && p.Blur <= 24 && p.Dim >= 0 && p.Dim <= 100 &&
 		(p.Scale == 0 || p.Scale >= 75 && p.Scale <= 125) &&
 		(p.Width == 0 || p.Width >= 350 && p.Width <= 520) &&
-		(p.Rounding == 0 || p.Rounding >= 4 && p.Rounding <= 28)
+		(p.Rounding == 0 || p.Rounding >= 4 && p.Rounding <= 28) &&
+		(p.ControlOpacity == 0 || p.ControlOpacity >= 25 && p.ControlOpacity <= 100) &&
+		p.MiniPlayer >= 0 && p.MiniPlayer <= 3
 }
 
 func (p OverlayAppearance) WithCurrentDefaults() OverlayAppearance {
@@ -59,8 +64,13 @@ func (p OverlayAppearance) RendererSettings(launcherAccent string) string {
 	if p.UseLauncherAccent && themeColor.MatchString(launcherAccent) {
 		accent = launcherAccent
 	}
-	return fmt.Sprintf("%s,%s,%s,%s,%s,%d,%d,%d,%d,%d,%d",
-		p.Position, p.Material, p.Surface, p.Text, accent, p.Opacity, p.Blur, p.Dim, p.Scale, p.Width, p.Rounding)
+	welcomeHidden := 0
+	if p.HideWelcome {
+		welcomeHidden = 1
+	}
+	return fmt.Sprintf("%s,%s,%s,%s,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d",
+		p.Position, p.Material, p.Surface, p.Text, accent, p.Opacity, p.Blur, p.Dim, p.Scale, p.Width, p.Rounding,
+		p.ControlOpacity, welcomeHidden, p.MiniPlayer)
 }
 
 type Appearance struct {
@@ -150,6 +160,8 @@ type Appearance struct {
 	GlintStrength        int               `json:"glintStrength"`
 	GlintSpeed           int               `json:"glintSpeed"`
 	GlintColor           string            `json:"glintColor"`
+	ParticlesSnow        bool              `json:"particlesSnow"`
+	SnowSway             int               `json:"snowSway"`
 	ParticlesEnabled     bool              `json:"particlesEnabled"`
 	ParticleCount        int               `json:"particleCount"`
 	ParticleMinSize      int               `json:"particleMinSize"`
@@ -171,7 +183,7 @@ func Default() Appearance {
 		TextScale: 100, TextWeight: 600, ButtonRadius: 10, BackgroundSaturation: 100, BackgroundZoom: 100, BackgroundBrightness: 100, BackgroundContrast: 100, BackgroundOpacity: 100, GradientX: 12, GradientY: 48, GradientSize: 100, MotionSpeed: 50,
 		BackgroundEffect: "gradient", WaveColor: "#ffffff", WaveStyle: "smooth", WaveIntensity: 100, WaveAmplitude: 100, WaveTrail: 50,
 		GlintsEnabled: false, GlintCount: 5, GlintSize: 110, GlintStrength: 24, GlintSpeed: 22, GlintColor: "#a9c7ff",
-		ParticlesEnabled: true, ParticleCount: 54, ParticleMinSize: 1, ParticleMaxSize: 4, ParticleOpacity: 36, ParticleFade: 100,
+		ParticlesEnabled: true, SnowSway: 40, ParticleCount: 54, ParticleMinSize: 1, ParticleMaxSize: 4, ParticleOpacity: 36, ParticleFade: 100,
 		ParticleSpeedX: -18, ParticleSpeedY: 0, ParticleDepth: 70, ParticleColor: "#e1ebff"}
 }
 
@@ -226,7 +238,7 @@ func (p Appearance) Valid() bool {
 		p.ParticleMinSize >= 1 && p.ParticleMinSize <= 16 && p.ParticleMaxSize >= p.ParticleMinSize && p.ParticleMaxSize <= 32 &&
 		p.ParticleOpacity >= 0 && p.ParticleOpacity <= 100 && p.ParticleFade >= 0 && p.ParticleFade <= 100 &&
 		p.ParticleSpeedX >= -100 && p.ParticleSpeedX <= 100 && p.ParticleSpeedY >= -100 && p.ParticleSpeedY <= 100 &&
-		p.ParticleDepth >= 0 && p.ParticleDepth <= 100 &&
+		p.ParticleDepth >= 0 && p.ParticleDepth <= 100 && p.SnowSway >= 0 && p.SnowSway <= 100 &&
 		p.NavOpacity >= 35 && p.NavOpacity <= 100 && p.NavBlur >= 0 && p.NavBlur <= 30 &&
 		p.NavHeight >= 52 && p.NavHeight <= 76 && p.NavTabWidth >= 105 && p.NavTabWidth <= 175 &&
 		p.NavTabHeight >= 28 && p.NavTabHeight <= 46 && p.NavTabRadius >= 0 && p.NavTabRadius <= 24 &&

@@ -290,13 +290,18 @@
   const profile=journalProfile();
   if(!api||!profile||busy||running)return;
   logDialog.close();
-  void install(profile);
+  window.Sintedot.open(profileID(profile),profile.base?label(profile):profile.id,'game');
  };
  q('#open-logs').onclick=()=>{journalTab(false);updateJournalActions();logDialog.showModal();void refreshGameLog()};
  q('#logs-close').onclick=()=>logDialog.close();
 
  const mb=n=>window.SintetLanguage.formatSize(n/1048576,'megabyte',1);
- let polling=false, previousLaunchWarning='';
+ let polling=false, previousLaunchWarning='', repairProfile='';
+ q('#install-error-repair').onclick=()=>{
+  if(!repairProfile||busy||running)return;
+  const profile=installs.find(item=>item.id===repairProfile);
+  window.Sintedot.open(repairProfile,profile?label(profile):repairProfile,'game');
+ };
  async function poll(){
   if(!api||polling)return;
   polling=true;
@@ -312,6 +317,8 @@
    q('#install-stage').textContent=error?stage+': '+error:stage;
    q('#install-stage').title=state.error||state.stage;
    q('#install-error-details').hidden=!state.error;
+   repairProfile=!busy&&!running&&state.error&&state.repairAvailable?state.profile:'';
+   q('#install-error-repair').hidden=!repairProfile;
    fullFailure=state.error?state.stage+'\n'+state.error+(state.errorDetails&&state.errorDetails!==state.error?'\n\nТехнические подробности:\n'+state.errorDetails:''):'';
    q('#install-percent').textContent=busy&&state.total>0?Math.floor(state.percent)+'%':'';
    const progress=q('#install-progress');

@@ -61,6 +61,7 @@ type socialInvite struct {
 	Account *socialAccount `json:"account"`
 }
 type socialRoom struct {
+	HostEpoch      int64  `json:"host_epoch,omitempty"`
 	FriendsOpen    bool   `json:"friends_open,omitempty"`
 	DiscordPartyID string `json:"discord_party_id,omitempty"`
 	MixedLogin     bool   `json:"mixed_login,omitempty"`
@@ -115,26 +116,29 @@ type socialRemote struct {
 }
 
 type socialState struct {
-	VoiceEnabled      bool             `json:"voiceEnabled"`
-	VoiceSpatial      bool             `json:"voiceSpatial"`
-	VoiceRange        int              `json:"voiceRange"`
-	VoiceMixer        *voiceMixer      `json:"voiceMixer,omitempty"`
-	VoiceError        string           `json:"voiceError,omitempty"`
-	DiscordJoinNotice int64            `json:"discordJoinNotice,omitempty"`
-	DiscordJoinError  string           `json:"discordJoinError,omitempty"`
-	LobbyProvider     string           `json:"lobbyProvider,omitempty"`
-	LobbyProfile      *socialAccount   `json:"lobbyProfile,omitempty"`
-	LobbyTURNUsage    *turnUsageView   `json:"lobbyTurnUsage,omitempty"`
-	TURNActive        bool             `json:"turnActive,omitempty"`
-	TURNUsage         *turnUsageView   `json:"turnUsage,omitempty"`
-	TURNNotice        int64            `json:"turnNotice,omitempty"`
-	PreGameLobby      bool             `json:"preGameLobby"`
-	Pack              *packStatus      `json:"pack,omitempty"`
-	Quality           *p2p.LinkQuality `json:"quality,omitempty"`
-	NetworkPeers      []socialLink     `json:"networkPeers,omitempty"`
-	Leader            bool             `json:"leader"`
-	Offline           bool             `json:"offline"`
-	Reconnecting      bool             `json:"reconnecting"`
+	WorldTransfer     worldTransferView `json:"worldTransfer"`
+	SavedLobbyWorlds  []savedLobbyWorld `json:"savedLobbyWorlds,omitempty"`
+	SavedWorldStatus  string            `json:"savedWorldStatus,omitempty"`
+	VoiceEnabled      bool              `json:"voiceEnabled"`
+	VoiceSpatial      bool              `json:"voiceSpatial"`
+	VoiceRange        int               `json:"voiceRange"`
+	VoiceMixer        *voiceMixer       `json:"voiceMixer,omitempty"`
+	VoiceError        string            `json:"voiceError,omitempty"`
+	DiscordJoinNotice int64             `json:"discordJoinNotice,omitempty"`
+	DiscordJoinError  string            `json:"discordJoinError,omitempty"`
+	LobbyProvider     string            `json:"lobbyProvider,omitempty"`
+	LobbyProfile      *socialAccount    `json:"lobbyProfile,omitempty"`
+	LobbyTURNUsage    *turnUsageView    `json:"lobbyTurnUsage,omitempty"`
+	TURNActive        bool              `json:"turnActive,omitempty"`
+	TURNUsage         *turnUsageView    `json:"turnUsage,omitempty"`
+	TURNNotice        int64             `json:"turnNotice,omitempty"`
+	PreGameLobby      bool              `json:"preGameLobby"`
+	Pack              *packStatus       `json:"pack,omitempty"`
+	Quality           *p2p.LinkQuality  `json:"quality,omitempty"`
+	NetworkPeers      []socialLink      `json:"networkPeers,omitempty"`
+	Leader            bool              `json:"leader"`
+	Offline           bool              `json:"offline"`
+	Reconnecting      bool              `json:"reconnecting"`
 	socialRemote
 	Enabled        bool   `json:"enabled"`
 	Busy           bool   `json:"busy"`
@@ -165,6 +169,7 @@ type socialLink struct {
 	p2p.LinkQuality
 }
 type socialManager struct {
+	worldHandoff                      worldHandoff
 	voiceMix                          voiceMixer
 	voice                             lobbyVoice
 	voiceActions                      sync.Mutex
@@ -242,6 +247,16 @@ func (m *socialManager) snapshot() socialState {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	state := m.state
+	state.WorldTransfer = m.worldTransferViewLocked()
+	if m.state.Room == nil && m.state.LobbyProvider == "sintet" && m.worldHandoff.savedFor == m.account {
+		state.SavedLobbyWorlds = append([]savedLobbyWorld(nil), m.worldHandoff.saved...)
+		if strings.HasPrefix(m.worldHandoff.attempt, "resume:") {
+			state.SavedWorldStatus = m.worldHandoff.stage
+			if state.SavedWorldStatus == "" {
+				state.SavedWorldStatus = m.worldHandoff.failure
+			}
+		}
+	}
 	if m.client != nil {
 		if own := m.client.SavedAccount(); own != nil {
 			state.LobbyProfile = &socialAccount{ID: own.ID, Username: own.Username, Handle: own.Handle, Provider: state.LobbyProvider, AvatarURL: own.AvatarURL}
@@ -796,6 +811,21 @@ func (m *socialManager) refresh() {
 		}
 	}
 	previousInvites := m.state.Invites
+	oldRoom := m.state.Room
+	client := m.client
+	transferSupported := m.state.LobbyProvider == "sintet"
+	hostChanged := remote.Room != nil && oldRoom != nil && oldRoom.Code == remote.Room.Code && oldRoom.HostEpoch < remote.Room.HostEpoch && oldRoom.Host != remote.Room.Host
+	if hostChanged {
+		m.mu.Unlock()
+		m.disconnect()
+		m.mu.Lock()
+		if m.account != account {
+			m.mu.Unlock()
+			return
+		}
+		epoch = m.epoch
+	}
+
 	if privacyRevision != m.privacyRevision {
 		remote.Privacy = m.state.Privacy
 	}
@@ -869,6 +899,13 @@ func (m *socialManager) refresh() {
 	}
 	m.mu.Unlock()
 	m.notifyNewInvites(previousInvites, remote.Invites)
+	if transferSupported && remote.Room != nil {
+		m.pollWorldTransfer(remote.Room, client, account)
+	}
+	if hostChanged {
+		m.resumeAfterHostChanged(remote.Room, account)
+	}
+
 	for _, peer := range removed {
 		peer.Close()
 	}
@@ -975,6 +1012,9 @@ func (m *socialManager) answer(remote socialPeer, port int, epoch uint64) {
 }
 func (m *socialManager) disconnect() uint64 {
 	m.mu.Lock()
+	if m.worldHandoff.cancel != nil {
+		m.worldHandoff.cancel()
+	}
 	m.voice.stop()
 	m.voice.users = nil
 	m.voice.flat = false
@@ -1039,6 +1079,7 @@ func (m *socialManager) host(ctx context.Context, profiles ...string) error {
 	if len(profiles) > 0 {
 		profile = profiles[0]
 	}
+	profile = lobbyCreationProfile(profile, m.app.service.State())
 	if profile != manualLobbyProfile {
 		resolved, err := m.lobbyHostProfile(profile)
 		if err != nil {
@@ -1425,6 +1466,14 @@ func (m *socialManager) finishGuest(epoch uint64, id string, peer *p2p.Peer) (gu
 }
 
 func (m *socialManager) action(ctx context.Context, action, target string) error {
+	if strings.HasPrefix(action, "world-") {
+		m.actions.Lock()
+		defer m.actions.Unlock()
+		worldCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+		return m.worldAction(worldCtx, action, target)
+	}
+
 	switch action {
 	case "voice-enable", "voice-mic", "voice-mute", "voice-spatial", "voice-range", "voice-volume", "voice-volume-mute":
 		if err := ctx.Err(); err != nil {
@@ -1486,7 +1535,7 @@ func (m *socialManager) action(ctx context.Context, action, target string) error
 	case "retry-pack":
 		err = m.retryGuestPack(ctx)
 	case "connect-game":
-		err = m.connectPreparedPack(ctx)
+		err = m.connectPreparedPackWithLaunch(ctx, true)
 	case "auto-join":
 		m.mu.Lock()
 		wanted := m.state.AutoConnect && m.lobbyConnectBusy && !m.state.InWorld
@@ -1777,6 +1826,9 @@ func (m *socialManager) startIPC() error {
 			}
 			m.mu.Unlock()
 			m.shaderBridge.poll(w, r.Header.Get("X-Sintet-Bridge-Run"))
+			if m.openTransferredWorld(r.Header) {
+				w.Header().Set("X-Sintet-World-Open", "1")
+			}
 			w.Header().Set("Content-Type", "text/plain")
 			fmt.Fprintf(w, "%d %d", id, port)
 			return

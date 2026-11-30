@@ -403,9 +403,13 @@
           <label class="appearance-range"><span>Скорость движения</span><output></output><input name="glintSpeed" type="range" min="0" max="100" value="22"></label>
         </details>
         <details class="appearance-media-filters appearance-depth-controls">
-          <summary>Плавающие частицы</summary>
+          <summary>Частицы</summary>
           <div class="appearance-panel-options">
             <label class="check-label"><input type="checkbox" name="particlesEnabled" checked> Показывать частицы</label>
+          </div>
+          <div class="appearance-particle-style">
+            <label for="appearance-particle-style">Тип частиц</label>
+            <select id="appearance-particle-style" name="particleStyle"><option value="floating">Плавающие частицы</option><option value="snow">Снег</option></select>
           </div>
           <label class="appearance-effects-color"><span>Цвет частиц</span><input type="color" name="particleColor" value="#e1ebff"></label>
           <label class="appearance-range"><span>Количество</span><output></output><input name="particleCount" type="range" min="0" max="180" value="54"></label>
@@ -416,6 +420,7 @@
           <label class="appearance-range"><span>Движение влево / вправо</span><output></output><input name="particleSpeedX" type="range" min="-100" max="100" value="-18"></label>
           <label class="appearance-range"><span>Движение вверх / вниз</span><output></output><input name="particleSpeedY" type="range" min="-100" max="100" value="0"></label>
           <label class="appearance-range"><span>Глубина и разброс размеров</span><output></output><input name="particleDepth" type="range" min="0" max="100" value="70"></label>
+          <label class="appearance-range" id="appearance-snow-sway" hidden><span>Порывы ветра</span><output></output><input name="snowSway" type="range" min="0" max="100" value="40"></label>
           <p class="preference-hint">Отрицательное значение задаёт движение влево или вверх, положительное – вправо или вниз. Чем выше глубина, тем заметнее разница в размерах и затухании.</p>
         </details>
         <details class="appearance-media-filters">
@@ -460,6 +465,7 @@
          <canvas id="overlay-preview-canvas" width="704" height="396" role="img" aria-label="Предпросмотр оверлея"></canvas>
          <span id="overlay-preview-status" role="status"></span>
         </div>
+        <h3 class="overlay-appearance-heading">Панели и кнопки</h3>
         <div class="behavior-grid overlay-style-controls">
          <div><label for="overlay-style-position">Панель с часами</label><select name="overlayPosition" id="overlay-style-position"><option value="top">Горизонтально сверху</option><option value="right">Вертикально справа</option><option value="bottom">Горизонтально снизу</option></select></div>
          <div><label for="overlay-style-material">Материал фона</label><select name="overlayMaterial" id="overlay-style-material"><option value="acrylic">Акрил</option><option value="tint">Полупрозрачный</option><option value="solid">Непрозрачный</option></select></div>
@@ -473,9 +479,15 @@
         <label class="appearance-range"><span>Масштаб оверлея</span><output></output><input type="range" min="75" max="125" name="overlayScale"></label>
         <label class="appearance-range"><span>Ширина боковой панели</span><output></output><input type="range" min="350" max="520" name="overlayWidth"></label>
         <label class="appearance-range"><span>Скругление элементов</span><output></output><input type="range" min="4" max="28" name="overlayRounding"></label>
-        <label class="appearance-range"><span>Непрозрачность</span><output></output><input type="range" min="0" max="100" name="overlayOpacity"></label>
+        <label class="appearance-range"><span>Непрозрачность панелей</span><output></output><input type="range" min="0" max="100" name="overlayOpacity"></label>
+        <label class="appearance-range"><span>Непрозрачность кнопок и плашек</span><output></output><input type="range" min="25" max="100" name="overlayControlOpacity"></label>
         <label class="appearance-range"><span>Размытие акрила</span><output></output><input type="range" min="0" max="24" name="overlayBlur"></label>
         <label class="appearance-range"><span>Затемнение игры</span><output></output><input type="range" min="0" max="100" name="overlayDim"></label>
+        <h3 class="overlay-appearance-heading">В игре</h3>
+        <div class="behavior-grid overlay-style-controls">
+         <div><label for="overlay-mini-player">Мини-плеер</label><select name="overlayMiniPlayer" id="overlay-mini-player"><option value="0">По настройке в игре</option><option value="1">Только в оверлее</option><option value="2">Закреплён поверх игры</option><option value="3">Скрыт</option></select></div>
+        </div>
+        <label class="overlay-inherit-accent"><input type="checkbox" name="overlayHideWelcome"> Скрыть уведомление при запуске Minecraft</label>
       </article>
       <article class="preference-card appearance-editor-panel" id="appearance-pane-panels" role="tabpanel" aria-labelledby="appearance-tab-panels" hidden>
         <div class="appearance-section-heading"><h2>Панели</h2><button type="button" class="soft-button" data-reset-pane="panels">Сбросить вкладку</button></div>
@@ -785,6 +797,7 @@
   <span id="app-version">Sintet</span>
   <div class="install-status" id="install-status" hidden>
     <span id="install-stage" role="status">Подготовка</span>
+    <button type="button" id="install-error-repair" hidden>Восстановить Minecraft</button>
     <button type="button" id="install-error-details" hidden>Подробнее</button>
     <span id="install-detail"></span>
     <span id="install-percent">0%</span>
@@ -893,12 +906,13 @@
   <div class="ws-utility-body sintedot-body">
     <div id="sintedot-choices" class="ws-build-tabs" role="group" aria-label="Действие Sintedot">
       <button type="button" data-sintedot="repair" aria-pressed="true">Найти и устранить проблемы</button>
+      <button type="button" data-sintedot="game" aria-pressed="false">Файлы Minecraft</button>
       <button type="button" data-sintedot="update" aria-pressed="false">Обновить моды</button>
     </div>
     <fieldset id="sintedot-options" class="ws-build-control-card" aria-labelledby="sintedot-options-title">
       <h2 id="sintedot-options-title">Настройки проверки</h2>
       <label><input id="sintedot-preview" type="checkbox"><span>Только проверка<small>Показать план без применения.</small></span></label>
-      <label><input id="sintedot-stable" type="checkbox"><span>Только стабильные версии<small>Пропускать альфа- и бета-релизы при подборе обновлений.</small></span></label>
+      <label id="sintedot-stable-row"><input id="sintedot-stable" type="checkbox"><span>Только стабильные версии<small>Пропускать альфа- и бета-релизы при подборе обновлений.</small></span></label>
       <label id="sintedot-config-row"><input id="sintedot-configs" type="checkbox" checked><span>Проверять конфиги<small>При ремонте сохранять повреждённые JSON и TOML как .broken.</small></span></label>
     </fieldset>
     <div id="sintedot-note" class="sintedot-warning" role="note" hidden></div>

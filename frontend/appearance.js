@@ -9,7 +9,7 @@
  const mediaControls = form.querySelector('[data-appearance-media]');
  const waveColorValue = form.querySelector('#appearance-wave-color-value');
  const waveNumbers = ['waveIntensity','waveAmplitude','waveTrail'];
- const ambientNumberFields = ['glintCount','glintSize','glintStrength','glintSpeed','particleCount','particleMinSize','particleMaxSize','particleOpacity','particleFade','particleSpeedX','particleSpeedY','particleDepth'];
+ const ambientNumberFields = ['glintCount','glintSize','glintStrength','glintSpeed','particleCount','particleMinSize','particleMaxSize','particleOpacity','particleFade','particleSpeedX','particleSpeedY','particleDepth','snowSway'];
  const ambientSwitchFields = ['glintsEnabled','particlesEnabled'];
  const status = document.querySelector('#appearance-status');
  const save = document.querySelector('#appearance-save');
@@ -84,7 +84,7 @@
   profile:['profileColor','profileText','profileControl','profileGradientOff','profileWaveOff','profileWaveLine','profileWaveColor','profileWaveOpacity','profileWaveHeight','profileWaveAlpha','profileWaveTrail'],
   background:['gradient','animate','background','backgroundEffect','waveColor','waveStyle','waveIntensity','waveAmplitude','waveTrail','waveOffset','motionSpeed',
    'glintsEnabled','glintCount','glintSize','glintStrength','glintSpeed','glintColor','particlesEnabled','particleCount','particleMinSize','particleMaxSize',
-   'particleOpacity','particleFade','particleSpeedX','particleSpeedY','particleDepth','particleColor','fit','position','dim','backgroundBlur','videoEdgeBlur',
+   'particleOpacity','particleFade','particleSpeedX','particleSpeedY','particleDepth','particleColor','particlesSnow','snowSway','fit','position','dim','backgroundBlur','videoEdgeBlur',
    'backgroundSaturation','backgroundZoom','backgroundBrightness','backgroundContrast','backgroundHue','backgroundGrayscale','backgroundSepia','backgroundOpacity',
    'vignette','grain','gradientStyle','gradientShape','gradientAngle','gradientOpacity','gradientStart','gradientMiddle','gradientEnd','gradientX','gradientY','gradientSize'],
   overlay:['overlay'],
@@ -182,9 +182,10 @@
  const overlayFields={
   position:'overlayPosition',material:'overlayMaterial',surface:'overlaySurface',text:'overlayText',accent:'overlayAccent',
   opacity:'overlayOpacity',blur:'overlayBlur',dim:'overlayDim',scale:'overlayScale',width:'overlayWidth',
-  rounding:'overlayRounding',useLauncherAccent:'overlayUseLauncherAccent'
+  rounding:'overlayRounding',useLauncherAccent:'overlayUseLauncherAccent',
+  controlOpacity:'overlayControlOpacity',hideWelcome:'overlayHideWelcome',miniPlayer:'overlayMiniPlayer'
  };
- const overlayNumericDefaults={scale:100,width:360,rounding:16};
+ const overlayNumericDefaults={scale:100,width:360,rounding:16,controlOpacity:76};
  const overlayField=key=>fields[overlayFields[key]];
  const previewCanvas=form.querySelector('#overlay-preview-canvas');
  const previewContext=previewCanvas.getContext('2d',{alpha:false});
@@ -250,7 +251,7 @@
  form.querySelector('#overlay-preview-open').onclick=()=>void showOverlayPreview(1);
  form.querySelector('#overlay-preview-expand').onclick=()=>void showOverlayPreview(2);
  function applyOverlay(overlay) {
-  for(const [key,unit] of [['opacity','%'],['blur',' px'],['dim','%'],['scale','%'],['width',' px'],['rounding',' px']]){
+  for(const [key,unit] of [['opacity','%'],['blur',' px'],['dim','%'],['scale','%'],['width',' px'],['rounding',' px'],['controlOpacity','%']]){
    overlayField(key).previousElementSibling.value=(overlay[key]||overlayNumericDefaults[key]||0)+unit;
   }
   overlayField('opacity').disabled=overlay.material==='solid';
@@ -270,6 +271,7 @@
     const field=overlayField(key);
     if(field.type==='checkbox')return [key,field.checked];
     if(field.type==='range')return [key,field.valueAsNumber===overlayNumericDefaults[key]?0:field.valueAsNumber];
+    if(key==='miniPlayer')return [key,Number(field.value)];
     return [key,field.value];
    })),
    profileGradientOff: fields.profileGradientOff.checked,
@@ -288,6 +290,7 @@
    ...Object.fromEntries(ambientNumberFields.map(name=>[name,fields[name].valueAsNumber])),
    ...Object.fromEntries(ambientSwitchFields.map(name=>[name,fields[name].checked])),
    glintColor:fields.glintColor.value, particleColor:fields.particleColor.value,
+   particlesSnow:fields.particleStyle.value==='snow',
    background: draftBackground, fontFile: draftFont,
    barColor: fields.barColor.value, mutedColor: fields.mutedColor.value,
    borderWidth: fields.borderWidth.valueAsNumber, borderOpacity: fields.borderOpacity.valueAsNumber,
@@ -307,7 +310,7 @@
   for(const key of Object.keys(overlayFields)){
    const field=overlayField(key);
    if(field.type==='checkbox')field.checked=!!overlay[key];
-   else field.value=overlay[key]||overlayNumericDefaults[key]||overlay[key];
+   else field.value=(overlay[key]||overlayNumericDefaults[key]) ?? overlay[key] ?? 0;
    if(field instanceof HTMLSelectElement)window.SintetUI?.select.refresh(field);
   }
   draftBackground = settings.background;
@@ -334,6 +337,9 @@
   fields.profileWaveAvatarColor.checked=!settings.profileWaveColor;
   fields.profileWaveOpacity.value=settings.profileWaveOpacity||100;
   fields.profileWaveHeight.value=settings.profileWaveHeight||defaultProfileWaveHeight;
+  fields.particleStyle.value=settings.particlesSnow?'snow':'floating';
+  window.SintetUI?.select.refresh(fields.particleStyle);
+  fields.snowSway.value=settings.snowSway ?? defaults.snowSway;
   fields.waveEnabled.checked = settings.backgroundEffect === 'wave' && settings.gradient;
   apply(settings);
  }
@@ -418,6 +424,7 @@
  }
 
  function applyAmbientEffects(settings) {
+  fields.snowSway.closest('label').hidden=!settings.particlesSnow;
   const config = {
    glintsEnabled:!!settings.glintsEnabled, glintCount:settings.glintCount, glintSize:settings.glintSize,
    glintStrength:settings.glintStrength, glintSpeed:settings.glintSpeed, glintColor:settings.glintColor,
@@ -426,6 +433,7 @@
    particleOpacity:settings.particleOpacity, particleFade:settings.particleFade,
    particleSpeedX:settings.particleSpeedX, particleSpeedY:settings.particleSpeedY,
    particleDepth:settings.particleDepth, particleColor:settings.particleColor,
+   particlesSnow:settings.particlesSnow, snowSway:settings.snowSway,
    animate:settings.animate && !motion.matches && !window.SintetThemePreview,
    speed:settings.motionSpeed,
   };
@@ -548,7 +556,7 @@
   style.setProperty('--launcher-blur', settings.blur + 'px');
   style.setProperty('--background-fit', settings.fit);
   style.setProperty('--background-dim', settings.dim / 100);
-  for (const [key, unit] of Object.entries({dim:'%', opacity:'%', blur:' px', radius:' px', vignette:'%', grain:'%', borderWidth:' px', borderOpacity:'%', shadowStrength:'%',textScale:'%',textWeight:'',buttonRadius:' px',backgroundBlur:' px',videoEdgeBlur:' px',backgroundSaturation:'%',backgroundZoom:'%',backgroundBrightness:'%',backgroundContrast:'%',backgroundHue:'°',backgroundGrayscale:'%',backgroundSepia:'%',backgroundOpacity:'%',motionSpeed:'%',waveOffset:' px',glintCount:'',glintSize:' px',glintStrength:'%',glintSpeed:'%',particleCount:'',particleMinSize:' px',particleMaxSize:' px',particleOpacity:'%',particleFade:'%',particleSpeedX:'%',particleSpeedY:'%',particleDepth:'%'})) {
+  for (const [key, unit] of Object.entries({dim:'%', opacity:'%', blur:' px', radius:' px', vignette:'%', grain:'%', borderWidth:' px', borderOpacity:'%', shadowStrength:'%',textScale:'%',textWeight:'',buttonRadius:' px',backgroundBlur:' px',videoEdgeBlur:' px',backgroundSaturation:'%',backgroundZoom:'%',backgroundBrightness:'%',backgroundContrast:'%',backgroundHue:'°',backgroundGrayscale:'%',backgroundSepia:'%',backgroundOpacity:'%',motionSpeed:'%',waveOffset:' px',glintCount:'',glintSize:' px',glintStrength:'%',glintSpeed:'%',particleCount:'',particleMinSize:' px',particleMaxSize:' px',particleOpacity:'%',particleFade:'%',particleSpeedX:'%',particleSpeedY:'%',particleDepth:'%',snowSway:'%'})) {
    fields[key].previousElementSibling.value = settings[key] + unit;
   }
   for (const key of waveNumbers) fields[key].previousElementSibling.value = settings[key] + '%';
@@ -602,6 +610,12 @@
  form.addEventListener('input', event => {
   if (!saved) return;
   if (sectionFields.includes(event.target.name)) event.target.setAttribute('data-override','');
+  if (event.target===fields.particleStyle && fields.particleStyle.value==='snow') {
+   const preset={particleCount:156,particleMinSize:2,particleMaxSize:13,particleSpeedX:-12,particleSpeedY:-100,particleOpacity:72,particleFade:44};
+   if (Object.keys(preset).every(key=>fields[key].valueAsNumber===defaults[key])) {
+    for (const [key,value] of Object.entries(preset)) fields[key].value=value;
+   }
+  }
   const min = fields.particleMinSize;
   const max = fields.particleMaxSize;
   if (min.valueAsNumber > max.valueAsNumber) {

@@ -268,7 +268,7 @@ func (a *App) Launch(id, name string) error {
 func (a *App) launchInstance(id, name string, quickPlayPort int, openLobby bool, queueBridgeJoin func(bool)) error {
 	return a.launchSharedInstance(id, name, quickPlayPort, openLobby, queueBridgeJoin, "", false)
 }
-func (a *App) launchSharedInstance(id, name string, quickPlayPort int, openLobby bool, queueBridgeJoin func(bool), sharedOwner string, localCopy bool) error {
+func (a *App) launchSharedInstance(id, name string, quickPlayPort int, openLobby bool, queueBridgeJoin func(bool), sharedOwner string, localCopy bool, world ...string) error {
 	a.contentMu.Lock()
 	defer a.contentMu.Unlock()
 	if a.forceQuit.Load() {
@@ -358,6 +358,9 @@ func (a *App) launchSharedInstance(id, name string, quickPlayPort int, openLobby
 	options := settings.LaunchOptions(systemMemoryMB())
 	options.LauncherVersion = currentReleaseNumber()
 	options.QuickPlayPort = quickPlayPort
+	if len(world) != 0 {
+		options.QuickPlayWorld = world[0]
+	}
 	options.OpenOverlayLobby = openLobby && settings.OverlayEnabled
 	options.OverlayHotkey = settings.OverlayHotkey
 	options.InterfaceLanguage = launcher.InterfaceLanguage(settings.InterfaceLanguage, launcher.SystemLanguage())
@@ -383,6 +386,7 @@ func (a *App) launchSharedInstance(id, name string, quickPlayPort int, openLobby
 	}
 	if settings.OverlayEnabled {
 		options.PrepareOverlay = a.prepareGameOverlay
+		options.OverlayModsCatalog = overlayModsCatalog
 		options.OverlayAvatar = overlayAvatar
 		options.OverlayNetworkPinFile = filepath.Join(a.profiles.root, "overlay-network-pinned")
 		options.OverlayMiniPlayerPinFile = filepath.Join(a.profiles.root, "overlay-mini-player-pinned")
