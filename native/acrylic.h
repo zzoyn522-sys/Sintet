@@ -237,7 +237,7 @@ public:
 
 inline void DrawSurface(Backdrop& backdrop,ImDrawList* draw,ImVec2 position,ImVec2 size,float scale,float alpha,float rounding,float sceneDim,
                         const SintetOverlayStyle::Appearance& material=SintetOverlayStyle::style,bool stableCapture=false,
-                        float captureHeight=0.f){
+                        float captureHeight=0.f,float captureWidth=0.f){
  const ImVec2 end(position.x+size.x,position.y+size.y);
  draw->PushClipRectFullScreen();
  if(material.acrylic&&material.opacity<1.f&&material.blur>0.f){
@@ -250,8 +250,8 @@ inline void DrawSurface(Backdrop& backdrop,ImDrawList* draw,ImVec2 position,ImVe
   const int bottom=std::min(static_cast<int>(screen.y),static_cast<int>(std::ceil(end.y))+padding);
   int width=right-left,height=bottom-top;
   if(stableCapture){
-   // Keep the capture textures the same size while a card crosses the screen edge.
-   width=std::min(static_cast<int>(screen.x),static_cast<int>(std::ceil(size.x))+2*padding+1);
+   // Keep the capture textures the same size while a card changes shape or crosses the screen edge.
+   width=std::min(static_cast<int>(screen.x),static_cast<int>(std::ceil(std::max(size.x,captureWidth)))+2*padding+1);
    height=std::min(static_cast<int>(screen.y),static_cast<int>(std::ceil(std::max(size.y,captureHeight)))+2*padding+1);
    left=std::clamp(left,0,static_cast<int>(screen.x)-width);
    top=std::clamp(top,0,static_cast<int>(screen.y)-height);

@@ -665,7 +665,7 @@ void socialAvatar(const SintetSocial::Person& person,float scale,bool colorful=f
  ImGui::SameLine();
 }
 
-void drawAvatar(ImDrawList* draw,ImVec2 p,float scale) {
+void drawAvatar(ImDrawList* draw,ImVec2 p,float scale,bool showStatus=true) {
  const ImVec2 end(p.x+36*scale,p.y+36*scale);
  if(avatarTexture)draw->AddImageRounded((ImTextureID)(intptr_t)avatarTexture,p,end,ImVec2(0,0),ImVec2(1,1),ImGui::GetColorU32(ImVec4(1,1,1,1)),7*scale);
  else {
@@ -677,6 +677,7 @@ void drawAvatar(ImDrawList* draw,ImVec2 p,float scale) {
    draw->AddRectFilled(ImVec2(p.x+x*4.5f*scale,p.y+y*4.5f*scale),ImVec2(p.x+(x+1)*4.5f*scale,p.y+(y+1)*4.5f*scale),ImGui::GetColorU32(ImVec4(((c>>16)&255)/255.f,((c>>8)&255)/255.f,(c&255)/255.f,1)));
   }
  }
+ if(!showStatus)return;
  ImVec2 dot(end.x-1*scale,end.y-1*scale);
  draw->AddCircleFilled(dot,6*scale,ImGui::GetColorU32(ImVec4(.12f,.12f,.12f,1)));
  draw->AddCircleFilled(dot,4*scale,ImGui::GetColorU32(ImVec4(.47f,.78f,.55f,1)));
@@ -1075,7 +1076,9 @@ void drawFriendProfile(const SintetSocial::State& state,const SintetSocial::Frie
  }
 }
 
-bool overlaySwitch(const char* label,bool& state,bool enabled=true){
+float approach(float value,float target,float rate,float dt);
+
+bool overlaySwitch(const char* label,bool& state,bool enabled=true,float* motion=nullptr){
  const float scale=interfaceScale;
  const auto position=ImGui::GetCursorScreenPos();
  const float width=ImGui::GetContentRegionAvail().x;
@@ -1087,11 +1090,18 @@ bool overlaySwitch(const char* label,bool& state,bool enabled=true){
  ImGui::BeginDisabled(!enabled);
  const bool clicked=ImGui::InvisibleButton(label,ImVec2(width,32*scale));
  if(clicked)state=!state;
+ float progress=state?1.f:0.f;
+ if(motion){
+  if(*motion<0)*motion=clicked?1.f-progress:progress;
+  *motion=approach(*motion,progress,22.f,std::min(ImGui::GetIO().DeltaTime,.05f));
+  progress=*motion;
+ }
  const float x=position.x+width-31*scale,y=position.y+7*scale;
- const auto pill=state?SintetOverlayStyle::style.accent:SintetOverlayStyle::Surface(ImGui::IsItemHovered()?.31f:.23f);
+ const auto pill=SintetOverlayStyle::Blend(SintetOverlayStyle::Surface(ImGui::IsItemHovered()?.31f:.23f),
+                                         SintetOverlayStyle::style.accent,progress);
  draw->AddRectFilled(ImVec2(x,y),ImVec2(x+31*scale,y+18*scale),ImGui::GetColorU32(ControlFill(pill,.88f)),9*scale);
- const auto knob=state?SintetOverlayStyle::style.surface:SintetOverlayStyle::style.text;
- draw->AddCircleFilled(ImVec2(x+(state?22.f:9.f)*scale,y+9*scale),5.5f*scale,ImGui::GetColorU32(knob));
+ const auto knob=SintetOverlayStyle::Blend(SintetOverlayStyle::style.text,SintetOverlayStyle::style.surface,progress);
+ draw->AddCircleFilled(ImVec2(x+(9+13*progress)*scale,y+9*scale),5.5f*scale,ImGui::GetColorU32(knob));
  ImGui::EndDisabled();
  return clicked;
 }
@@ -1099,6 +1109,9 @@ bool overlaySwitch(const char* label,bool& state,bool enabled=true){
 void drawSocialContent(const SintetSocial::State& state,float height,int content,const SintetSocial::Friend* profile=nullptr) {
  const float scale=interfaceScale;auto px=[scale](float x){return x*scale;};
  if(content==Settings){
+  bool pill=SintetWidgets::PillEnabled();
+  static float pillSwitchMotion=-1.f;
+  if(overlaySwitch(OverlayText("Режим «Пилюля»"),pill,true,&pillSwitchMotion))SintetWidgets::SetPillEnabled(pill);
   overlaySwitch(OverlayText("Показывать мини-плеер"),showMiniPlayer);
   bool pinned=SintetWidgets::MiniPlayerPinned();
   if(overlaySwitch(OverlayText("Закрепить мини-плеер"),pinned))SintetWidgets::SetMiniPlayerPinned(pinned);
@@ -1759,7 +1772,6 @@ void drawOverlayNotice(){
 }
 
 void mediaControl(const SintetMedia::Track&,SintetMedia::Action,double seconds=0);
-float approach(float value,float target,float rate,float dt);
 
 void drawTransportButton(ImDrawList* draw,ImVec2 cursor,float scale,const SintetMedia::Track& track,
                          SintetMedia::Action action,bool enabled,bool expanded){
@@ -2471,7 +2483,8 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
  const auto content=workspaceMotion.shown;
  const float panelAlpha=alpha*workspaceMotion.opacity();
  const float bodyWidth=std::min((content==Screenshots?std::max(690.f,material.width):material.width)*scale,io.DisplaySize.x-2*margin);
- const float availableHeight=io.DisplaySize.y-dockHeight-3*margin;
+ const float pillClearance=SintetWidgets::PillClearance(scale,margin+bodyWidth);
+ const float availableHeight=io.DisplaySize.y-dockHeight-3*margin-pillClearance;
  static float viewerReveal=0.f;
  static float measuredLobbyHeight=0.f;
  static float measuredSettingsBase=0.f;
@@ -2509,7 +2522,7 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
   const float preferredHeight=content==Settings?settingsHeight:content==Screenshots?galleryHeight:content==Friends?friendsHeight:lobbyHeight;
   const ImVec2 size(bodyWidth,std::min(preferredHeight*scale,availableHeight));
   const float slide=workspaceMotion.offset(workspaceRequest);
-  const ImVec2 position(margin-(1-alpha)*33*scale+slide*19*scale,margin);
+  const ImVec2 position(margin-(1-alpha)*33*scale+slide*19*scale,margin+pillClearance);
   const float captureHeight=content==Settings?std::min((settingsBase+buildModsMaxHeight+6.f)*scale,availableHeight):0.f;
   if(beginFloatingCard("##floating-workspace",position,size,panelAlpha,content==Settings?settingsAcrylic:acrylic,content==workspaceRequest&&open,captureHeight)){
    ImGui::PushID(content);
@@ -2769,7 +2782,7 @@ void drawOverlayFrame(){
  drawPanel(state);
  const bool networkHUD=!visible&&showPassive&&SintetWidgets::NetworkPinned()&&drawNetworkHUD(state);
  const auto gameSeconds=(GetTickCount64()-sessionStarted)/1000;
- SintetWidgets::Draw(visible,section==Mixer,interfaceScale,overlaySceneDim(),headingFont,state,gpuRenderer.c_str(),gameSeconds);
+ SintetWidgets::Draw(visible,section==Mixer,interfaceScale,overlaySceneDim(),headingFont,state,gpuRenderer.c_str(),gameSeconds,drawAvatar);
  if(visible||showPassive){
   if(!drawTURNNotice(state))drawInvitation(state,networkHUD);
  }
@@ -2940,6 +2953,7 @@ DWORD WINAPI previewRenderer(void* mode){
   visible=true;panelAnimation=0;workspaceMotion={};playerMotion={};selectSection(Friends);previewPlaying=true;previewPosition=72;showMiniPlayer=true;sessionStarted=GetTickCount64();
   previewSocial={};previewSocial.enabled=true;previewSocial.gameReady=true;previewSocial.preGameLobby=true;
   previewSocial.self={"preview","Player"};
+  previewSocial.quality.ping=24;previewSocial.quality.level="good";
   previewSocial.friends={{{"alex","Alex"},"accepted","world"},{{"steve","Steve"},"accepted","launcher"},{{"sam","Sam"},"accepted"}};
   auto& previewFriend=previewSocial.friends.front();
   previewFriend.person.publicID="412853909164";previewFriend.person.handle="alex";

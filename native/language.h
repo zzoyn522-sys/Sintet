@@ -35,6 +35,7 @@ inline const char* OverlayText(const char* russian) {
   {"Музыка", {"Music", "Музыка", "Музика", "Música", "Música"}},
   {"Плеер", {"Player", "Плеер", "Програвач", "Leitor", "Reproductor"}},
   {"Показывать мини-плеер", {"Show mini player", "Показывать мини-плеер", "Показувати мініпрогравач", "Mostrar mini leitor", "Mostrar minirreproductor"}},
+  {"Режим «Пилюля»", {"Pill mode", "Режим «Пилюля»", "Режим «Пілюля»", "Modo em cápsula", "Modo píldora"}},
   {"Закрепить мини-плеер", {"Pin mini player", "Закрепить мини-плеер", "Закріпити мініпрогравач", "Fixar mini leitor", "Fijar minirreproductor"}},
   {"Пригласить в лобби", {"Invite to lobby", "Пригласить в лобби", "Запросити до лобі", "Convidar para o lobby", "Invitar a la sala"}},
   {"Нет друзей в сети", {"No friends online", "Нет друзей в сети", "Немає друзів у мережі", "Nenhum amigo online", "No hay amigos en línea"}},

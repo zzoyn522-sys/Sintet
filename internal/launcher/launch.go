@@ -581,6 +581,7 @@ func overlayEnvironment(r Receipt, name string, options LaunchOptions) []string 
 		"SINTET_OVERLAY_FONT=" + options.OverlayFont,
 		"SINTET_OVERLAY_NETWORK_PIN_FILE=" + options.OverlayNetworkPinFile,
 		"SINTET_OVERLAY_MINI_PLAYER_PIN_FILE=" + options.OverlayMiniPlayerPinFile,
+		"SINTET_OVERLAY_PILL_FILE=" + options.OverlayPillFile,
 		"SINTET_OVERLAY_SCREENSHOTS_ROOT=" + options.OverlayScreenshotsRoot,
 		"SINTET_OVERLAY_ID=" + overlayIdentity(name, options),
 		"SINTET_OVERLAY_IPC=" + options.OverlayIPC,

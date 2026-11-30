@@ -26,9 +26,10 @@ enum class Icon { Audio, Muted, Performance, Network, Camera, Mic, MicOff, Eye, 
 enum class Popup { None, Sound, Network };
 Popup popup=Popup::None;
 bool performanceOpen=false,pinned=false,ghost=false;
-bool networkPinned=false,miniPlayerPinned=false;
-std::wstring networkPinFile,miniPlayerPinFile;
+bool networkPinned=false,miniPlayerPinned=false,pillEnabled=false;
+std::wstring networkPinFile,miniPlayerPinFile,pillFile;
 float barMotion=0,soundMotion=0,networkMotion=0,performanceMotion=0;
+float pillMotion=0,pillDetailsMotion=0,pillVisibilityMotion=0;
 bool soundAtDock=false;
 bool performanceMoved=false;
 ImVec2 performancePosition;
@@ -70,12 +71,15 @@ void setVolume(SintetAudio::Target target,float level){
  else SintetAudio::SetLevel(target,level);
 }
 
+float smooth(float progress){return progress*progress*(3-2*progress);}
+
 float animate(float& progress,bool show,float delta){
  progress=std::clamp(progress+(show?delta:-delta)/.23f,0.f,1.f);
- return progress*progress*(3-2*progress);
+ return smooth(progress);
 }
 
-bool beginCard(const char* name,ImVec2 position,ImVec2 size,float alpha,float scale,bool interactive,SintetAcrylic::Backdrop& backdrop){
+bool beginCard(const char* name,ImVec2 position,ImVec2 size,float alpha,float scale,bool interactive,
+               SintetAcrylic::Backdrop& backdrop,float rounding=0,float captureWidth=0){
  ImGui::SetNextWindowPos(position);
  ImGui::SetNextWindowSize(size);
  ImGui::PushStyleVar(ImGuiStyleVar_Alpha,alpha);
@@ -84,7 +88,9 @@ bool beginCard(const char* name,ImVec2 position,ImVec2 size,float alpha,float sc
  constexpr ImGuiWindowFlags flags=ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoMove|
      ImGuiWindowFlags_NoFocusOnAppearing|ImGuiWindowFlags_NoBringToFrontOnFocus|ImGuiWindowFlags_NoNav|ImGuiWindowFlags_NoScrollWithMouse|ImGuiWindowFlags_NoBackground;
  const bool content=ImGui::Begin(name,nullptr,flags|(interactive?0:ImGuiWindowFlags_NoInputs));
- if(content)SintetAcrylic::DrawSurface(backdrop,ImGui::GetWindowDrawList(),position,size,scale,alpha,SintetOverlayStyle::style.rounding*.75f*scale,sceneDim);
+ if(!rounding)rounding=SintetOverlayStyle::style.rounding*.75f*scale;
+ if(content)SintetAcrylic::DrawSurface(backdrop,ImGui::GetWindowDrawList(),position,size,scale,alpha,rounding,sceneDim,
+    SintetOverlayStyle::style,captureWidth>0,0,captureWidth);
  return content;
 }
 
@@ -190,6 +196,14 @@ struct Clock {
 };
 Clock clock;
 
+void formatTime(std::uint64_t gameSeconds,char (&wallTime)[12],char (&sessionTime)[24]){
+ std::snprintf(wallTime,sizeof(wallTime),"%02d:%02d",clock.local.wHour,clock.local.wMinute);
+ const auto hours=static_cast<unsigned long long>(gameSeconds/3600);
+ const unsigned minutes=static_cast<unsigned>(gameSeconds/60%60),seconds=static_cast<unsigned>(gameSeconds%60);
+ if(hours)std::snprintf(sessionTime,sizeof(sessionTime),"%llu:%02u:%02u",hours,minutes,seconds);
+ else std::snprintf(sessionTime,sizeof(sessionTime),"%u:%02u",minutes,seconds);
+}
+
 void drawBattery(ImDrawList* draw,ImVec2 top,float scale,float space){
  auto p=[&](float x,float y){return ImVec2(top.x+x*scale,top.y+y*scale);};
  const auto outline=ImGui::GetColorU32(ImVec4(.69f,.70f,.72f,1));
@@ -206,10 +220,9 @@ void drawBattery(ImDrawList* draw,ImVec2 top,float scale,float space){
  if(space>29)draw->AddText(ImGui::GetFont(),(space<61?14.f:16.f)*scale,p(24,-3),fill,percent);
 }
 
-void drawBar(ImVec2 position,float width,float height,float scale,float alpha,bool open,bool compact,bool vertical,
-             float linkWidth,float batteryWidth,ImFont* heading,const SintetSocial::State& network,std::uint64_t gameSeconds){
+void drawClassicBar(ImVec2 position,float width,float scale,bool compact,bool vertical,float linkWidth,
+                    float batteryWidth,ImFont* heading,const SintetSocial::State& network,std::uint64_t gameSeconds){
  auto p=[&](float x,float y){return ImVec2(position.x+x*scale,position.y+y*scale);};
- if(beginCard("##widget-bar",position,ImVec2(width,height),alpha,scale,open,barBackdrop)){
   const float button=compact?28.f:32.f,top=(48-button)*.5f;
   const float step=button+4;
   float x=8,y=8;
@@ -259,11 +272,7 @@ void drawBar(ImVec2 position,float width,float height,float scale,float alpha,bo
   }
   if(batteryWidth>0&&!vertical)drawBattery(draw,p(x,21),scale,batteryWidth);
   char time[12],duration[24];
-  std::snprintf(time,sizeof(time),"%02d:%02d",clock.local.wHour,clock.local.wMinute);
-  const auto hours=static_cast<unsigned long long>(gameSeconds/3600);
-  const unsigned minutes=static_cast<unsigned>(gameSeconds/60%60),seconds=static_cast<unsigned>(gameSeconds%60);
-  if(hours)std::snprintf(duration,sizeof(duration),"%llu:%02u:%02u",hours,minutes,seconds);
-  else std::snprintf(duration,sizeof(duration),"%u:%02u",minutes,seconds);
+  formatTime(gameSeconds,time,duration);
   const float clockSize=(vertical?20.f:18.f)*scale,captionSize=16*scale;
   auto* font=ImGui::GetFont();
   const float clockWidth=heading->CalcTextSizeA(clockSize,FLT_MAX,0,time).x;
@@ -274,14 +283,83 @@ void drawBar(ImVec2 position,float width,float height,float scale,float alpha,bo
   draw->AddText(heading,clockSize,ImVec2(clockX,p(0,vertical?y:8).y),ImGui::GetColorU32(ImGuiCol_Text),time);
   draw->AddText(font,captionSize,ImVec2(captionX,p(0,vertical?y+21:26).y),ImGui::GetColorU32(ImGuiCol_TextDisabled),duration);
   if(vertical&&batteryWidth>0)drawBattery(draw,p(x,y+40),scale,batteryWidth);
- }
- endCard();
 }
 
 void labelClipped(ImDrawList* draw,ImFont* font,float size,ImVec2 pos,float width,ImU32 color,const char* label){
  if(width<=0)return;
  const ImVec4 clip(pos.x,pos.y,pos.x+width,pos.y+size+3);
  draw->AddText(font,size,pos,color,label,nullptr,0,&clip);
+}
+
+constexpr float pillCoreWidth=217.f,pillTimeWidth=82.f,pillToolWidth=143.f,pillHeight=48.f;
+constexpr float pillExpandedWidth=pillCoreWidth+pillTimeWidth+pillToolWidth;
+
+float fitPillScale(float screenWidth,float scale){
+ return std::min(scale,std::max(0.f,(screenWidth-24*scale)/pillExpandedWidth));
+}
+
+void drawPill(ImVec2 position,float scale,float opacity,float details,bool interactive,ImFont* heading,
+              const SintetSocial::State& network,std::uint64_t gameSeconds,float fps,DrawAvatar avatar){
+ auto* draw=ImGui::GetWindowDrawList();
+ auto* font=ImGui::GetFont();
+ auto p=[&](float x,float y){return ImVec2(position.x+x*scale,position.y+y*scale);};
+ const auto ink=ImGui::GetColorU32(ImGuiCol_Text),muted=ImGui::GetColorU32(ImGuiCol_TextDisabled);
+ const auto divider=ImGui::GetColorU32(SintetOverlayStyle::Surface(.24f));
+ if(avatar)avatar(draw,p(13,10),28*scale/36,false);
+ draw->AddLine(p(51,13),p(51,35),divider,scale);
+
+ char rate[16]="–";
+ if(fps>0)std::snprintf(rate,sizeof(rate),"%.0f",fps);
+ const auto delay=ping(network.quality);
+ const float metricSize=17*scale;
+ labelClipped(draw,heading,metricSize,p(62,15),36*scale,ink,rate);
+ draw->AddText(font,13*scale,p(100,17),muted,"FPS");
+ drawIcon(draw,Icon::Network,p(137,23),.60f*scale,ImGui::GetColorU32(networkColor(network.quality)));
+ labelClipped(draw,heading,metricSize,p(148,15),64*scale,ink,delay.c_str());
+ if(interactive){
+  ImGui::SetCursorScreenPos(p(126,7));
+  if(ImGui::InvisibleButton("##pill-network",ImVec2(87*scale,34*scale)))popup=popup==Popup::Network?Popup::None:Popup::Network;
+  if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",OverlayText("Сеть P2P"));
+ }
+
+ if(details<=0)return;
+ ImGui::PushStyleVar(ImGuiStyleVar_Alpha,opacity*details);
+ const auto line=ImGui::GetColorU32(SintetOverlayStyle::Surface(.24f));
+ const float shift=7*(1-details);
+ const float timeX=pillCoreWidth+shift;
+ draw->AddLine(p(timeX,12),p(timeX,36),line,scale);
+ char time[12],duration[24];
+ formatTime(gameSeconds,time,duration);
+ const float clockSize=19*scale,sessionSize=15*scale;
+ const auto clockWidth=heading->CalcTextSizeA(clockSize,FLT_MAX,0,time).x;
+ const auto sessionWidth=font->CalcTextSizeA(sessionSize,FLT_MAX,0,duration).x;
+ const float center=timeX+pillTimeWidth*.5f;
+ draw->AddText(heading,clockSize,p(center-clockWidth/(2*scale),6),ImGui::GetColorU32(ImGuiCol_Text),time);
+ draw->AddText(font,sessionSize,p(center-sessionWidth/(2*scale),26),ImGui::GetColorU32(ImGuiCol_TextDisabled),duration);
+ const float tools=timeX+pillTimeWidth;
+ draw->AddLine(p(tools,13),p(tools,35),line,scale);
+
+ const auto microphone=volumes()[2];
+ const ImVec4 red(.98f,.51f,.50f,1);
+ const Icon icons[]={Icon::Audio,microphone.muted?Icon::MicOff:Icon::Mic,Icon::Camera,ghost?Icon::EyeOff:Icon::Eye};
+ for(int i=0;i<4;++i){
+  const auto top=p(tools+7+i*32.f,9);
+  const auto* tint=i==1&&microphone.muted?&red:nullptr;
+  if(!interactive){
+   drawIcon(draw,icons[i],ImVec2(top.x+15*scale,top.y+15*scale),.75f*scale,ImGui::GetColorU32(tint?*tint:SintetOverlayStyle::style.text));
+   continue;
+  }
+  const bool enabled=i!=1?i!=2||!SintetOverlayStyle::preview:microphone.available;
+  if(!iconButton(i==0?"##pill-sound":i==1?"##pill-mic":i==2?"##pill-camera":"##pill-ghost",icons[i],top,
+                 30*scale,.75f*scale,i==0?popup==Popup::Sound:i==3&&ghost,enabled,tint,true))continue;
+  switch(i){
+   case 0:popup=popup==Popup::Sound?Popup::None:Popup::Sound;break;
+   case 1:setMuted(SintetAudio::Target::Microphone,!microphone.muted);break;
+   case 2:SintetScreenshot::Request();break;
+   case 3:ghost=!ghost;break;
+  }
+ }
+ ImGui::PopStyleVar();
 }
 
 void drawNetwork(ImVec2 position,float width,float scale,float alpha,bool open,ImFont* heading,const SintetSocial::State& network){
@@ -532,6 +610,7 @@ void drawPerformance(ImVec2 position,ImVec2 size,float scale,float alpha,bool op
 void LoadPreferences(){
  networkPinned=loadPin(L"SINTET_OVERLAY_NETWORK_PIN_FILE",networkPinFile);
  miniPlayerPinned=loadPin(L"SINTET_OVERLAY_MINI_PLAYER_PIN_FILE",miniPlayerPinFile);
+ pillEnabled=loadPin(L"SINTET_OVERLAY_PILL_FILE",pillFile);
 }
 
 bool GhostMode(){return ghost;}
@@ -541,12 +620,25 @@ void SetMiniPlayerPinned(bool enabled,bool persist){
  miniPlayerPinned=enabled;
  if(persist)savePin(miniPlayerPinFile,enabled);
 }
+bool PillEnabled(){return pillEnabled;}
+void SetPillEnabled(bool enabled){
+ pillEnabled=enabled;
+ savePin(pillFile,enabled);
+}
+float PillClearance(float scale,float panelRight){
+ const float screenWidth=ImGui::GetIO().DisplaySize.x;
+ const float fit=fitPillScale(screenWidth,scale);
+ const float expandedLeft=(screenWidth-pillExpandedWidth*fit)*.5f;
+ if(fit<.5f*scale||panelRight+8*scale<=expandedLeft)return 0;
+ return (pillHeight*fit+9*scale)*smooth(pillMotion);
+}
 void TogglePerformance(){performanceOpen=!performanceOpen;if(!performanceOpen)pinned=false;}
 
 void ResetPreview(){
  popup=Popup::None;
- performanceOpen=pinned=ghost=networkPinned=miniPlayerPinned=performanceMoved=false;
+ performanceOpen=pinned=ghost=networkPinned=miniPlayerPinned=performanceMoved=pillEnabled=false;
  barMotion=soundMotion=networkMotion=performanceMotion=0;
+ pillMotion=pillDetailsMotion=pillVisibilityMotion=0;
  soundAtDock=false;
  previewVolumes={{{true,false,.65f},{true,false,.45f},{true,false,.80f},{true,false,1.f}}};
 }
@@ -556,7 +648,7 @@ void ReleaseGraphics(){
 }
 
 void Draw(bool open,bool dockMixer,float scale,float backdropDim,ImFont* heading,const SintetSocial::State& network,const char* renderer,
-          std::uint64_t gameSeconds){
+          std::uint64_t gameSeconds,DrawAvatar avatar){
  sceneDim=backdropDim;
  const auto& io=ImGui::GetIO();
  metrics.recordFrame(io.DeltaTime);
@@ -571,14 +663,53 @@ void Draw(bool open,bool dockMixer,float scale,float backdropDim,ImFont* heading
  const float batteryWidth=battery?(compact?(iconsOnly?29.f:54.f):61.f):0.f;
  const float margin=12*scale;
  const auto& theme=SintetOverlayStyle::style;
- const bool vertical=theme.vertical&&display.y>=(battery?306.f:286.f)*scale;
- const bool bottom=theme.bottom&&!vertical;
- const float barWidth=(vertical?91.f:(compact?216.f:232.f)+linkWidth+batteryWidth)*scale;
- const float barHeight=(vertical?(battery?253.f:224.f):48.f)*scale;
- const float barX=display.x-barWidth-23*scale+(vertical?(barWidth+margin)*(1-bar):0.f);
- const float barY=vertical?23*scale:bottom?display.y-82*scale-barHeight+(barHeight+margin)*(1-bar):(-52+75*bar)*scale;
- const bool canShowBar=display.x>=barWidth+2*margin;
- if(bar>0&&canShowBar)drawBar(ImVec2(barX,barY),barWidth,barHeight,scale,bar,open,compact||vertical,vertical,vertical?77.f:linkWidth,batteryWidth,heading,network,gameSeconds);
+ const bool classicVertical=theme.vertical&&display.y>=(battery?306.f:286.f)*scale;
+ const bool classicBottom=theme.bottom&&!classicVertical;
+ const float classicWidth=(classicVertical?91.f:(compact?216.f:232.f)+linkWidth+batteryWidth)*scale;
+ const float classicHeight=(classicVertical?(battery?253.f:224.f):48.f)*scale;
+ const float classicX=display.x-classicWidth-23*scale+(classicVertical?(classicWidth+margin)*(1-bar):0.f);
+ const float classicY=classicVertical?23*scale:classicBottom?display.y-82*scale-classicHeight+(classicHeight+margin)*(1-bar):(-52+75*bar)*scale;
+ const bool canShowClassic=display.x>=classicWidth+2*margin;
+ const float pillScale=fitPillScale(display.x,scale);
+ const bool canShowPill=pillScale>=.5f*scale;
+ const float pill=animate(pillMotion,pillEnabled&&canShowPill,delta);
+ const float details=animate(pillDetailsMotion,open,delta);
+ const float pillVisibility=animate(pillVisibilityMotion,open||!ghost,delta);
+ const float pillWidth=(pillCoreWidth+(pillTimeWidth+pillToolWidth)*details)*pillScale;
+ const float mix=canShowClassic?pill:pill>0?1.f:0.f;
+ const auto blend=[mix](float a,float b){return a+(b-a)*mix;};
+ const float barWidth=blend(classicWidth,pillWidth);
+ const float barHeight=blend(classicHeight,pillHeight*pillScale);
+ const float barX=blend(classicX,(display.x-pillWidth)*.5f);
+ const float barY=blend(classicY,23*scale);
+ const float barAlpha=blend(canShowClassic?bar:0.f,pillVisibility);
+ const bool vertical=classicVertical&&mix<.5f;
+ const bool bottom=classicBottom&&mix<.5f;
+ const bool canShowBar=canShowClassic||pill>0;
+ if(barAlpha>0&&canShowBar){
+  const ImVec2 position(barX,barY),size(barWidth,barHeight);
+  const float rounding=blend(theme.rounding*.75f*scale,pillHeight*.5f*pillScale);
+  const float captureWidth=pill>0?std::max(pillExpandedWidth*pillScale,classicWidth):0;
+  if(beginCard("##widget-bar",position,size,barAlpha,scale,open,barBackdrop,rounding,captureWidth)){
+   const float classicInk=bar*std::clamp(1-mix/.68f,0.f,1.f);
+   if(classicInk>0&&canShowClassic){
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha,classicInk);
+    ImGui::BeginDisabled(pillEnabled||mix>.08f);
+    drawClassicBar(ImVec2(barX+barWidth-classicWidth,barY),classicWidth,scale,compact||classicVertical,classicVertical,
+      classicVertical?77.f:linkWidth,batteryWidth,heading,network,gameSeconds);
+    ImGui::EndDisabled();
+    ImGui::PopStyleVar();
+   }
+   const float pillInk=pillVisibility*std::clamp((mix-.20f)/.80f,0.f,1.f);
+   if(pillInk>0){
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha,pillInk);
+    drawPill(position,pillScale,pillInk,details,open&&pillEnabled&&mix>.95f&&details>.96f,heading,network,gameSeconds,
+       SintetOverlayStyle::preview?144.f:metrics.fps,avatar);
+    ImGui::PopStyleVar();
+   }
+  }
+  endCard();
+ }
 
  if(dockMixer&&popup==Popup::Sound)popup=Popup::None;
  const bool sound=open&&!ghost&&(dockMixer||(popup==Popup::Sound&&canShowBar));
@@ -591,7 +722,7 @@ void Draw(bool open,bool dockMixer,float scale,float backdropDim,ImFont* heading
   const float width=std::min((soundAtDock?theme.width:244.f)*scale,display.x-2*margin);
   const float x=soundAtDock?std::min(23*scale,display.x-width)-13*scale*(1-soundAlpha):
    std::clamp(vertical?barX-width-margin:barX+(barWidth-width)*.5f,margin,display.x-width-margin);
-  const float y=soundAtDock?23*scale:vertical?barY:bottom?std::max(margin,barY-(soundCardHeight+7)*scale):barY+(62-9*(1-soundAlpha))*scale;
+  const float y=soundAtDock?23*scale+PillClearance(scale,x+width):vertical?barY:bottom?std::max(margin,barY-(soundCardHeight+7)*scale):barY+(62-9*(1-soundAlpha))*scale;
   drawSound(ImVec2(x,y),width,scale,soundAlpha*bar,delta,sound,heading,network);
  }
  if(networkAlpha>0&&canShowBar){
