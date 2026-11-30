@@ -2945,6 +2945,15 @@ bool initializeRenderer(const wchar_t* fontPath,bool preview){
   WCHAR semibold[MAX_PATH],bold[MAX_PATH],selected[32768];
   swprintf_s(semibold,L"%s\\Fonts\\seguisb.ttf",fonts);
   swprintf_s(bold,L"%s\\Fonts\\segoeuib.ttf",fonts);
+  std::wstring japaneseFont;
+  const std::wstring fontDirectory=std::wstring(fonts)+L"\\Fonts\\";
+  for(const wchar_t* filename:{L"YuGothM.ttc",L"meiryo.ttc",L"msgothic.ttc",L"msyh.ttc"}){
+   const auto path=fontDirectory+filename;
+   if(GetFileAttributesW(path.c_str())!=INVALID_FILE_ATTRIBUTES){
+    japaneseFont=path;
+    break;
+   }
+  }
   if(!fontPath)fontPath=selected;
   if(fontPath==selected){
    const DWORD length=GetEnvironmentVariableW(L"SINTET_OVERLAY_FONT",selected,32768);
@@ -2959,26 +2968,33 @@ bool initializeRenderer(const wchar_t* fontPath,bool preview){
    if(GetFileAttributesW(path)==INVALID_FILE_ATTRIBUTES)return static_cast<ImFont*>(nullptr);
    return io.Fonts->AddFontFromFileTTF(utf8.data(),size*fontRasterScale,&config,ranges);
   };
-  auto overlayFont=[&](const wchar_t* fallback,float size){
+  auto overlayFont=[&](const wchar_t* fallback,float size,bool includeJapanese){
    ImFontConfig config;
    config.OversampleH=2;
    config.OversampleV=2;
    const ImWchar* ranges=io.Fonts->GetGlyphRangesCyrillic();
-   if(hasSelected){
-    ImFont* chosen=loadFont(fontPath,size,config,ranges);
-    if(chosen){
-     config.MergeMode=true;
-     loadFont(fallback,size,config,ranges);
-     return chosen;
-    }
+   ImFont* font=hasSelected?loadFont(fontPath,size,config,ranges):nullptr;
+   if(font){
+    config.MergeMode=true;
+    loadFont(fallback,size,config,ranges);
+   }else{
+    font=loadFont(fallback,size,config,ranges);
    }
-   return loadFont(fallback,size,config,ranges);
+   if(font&&includeJapanese&&!japaneseFont.empty()){
+    ImFontConfig cjk;
+    cjk.MergeMode=true;
+    cjk.DstFont=font;
+    cjk.OversampleH=1;
+    cjk.OversampleV=1;
+    loadFont(japaneseFont.c_str(),size,cjk,io.Fonts->GetGlyphRangesJapanese());
+   }
+   return font;
   };
-  ImFont* body=overlayFont(semibold,20);
+  ImFont* body=overlayFont(semibold,20,true);
   if(!body)body=io.Fonts->AddFontDefault();
   io.FontDefault=body;
-  headingFont=overlayFont(bold,22);
-  titleFont=overlayFont(bold,29);
+  headingFont=overlayFont(bold,22,true);
+  titleFont=overlayFont(bold,29,false);
   if(!headingFont)headingFont=body;
   if(!titleFont)titleFont=body;
   applyStyle();
@@ -3015,6 +3031,7 @@ void drawOverlayFrame(){
    }
   }
  }else ImGui_ImplWin32_NewFrame();
+ if(ImGui::GetIO().DisplaySize.x<=0||ImGui::GetIO().DisplaySize.y<=0)return;
  const float renderScale=overlayScale(ImGui::GetIO().DisplaySize);
  if(SintetOverlayStyle::preview||std::abs(renderScale-interfaceScale)>.0001f){
   interfaceScale=renderScale;

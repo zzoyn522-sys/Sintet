@@ -726,10 +726,11 @@ void Draw(bool open,bool dockMixer,float scale,float backdropDim,ImFont* heading
  const float pillScale=fitPillScale(display.x,scale);
  const bool canShowPill=pillScale>=.5f*scale;
  const float pill=animate(pillMotion,pillEnabled&&canShowPill,delta);
+ const bool showPill=canShowPill&&pill>0.f;
  const float details=animate(pillDetailsMotion,open,delta);
  const float pillVisibility=animate(pillVisibilityMotion,open||!ghost,delta);
  const float pillWidth=(pillCoreWidth+(pillTimeWidth+pillToolWidth)*details)*pillScale;
- const float mix=canShowClassic?pill:pill>0?1.f:0.f;
+ const float mix=showPill?(canShowClassic?pill:1.f):0.f;
  const auto blend=[mix](float a,float b){return a+(b-a)*mix;};
  const float barWidth=blend(classicWidth,pillWidth);
  const float barHeight=blend(classicHeight,pillHeight*pillScale);
@@ -738,11 +739,11 @@ void Draw(bool open,bool dockMixer,float scale,float backdropDim,ImFont* heading
  const float barAlpha=blend(canShowClassic?bar:0.f,pillVisibility);
  const bool vertical=classicVertical&&mix<.5f;
  const bool bottom=classicBottom&&mix<.5f;
- const bool canShowBar=canShowClassic||pill>0;
+ const bool canShowBar=canShowClassic||showPill;
  if(barAlpha>0&&canShowBar){
   const ImVec2 position(barX,barY),size(barWidth,barHeight);
   const float rounding=blend(theme.rounding*.75f*scale,pillHeight*.5f*pillScale);
-  const float captureWidth=pill>0?std::max(pillExpandedWidth*pillScale,classicWidth):0;
+  const float captureWidth=showPill?std::max(pillExpandedWidth*pillScale,classicWidth):0;
   if(beginCard("##widget-bar",position,size,barAlpha,scale,open,barBackdrop,rounding,captureWidth)){
    const float classicInk=bar*std::clamp(1-mix/.68f,0.f,1.f);
    if(classicInk>0&&canShowClassic){
@@ -771,7 +772,7 @@ void Draw(bool open,bool dockMixer,float scale,float backdropDim,ImFont* heading
  if(!SintetOverlayStyle::preview)SintetAudio::Watch(open&&canShowBar,sound);
  const float soundAlpha=animate(soundMotion,sound,delta);
  const float networkAlpha=animate(networkMotion,showNetwork,delta);
- if(soundAlpha>0&&display.x>2*margin){
+ if(soundAlpha>0&&display.x>=2*margin+132*scale){
   const float width=std::min((soundAtDock?theme.width:244.f)*scale,display.x-2*margin);
   const float x=soundAtDock?std::min(23*scale,display.x-width)-13*scale*(1-soundAlpha):
    std::clamp(vertical?barX-width-margin:barX+(barWidth-width)*.5f,margin,display.x-width-margin);
