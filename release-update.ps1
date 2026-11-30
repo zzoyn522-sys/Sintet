@@ -13,7 +13,7 @@ if (!$SiteRoot) { $SiteRoot=Join-Path (Split-Path $root -Parent) 'sintet-id' }
 $SiteRoot=[IO.Path]::GetFullPath($SiteRoot)
 Set-Location -LiteralPath $root
 $go=Join-Path $root '_tools\go\bin\go.exe'
-if (!(Test-Path -LiteralPath $go)) { $go=(Get-Command go.exe -CommandType Application).Source }
+if (!(Test-Path -LiteralPath $go)) { $go=Get-Command go.exe -CommandType Application | Select-Object -First 1 -ExpandProperty Source }
 $keyName=if($Channel -eq 'dev'){'update-dev-signing-key.pem'}else{'update-signing-key.pem'}
 $key=Join-Path $env:USERPROFILE ('.sintet-release/'+$keyName)
 $channelFlag=if($Channel -eq 'stable'){''}else{$Channel}

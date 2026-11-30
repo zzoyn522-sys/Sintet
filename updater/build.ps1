@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 Set-Location -LiteralPath $root
 $go=Join-Path $root '_tools\go\bin\go.exe'
-if (!(Test-Path -LiteralPath $go)) { $go=(Get-Command go.exe -CommandType Application).Source }
+if (!(Test-Path -LiteralPath $go)) { $go=Get-Command go.exe -CommandType Application | Select-Object -First 1 -ExpandProperty Source }
 if([string]::IsNullOrWhiteSpace($UpdatePublicKey)){
   $keyPath=Join-Path $env:USERPROFILE '.sintet-release\update-signing-key.pem'
   if(Test-Path -LiteralPath $keyPath){$UpdatePublicKey=& $go run .\cmd\update-release -key $keyPath -public-key;if($LASTEXITCODE -ne 0){throw 'Не удалось получить ключ подписи обновлений.'}}
