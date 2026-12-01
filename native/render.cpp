@@ -928,8 +928,9 @@ void drawLobbyMember(const SintetSocial::State& state,const SintetSocial::Member
  const float height=px(stacked?85:47);
  const float textWidth=width-px(64)-(controls&&!stacked?actionsWidth+px(6):0);
  auto* draw=ImGui::GetWindowDrawList();
- const auto surface=member.leader?SintetOverlayStyle::Accent(.105f):SintetOverlayStyle::Surface(.065f);
- draw->AddRectFilled(top,ImVec2(top.x+width,top.y+height),ImGui::GetColorU32(ControlFill(surface,.64f)),px(11));
+ auto surface=member.leader?SintetOverlayStyle::Accent(.17f):SintetOverlayStyle::Surface(.13f);
+ surface.w=member.leader?.34f:.27f;
+ draw->AddRectFilled(top,ImVec2(top.x+width,top.y+height),ImGui::GetColorU32(ControlFill(surface)),px(11));
  ImGui::SetCursorScreenPos(ImVec2(top.x+px(8),top.y+px(6.5f)));
  socialAvatar(member.person,scale*(34.f/36.f),true);
  ImGui::SetCursorScreenPos(ImVec2(top.x+px(50),top.y+px(6)));
@@ -1843,15 +1844,22 @@ void drawSocialContent(const SintetSocial::State& state,float height,int content
    pagedRoom=state.room;memberLimit=pageSize;searchOpen=false;search[0]=0;searchReveal=0;
   }
   if(!state.room.empty()||state.localPort){
+   const bool searchable=state.members.size()>4;
+   const float lobbyWidth=ImGui::GetContentRegionAvail().x;
+   const bool memberGrid=searchable&&lobbyWidth>=px(610);
    ImGui::PushStyleVar(ImGuiStyleVar_CellPadding,ImVec2(px(17),px(2)));
-   const bool columns=ImGui::GetContentRegionAvail().x>=px(540)&&ImGui::BeginTable("##lobby-columns",2,
+   const bool columns=(memberGrid||(!searchable&&lobbyWidth>=px(540)))&&ImGui::BeginTable("##lobby-columns",2,
     ImGuiTableFlags_SizingStretchProp|ImGuiTableFlags_BordersInnerV|ImGuiTableFlags_NoPadOuterX);
    if(columns){
     ImGui::TableSetupColumn("##world",ImGuiTableColumnFlags_WidthStretch,1.12f);
-    ImGui::TableSetupColumn("##players",ImGuiTableColumnFlags_WidthStretch,1.f);
+    ImGui::TableSetupColumn("##right",ImGuiTableColumnFlags_WidthStretch,1.f);
     ImGui::TableNextColumn();
    }
    drawLobbyCover(state,scale);
+   if(memberGrid&&columns){
+    ImGui::TableNextColumn();
+    ImGui::Dummy(ImVec2(0,px(20)));
+   }
    if(state.localPort&&state.worldReady){
     if(ImGui::Button(OverlayText("Скопировать адрес"))){
      char address[40];sprintf_s(address,"127.0.0.1:%d",state.localPort);ImGui::SetClipboardText(address);
@@ -1918,10 +1926,13 @@ void drawSocialContent(const SintetSocial::State& state,float height,int content
     }
     ImGui::Spacing();ImGui::Separator();ImGui::Spacing();
    }
-   if(columns)ImGui::TableNextColumn();
-   else ImGui::Spacing();
+   if(memberGrid&&columns)ImGui::EndTable();
+   else if(columns)ImGui::TableNextColumn();
+   if(searchable||!columns)ImGui::Spacing();
    const auto teamHeader=ImGui::GetCursorScreenPos();
+   if(memberGrid)ImGui::AlignTextToFramePadding();
    socialTitle(OverlayText("Участники"));
+   float voiceLabelWidth=0.f;
    if(state.voiceEnabled){
     const char* label=OverlayText("Голосовой чат");
     const float fontSize=px(14);
@@ -1930,14 +1941,16 @@ void drawSocialContent(const SintetSocial::State& state,float height,int content
     if(right-teamHeader.x>textWidth+px(145)){
      auto* draw=ImGui::GetWindowDrawList();
      const auto ink=ImGui::GetColorU32(ImGuiCol_TextDisabled);
-     icon(draw,ImVec2(right-textWidth-px(19),teamHeader.y+px(2)),MicrophoneGlyph,.62f*scale,ink);
-     draw->AddText(ImGui::GetFont(),fontSize,ImVec2(right-textWidth,teamHeader.y+px(2)),ink,label);
+     const float y=teamHeader.y+(memberGrid?(ImGui::GetFrameHeight()-fontSize)*.5f:px(2));
+     icon(draw,ImVec2(right-textWidth-px(19),y),MicrophoneGlyph,.62f*scale,ink);
+     draw->AddText(ImGui::GetFont(),fontSize,ImVec2(right-textWidth,y),ink,label);
+     voiceLabelWidth=textWidth+px(30);
     }
    }
-   const bool searchable=state.members.size()>4;
    bool resetScroll=false;
    if(searchable){
-    const float available=ImGui::GetContentRegionAvail().x;
+    if(memberGrid)ImGui::SameLine(0,px(12));
+    const float available=ImGui::GetContentRegionAvail().x-(memberGrid?voiceLabelWidth:0);
     const float size=ImGui::GetFrameHeight();
     const bool toggleSearch=ImGui::Button("##lobby-search-toggle",ImVec2(size,size));
     const auto pos=ImGui::GetItemRectMin();
@@ -1975,20 +1988,30 @@ void drawSocialContent(const SintetSocial::State& state,float height,int content
    }
    if(matches.empty()&&!query.empty())ImGui::TextDisabled("%s",OverlayText("Участники не найдены"));
    const bool scrollMembers=searchable&&!matches.empty();
+   const size_t shown=std::min(memberLimit,matches.size());
+   const size_t rows=memberGrid?(shown+1)/2:shown;
+   bool drawMembers=true;
    if(scrollMembers){
     if(resetScroll)ImGui::SetNextWindowScroll(ImVec2(0,0));
-    ImGui::BeginChild("lobby-members",ImVec2(0,px(std::min<size_t>(matches.size()*60,190))));
+    const float height=memberGrid?px(std::min<size_t>(rows,4)*53):px(std::min<size_t>(shown*60,190));
+    drawMembers=ImGui::BeginChild("lobby-members",ImVec2(0,height),ImGuiChildFlags_None,ImGuiWindowFlags_NoBackground);
    }
-   for(size_t index=0;index<matches.size()&&index<memberLimit;++index){
+   if(memberGrid)ImGui::PushStyleVar(ImGuiStyleVar_CellPadding,ImVec2(px(5),0));
+   const bool grid=drawMembers&&memberGrid&&ImGui::BeginTable("##member-grid",2,
+    ImGuiTableFlags_SizingStretchSame|ImGuiTableFlags_NoPadOuterX);
+   if(drawMembers&&(!memberGrid||grid))for(size_t index=0;index<shown;++index){
+    if(grid)ImGui::TableNextColumn();
     const auto& member=*matches[index];
     ImGui::PushID(member.person.id.c_str());
     drawLobbyMember(state,member,scale);
     ImGui::PopID();
    }
+   if(grid)ImGui::EndTable();
+   if(memberGrid)ImGui::PopStyleVar();
    if(scrollMembers)ImGui::EndChild();
    if(memberLimit<matches.size()&&ImGui::Button(OverlayText("Показать ещё")))memberLimit+=pageSize;
    ImGui::Spacing();
-   if(columns)ImGui::EndTable();
+   if(columns&&!memberGrid)ImGui::EndTable();
    ImGui::PopStyleVar();
    const bool handoffPending=state.worldPhase=="offered"||state.worldPhase=="prepared"||state.worldPhase=="published";
    const bool canOffer=state.worldOffer&&!handoffPending&&std::any_of(state.members.begin(),state.members.end(),canReceiveLobbyWorld);
