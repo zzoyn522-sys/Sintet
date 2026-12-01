@@ -125,6 +125,22 @@ func (a *App) LauncherVersion() string { return launcherVersion }
 func (a *App) LauncherDisplayVersion() string {
 	return currentReleaseLabel()
 }
+
+type launcherBuildInfo struct {
+	Label   string `json:"label"`
+	Build   string `json:"build"`
+	Channel string `json:"channel"`
+}
+
+func (a *App) LauncherBuildInfo() launcherBuildInfo {
+	release := currentRelease()
+	channel := release.releaseChannel()
+	if channel == "" {
+		channel = "stable"
+	}
+	return launcherBuildInfo{Label: release.displayLabel(), Build: release.Version, Channel: channel}
+}
+
 func currentRelease() updatePayload {
 	return updatePayload{Version: launcherVersion, DisplayVersion: launcherDisplayVersion, Channel: launcherChannel}
 }

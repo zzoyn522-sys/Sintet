@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sintet</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="components/select.css"><link rel="stylesheet" href="mods.css"><link rel="stylesheet" href="account.css"><link rel="stylesheet" href="skin-wardrobe.css"><link rel="stylesheet" href="launcher.css"><link rel="stylesheet" href="settings.css"><link rel="stylesheet" href="atmosphere.css"><link rel="stylesheet" href="news.css"><link rel="stylesheet" href="appearance.css"><link rel="stylesheet" href="components/color-picker.css"><link rel="stylesheet" href="workshop.css"><link rel="stylesheet" href="social.css"><link rel="stylesheet" href="presence.css"><link rel="stylesheet" href="screenshots.css"><link rel="stylesheet" href="updates.css"><link rel="stylesheet" href="support.css"><link rel="stylesheet" href="launcher-import.css"><link rel="stylesheet" href="background-experiment.css"><link rel="stylesheet" href="sintedot.css"><link rel="stylesheet" href="launcher-tour.css"></head><body>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sintet</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="components/select.css"><link rel="stylesheet" href="mods.css"><link rel="stylesheet" href="account.css"><link rel="stylesheet" href="skin-wardrobe.css"><link rel="stylesheet" href="launcher.css"><link rel="stylesheet" href="about.css"><link rel="stylesheet" href="settings.css"><link rel="stylesheet" href="atmosphere.css"><link rel="stylesheet" href="news.css"><link rel="stylesheet" href="appearance.css"><link rel="stylesheet" href="components/color-picker.css"><link rel="stylesheet" href="workshop.css"><link rel="stylesheet" href="social.css"><link rel="stylesheet" href="presence.css"><link rel="stylesheet" href="screenshots.css"><link rel="stylesheet" href="updates.css"><link rel="stylesheet" href="support.css"><link rel="stylesheet" href="launcher-import.css"><link rel="stylesheet" href="background-experiment.css"><link rel="stylesheet" href="sintedot.css"><link rel="stylesheet" href="launcher-tour.css"></head><body>
 <div class="appearance-atmosphere" aria-hidden="true"><div class="appearance-vignette"></div><div class="appearance-grain"></div></div>
 <div id="appearance-background" aria-hidden="true" hidden><img alt="" hidden><video muted loop playsinline hidden></video><canvas hidden></canvas><canvas class="appearance-effects-canvas" aria-hidden="true"></canvas><div class="appearance-media-edges" hidden></div></div>
 
@@ -795,7 +795,10 @@
     <button type="button" id="repair-install">Проверить файлы</button>
   </div>
 </dialog></main><footer class="app-footer">
-  <span id="app-version">Sintet</span>
+  <button type="button" id="app-version" aria-label="О Sintet" aria-haspopup="dialog" aria-controls="about-dialog">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9v4m0-6h.01"/></svg>
+    <span id="app-version-label">Sintet</span>
+  </button>
   <div class="install-status" id="install-status" hidden>
     <span id="install-stage" role="status">Подготовка</span>
     <button type="button" id="install-error-repair" hidden>Восстановить Minecraft</button>
@@ -822,6 +825,53 @@
 </dl>
 <div id="account-email" class="account-email" hidden><span>Почта</span><strong id="account-email-value"></strong></div>
 <section id="account-provider-details" class="account-provider-details" hidden><span class="provider-section-label">Источник скинов</span><div class="provider-source"><img id="account-skin-logo" src="assets/brand/sintet-id-icon-light.svg" alt=""><div><strong id="account-skin-provider">Sintet ID</strong><span id="account-skin-description"></span></div><span class="provider-bound">Аккаунт</span></div></section><div class="account-status" id="account-status" role="status">Пока только выбор в интерфейсе.</div><button type="button" class="account-done" id="account-done">Готово</button></div></dialog>
+<dialog id="about-dialog" aria-labelledby="about-title">
+  <div class="about-content">
+    <header class="about-hero">
+      <div class="about-brand"><img src="assets/brand/sintet-icon-light.svg" alt=""></div>
+      <div class="about-headline">
+        <h2 id="about-title">О Sintet</h2>
+        <div class="about-release">
+          <strong id="about-version">–</strong>
+          <span id="about-channel" class="about-channel" hidden></span>
+        </div>
+      </div>
+      <button type="button" class="about-icon-button about-close" data-about-close aria-label="Закрыть" autofocus>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </button>
+    </header>
+    <section class="about-team" aria-labelledby="about-team-title">
+      <h3 id="about-team-title">Команда Sintet</h3>
+      <ul>
+        <li>
+          <img src="assets/brand/zzoyn.webp" alt="">
+          <div><strong>zzoyn</strong><span>Создатель и главный разработчик</span></div>
+        </li>
+        <li>
+          <img src="assets/team/t3khn1k.webp" alt="">
+          <div><strong>t3khn1k</strong><span>Разработчик Discord и соразработчик лаунчера</span></div>
+        </li>
+        <li>
+          <img src="assets/team/huwloe.webp" alt="">
+          <div><strong>huwloe</strong><span>PR-менеджер и SMM-специалист</span></div>
+        </li>
+      </ul>
+    </section>
+    <footer class="about-footer">
+      <div class="about-build" hidden>
+        <span>Номер сборки</span>
+        <strong id="about-build-number"></strong>
+      </div>
+      <button type="button" id="about-copy" class="about-icon-button" aria-label="Скопировать информацию о сборке" title="Скопировать информацию о сборке" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9" height="9" rx="2"/><path d="M13 7V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h1"/></svg>
+      </button>
+      <a href="https://sintet.xyz" target="_blank" rel="noopener noreferrer" class="about-site">sintet.xyz
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 13 14 6m-6 0h6v6"/></svg>
+      </a>
+    </footer>
+    <span id="about-copy-status" class="about-status" role="status"></span>
+  </div>
+</dialog>
 <dialog id="account-deletion-dialog" class="account-dialog account-deletion-dialog" aria-labelledby="account-deletion-title">
  <div class="account-deletion-heading">
   <span class="account-deletion-mark" aria-hidden="true"></span>
@@ -939,4 +989,4 @@
     <footer class="tour-actions"><button type="button" class="tour-back" hidden>Назад</button><button type="button" class="tour-next" autofocus>Далее</button></footer>
   </div>
 </dialog>
-<script src="app.js"></script><script src="screenshots.js"></script><script src="build-icon.js"></script><script src="network.js"></script><script src="account.js"></script><script src="profile-badge-live.js"></script><script src="account-switcher.js"></script><script src="identity.js"></script><script src="language-catalog.js"></script><script src="skin-wardrobe.js"></script><script src="interface-translation.js"></script><script src="language.js"></script><script src="settings.js"></script><script src="sintedot.js"></script><script src="launcher.js"></script><script src="news.js"></script><script type="module" src="workshop.js"></script><script src="social.js"></script><script src="updates.js"></script><script src="launcher-tour.js"></script><script src="launcher-import.js"></script><script src="support.js"></script><script src="components/select.js"></script><script src="appearance.js"></script><script src="components/color-picker.js"></script></body></html>
+<script src="app.js"></script><script src="screenshots.js"></script><script src="build-icon.js"></script><script src="network.js"></script><script src="account.js"></script><script src="profile-badge-live.js"></script><script src="account-switcher.js"></script><script src="identity.js"></script><script src="language-catalog.js"></script><script src="skin-wardrobe.js"></script><script src="interface-translation.js"></script><script src="language.js"></script><script src="settings.js"></script><script src="sintedot.js"></script><script src="launcher.js"></script><script src="news.js"></script><script type="module" src="workshop.js"></script><script src="social.js"></script><script src="updates.js"></script><script src="about.js"></script><script src="launcher-tour.js"></script><script src="launcher-import.js"></script><script src="support.js"></script><script src="components/select.js"></script><script src="appearance.js"></script><script src="components/color-picker.js"></script></body></html>

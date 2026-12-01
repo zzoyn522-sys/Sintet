@@ -118,7 +118,6 @@
  window.addEventListener('sintet:profile-badges',()=>void check());
  void ready().then(value=>{
   api=value;if(!api)return;
-  (api.LauncherDisplayVersion?api.LauncherDisplayVersion():api.LauncherVersion()).then(version=>{const node=q('#app-version');if(node)node.textContent=`Sintet ${version}`}).catch(()=>{});
   void check();
   setInterval(check,5*60*1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void check()});
