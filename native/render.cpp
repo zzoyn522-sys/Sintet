@@ -1998,7 +1998,6 @@ void drawSocialContent(const SintetSocial::State& state,float height,int content
      if(ImGui::Button(state.preGameLobby?OverlayText("Подготовить сборку"):OverlayText("Скачать и перезапустить"))){dispatchSocial("sync-pack",state.packDigest);ImGui::CloseCurrentPopup();}
      ImGui::EndPopup();
     }
-    ImGui::Spacing();ImGui::Separator();ImGui::Spacing();
    }
    if(memberGrid&&columns)ImGui::EndTable();
    else if(columns)ImGui::TableNextColumn();
@@ -2075,7 +2074,7 @@ void drawSocialContent(const SintetSocial::State& state,float height,int content
     const float height=memberGrid?px(std::min<size_t>(rows,4)*53):px(std::min<size_t>(shown*60,190));
     drawMembers=ImGui::BeginChild("lobby-members",ImVec2(0,height),ImGuiChildFlags_None,ImGuiWindowFlags_NoBackground);
    }
-   if(memberGrid)ImGui::PushStyleVar(ImGuiStyleVar_CellPadding,ImVec2(px(5),0));
+   if(memberGrid)ImGui::PushStyleVar(ImGuiStyleVar_CellPadding,ImVec2(px(5),px(3)));
    const bool grid=drawMembers&&memberGrid&&ImGui::BeginTable("##member-grid",2,
     ImGuiTableFlags_SizingStretchSame|ImGuiTableFlags_NoPadOuterX);
    if(drawMembers&&(!memberGrid||grid))for(size_t index=0;index<shown;++index){
