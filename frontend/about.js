@@ -20,7 +20,9 @@
  });
  close.addEventListener('click',()=>dialog.close());
  dialog.addEventListener('click',event=>{
-  if(event.target===dialog)dialog.close();
+  if(event.target!==dialog)return;
+  const {left,right,top,bottom}=dialog.getBoundingClientRect();
+  if(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom)dialog.close();
  });
  copy.addEventListener('click',async()=>{
   const translate=window.SintetText.translate;
@@ -50,7 +52,6 @@
   version.textContent=details.label;
   const label=channelLabels[details.channel];
   if(label){
-   dialog.dataset.channel=details.channel;
    channel.textContent=label;
    channel.hidden=false;
   }
