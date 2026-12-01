@@ -566,6 +566,7 @@ func overlayEnvironment(r Receipt, name string, options LaunchOptions) []string 
 	return []string{
 		"SINTET_OVERLAY_OPEN_LOBBY=" + strconv.FormatBool(options.OpenOverlayLobby),
 		"SINTET_OVERLAY_APPEARANCE=" + options.OverlayAppearance,
+		"SINTET_OVERLAY_TEST_TOOLS=" + strconv.FormatBool(options.OverlayTestTools),
 		"SINTET_OVERLAY_LANGUAGE=" + options.InterfaceLanguage,
 		"SINTET_OVERLAY_HOTKEY=" + label,
 		"SINTET_OVERLAY_HOTKEY_KEY=" + strconv.Itoa(key),

@@ -152,6 +152,7 @@ func EffectiveMemory(settings Settings, total int) int {
 type LaunchOptions struct {
 	WorldBackupInterval      time.Duration
 	OverlayAppearance        string
+	OverlayTestTools         bool
 	GamePreferences          GamePreferences
 	QuickPlayPort            int
 	QuickPlayWorld           string

@@ -68,11 +68,11 @@ inline Scene loadTexture(BYTE* data,DWORD size,UINT maxWidth){
  return scene;
 }
 
-inline Scene Load(UINT maxWidth=0){
+inline Scene Load(UINT maxWidth=0,WORD resourceID=101){
  HMODULE module=nullptr;
  if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
     reinterpret_cast<LPCWSTR>(&Load),&module))return {};
- const auto resource=FindResourceW(module,MAKEINTRESOURCEW(101),RT_RCDATA);
+ const auto resource=FindResourceW(module,MAKEINTRESOURCEW(resourceID),RT_RCDATA);
  if(!resource)return {};
  const auto data=static_cast<BYTE*>(LockResource(LoadResource(module,resource)));
  if(!data)return {};
