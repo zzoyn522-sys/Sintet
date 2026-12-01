@@ -66,42 +66,90 @@ html[data-launcher-theme="warm"] {background: #181210; --launcher-surface: #3025
 }
 
 .appearance-library {
-  border-radius: 12px;
-  background: #191919;
+  border-radius: 14px;
+  background: var(--launcher-surface, #191919);
 }
-.appearance-library-header {display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 11px}
-.appearance-library-header h2 {margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.45px}
-.appearance-slots {display: grid; grid-template-columns: repeat(auto-fill,minmax(116px,1fr)); gap: 8px}
-.appearance-slot {min-width: 0}
+.appearance-library-header {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+  gap: 12px 16px; padding-bottom: 15px; margin-bottom: 16px; border-bottom: 1px solid #ffffff14;
+}
+.appearance-library-header h2 {
+  display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 700; letter-spacing: -.35px;
+}
+.appearance-library-header h2 svg {
+  padding: 8px; border-radius: 9px; background: #ffffff0d; color: var(--launcher-accent, #ededed);
+}
+.appearance-library-header .soft-button {display: inline-flex; align-items: center; gap: 7px}
+.appearance-library-header svg,.appearance-slot svg:not(.appearance-slot-thumbnail) {
+  flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor;
+  stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+.appearance-library-header h2 svg {width: 34px; height: 34px; box-sizing: border-box}
+.appearance-slots {display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,155px),1fr)); gap: 12px}
+.appearance-slot {
+  min-width: 0; position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto;
+  gap: 4px; align-content: start; min-height: 186px; padding: 7px;
+  border: 1px solid #ffffff14; border-radius: 14px; background: #ffffff05;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+.appearance-slot:hover {background-color: #ffffff09; border-color: #ffffff2b}
+.appearance-slot[data-active] {border-color: color-mix(in srgb,var(--slot-accent) 64%,transparent)}
 .appearance-slot-preview {
-  display: flex; width: 100%; height: 68px; padding: 0; align-items: center; justify-content: center;
-  border-radius: 9px; background: #1e1e1e; overflow: hidden; position: relative;
+  grid-column: 1/-1; display: grid; place-items: center; position: relative; width: 100%; padding: 0;
+  height: clamp(96px, 11vw, 122px); overflow: hidden; isolation: isolate; border-radius: 9px;
+  background: radial-gradient(ellipse at 74% 12%, color-mix(in srgb,var(--slot-accent) 22%,transparent),transparent 70%),
+              linear-gradient(150deg,var(--slot-panel,#292929),var(--slot-canvas,#141414));
 }
-.appearance-slot-preview .appearance-custom-icon {position:absolute;width:47px;height:47px;object-fit:cover;border-radius:9px}
-.appearance-slot-preview[aria-pressed=true] {background: #303030}
-.appearance-slot-preview:hover:not(:disabled) {background: #272727}
-.appearance-slot-preview:disabled {opacity: .55; cursor: default}
-.appearance-slot-thumbnail {width: 58px; height: 43px; color: #777}
-.slot-window {fill: var(--slot-canvas,#191919); stroke: currentColor; stroke-width: 1}
-.slot-divider {fill: none; stroke: currentColor; stroke-width: 1}
+.appearance-slot-cover {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .74;
+}
+.appearance-slot-thumbnail {
+  position: relative; width: 80%; height: auto; max-height: 88px; color: #fff5;
+  filter: drop-shadow(0 8px 10px #0007); transition: transform .2s ease;
+}
+.appearance-slot-preview:hover:not(:disabled) .appearance-slot-thumbnail {transform: translateY(-3px)}
+.appearance-slot-preview .appearance-custom-icon {
+  position: absolute; left: 8px; bottom: 8px; width: 34px; height: 34px; object-fit: cover;
+  border-radius: 8px; box-shadow: 0 0 0 1px #fff3, 0 3px 10px #0009;
+}
+.slot-window {fill: var(--slot-canvas,#191919); stroke: currentColor}
+.slot-divider {fill: none; stroke: currentColor}
 .slot-panel {fill: var(--slot-panel,#303030)}
 .slot-accent {fill: var(--slot-accent,#ededed)}
-.appearance-slot-add {display: none}
-.appearance-slot-empty {background: #121212; color: #888}
-.appearance-slot-empty:hover:not(:disabled) {background: #242424; color: #ddd}
-.appearance-slot-empty .appearance-slot-thumbnail {display: none}
-.appearance-slot-empty .appearance-slot-add {display: flex; flex-direction: column; align-items: center; gap: 6px}
-.appearance-slot-add > span {font-size: 25px; line-height: 1}
-.appearance-slot-add small {font-size: 12px}
-.appearance-slot-tools {display: flex; align-items: center; gap: 2px; padding: 5px 0}
-#appearance-form .appearance-slot-tools input {
-  min-width: 0; flex: 1; width: 0; height: 29px; font-size: 12px; padding: 0 4px;
-  border: 0; background: transparent;
+.slot-detail {stroke: var(--slot-accent,#ededed); stroke-width: 2.5; stroke-linecap: round; opacity: .45}
+.appearance-slot-active {
+  position: absolute; display: flex; align-items: center; gap: 4px; top: 6px; right: 6px;
+  padding: 4px 7px; border-radius: 20px; background: #121212eb; color: #f2f2f2;
+  font-size: 11px; font-weight: 650; line-height: 1.2;
 }
-.appearance-slot-tools button {border-radius: 6px; padding: 0 4px; height: 28px; color: #bdbdbd; font-size: 16px}
-.appearance-slot-tools button:hover {background: #ffffff14; color: white}
-.appearance-slot-tools button:disabled {opacity: .35}
-.appearance-slot:has(.appearance-slot-empty) .appearance-slot-tools button {display: none}
+.appearance-slot .appearance-slot-active svg {width: 12px; height: 12px; color: var(--slot-accent)}
+#appearance-form .appearance-slot-name {
+  grid-column: 1/-1; width: 100%; min-width: 0; height: 36px; padding: 2px 5px; border: 0;
+  background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 650; line-height: 16px;
+  resize: none; overflow: hidden; overflow-wrap: anywhere;
+}
+#appearance-form .appearance-slot-name:hover,#appearance-form .appearance-slot-name:focus {background: #ffffff0b}
+.appearance-slot-tools {grid-column: 2; display: flex; gap: 4px}
+.appearance-slot-tools button {
+  display: grid; place-items: center; width: 25px; height: 21px; padding: 0;
+  border-radius: 6px; color: #bdbdbd;
+}
+.appearance-slot-tools button:hover:not(:disabled) {background: #ffffff14; color: #fff}
+.appearance-slot-tools [data-clear]:hover:not(:disabled) {color: #ffb3b3}
+.appearance-slot button:disabled {opacity: .5}
+.appearance-slot[data-empty] {grid-template-columns: 1fr; grid-template-rows: 1fr; border-style: dashed}
+.appearance-slot-add {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; width: 100%; padding: 12px; border-radius: 9px; color: #ccc; font-weight: 600;
+}
+.appearance-slot-add > span {
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px;
+  background: #ffffff0b; color: var(--launcher-accent,#ededed);
+}
+.appearance-slot-add:hover:not(:disabled) {color: #fff}
+@media (prefers-reduced-motion: reduce) {
+  .appearance-slot,.appearance-slot-thumbnail {transition: none}
+}
 .appearance-swatches {display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin-top: 14px}
 #appearance-form .appearance-swatches label {text-align: center; margin: 0}
 #appearance-form .appearance-swatches input {height: 31px; padding: 3px 5px; margin-bottom: 5px}
@@ -124,8 +172,6 @@ html[data-compact-layout] .panel-heading {height: 44px}
 html[data-compact-layout] .launchbar {height: 59px}
 html[data-compact-layout] .appearance-editor-tabs button {min-height: 32px; padding-block: 6px}
 html[data-compact-layout] .workshop-panel .mod-card {min-height: 58px; padding: 8px 13px}
-
-.appearance-slot-tools svg {display: block; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round}
 
 .appearance-font-tools {margin-top: 14px}
 .appearance-accent {margin-top: 16px}

@@ -601,8 +601,8 @@
   removeFont.disabled = value || !draftFont;
   importButton.disabled = value;
   exportButton.disabled = value;
-  for (const control of slotList.querySelectorAll('button,input')) {
-   control.disabled = value || control.hasAttribute('data-unavailable');
+  for (const control of slotList.querySelectorAll('button,textarea')) {
+   control.disabled = value;
   }
   remove.disabled = value || !draftBackground;
  }
@@ -683,13 +683,6 @@
    setBusy(false);
   }
  });
- function markCurrentSlot() {
-  [...slotList.children].forEach((card, index) => {
-   const preview = card.querySelector('.appearance-slot-preview');
-   if (slots[index].name) preview.setAttribute('aria-pressed', String(index + 1 === activeSlot));
-  });
- }
-
  function renderThemeIcon(target, slot) {
   if (!slot.icon || !/^[a-f0-9]{64}\.png$/.test(slot.icon)) return;
   const image = document.createElement('img');
@@ -707,7 +700,6 @@
   saved = library.current;
   slots = library.slots;
   activeSlot = library.activeSlot;
-  exportButton.textContent='Экспорт .sldcfg';
   if (changed || forceApply) fill(saved);
   renderSlots();
   setBusy(busy);
@@ -720,58 +712,87 @@
   slots.forEach((slot, index) => {
    const card = document.createElement('article');
    card.className = 'appearance-slot';
-   card.innerHTML = `
+   const number = index + 1;
+   const active = Boolean(slot.name && number === activeSlot);
+   card.toggleAttribute('data-active', active);
+   card.toggleAttribute('data-empty', !slot.name);
+   card.innerHTML = slot.name ? `
     <button type="button" class="appearance-slot-preview">
-      <svg class="appearance-slot-thumbnail" viewBox="0 0 72 54" aria-hidden="true">
-        <rect class="slot-window" x="2" y="2" width="68" height="50" rx="7"/>
-        <path class="slot-divider" d="M2 14h68"/>
-        <rect class="slot-panel" x="9" y="21" width="30" height="24" rx="3"/>
-        <rect class="slot-panel" x="44" y="21" width="19" height="24" rx="3"/>
-        <rect class="slot-accent" x="48" y="36" width="11" height="4" rx="2"/>
+      <svg class="appearance-slot-thumbnail" viewBox="0 0 144 90" aria-hidden="true">
+        <rect class="slot-window" x="1" y="1" width="142" height="88" rx="8"/>
+        <path class="slot-divider" d="M2 18h140"/>
+        <circle class="slot-accent" cx="11" cy="10" r="2"/>
+        <path class="slot-detail" d="M54 10h11m7 0h9m7 0h9"/>
+        <rect class="slot-panel" x="10" y="27" width="78" height="42" rx="4"/>
+        <rect class="slot-panel" x="94" y="27" width="40" height="42" rx="4"/>
+        <path class="slot-detail" d="M18 38h25m-25 7h37m47-7h17m-17 7h24"/>
+        <rect class="slot-accent" x="102" y="55" width="23" height="6" rx="3"/>
+        <rect class="slot-panel" x="10" y="75" width="124" height="6" rx="3"/>
       </svg>
-      <span class="appearance-slot-add" aria-hidden="true"><span>+</span><small>Добавить</small></span>
+      ${active ? '<span class="appearance-slot-active"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>Активно</span>' : ''}
     </button>
-    <div class="appearance-slot-tools"><input type="text" maxlength="24" autocomplete="off" spellcheck="false"><button type="button" data-store><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h10l3 3v11H3V3h1Z M6 3v5h7V3 M6 17v-5h8v5"/></svg></button><button type="button" data-clear>×</button></div>
+    <textarea class="appearance-slot-name" rows="2" maxlength="24" autocomplete="off" spellcheck="false"></textarea>
+    <div class="appearance-slot-tools">
+      <button type="button" data-store><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h10l3 3v11H3V3h1Z M6 3v5h7V3 M6 17v-5h8v5"/></svg></button>
+      <button type="button" data-clear><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button>
+    </div>
+   ` : `
+    <button type="button" class="appearance-slot-add">
+      <span aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg></span>
+      Добавить
+    </button>
    `;
+   const saveSlot = name => {
+    if (sourceFailed || fontFailed || fontLoading || !form.reportValidity()) return;
+    void runAction(async () => {
+     await api.SaveAppearanceSlot(index, name.trim() || 'Оформление ' + number, read());
+     await refreshLibrary();
+     return 'Текущий вид сохранён в слот ' + number + '.';
+    });
+   };
+   if (!slot.name) {
+    const add = card.querySelector('button');
+    add.setAttribute('aria-label', 'Сохранить оформление в слот ' + number);
+    add.onclick = () => saveSlot('');
+    slotList.append(card);
+    return;
+   }
    const preview = card.querySelector('.appearance-slot-preview');
-   const name = card.querySelector('input');
+   const name = card.querySelector('.appearance-slot-name');
    const store = card.querySelector('[data-store]');
    const clear = card.querySelector('[data-clear]');
-   const number = index + 1;
    name.value = slot.name;
-   name.placeholder = 'Пустой слот';
+   name.title = slot.name;
    name.setAttribute('aria-label', 'Название слота ' + number);
-   const previewLabel = slot.name ? (number === activeSlot ? 'Отключить «' : 'Применить «') + slot.name + '»' : 'Сохранить оформление в слот ' + number;
-   preview.setAttribute('aria-label', previewLabel);
+   preview.setAttribute('aria-label', (active ? 'Отключить «' : 'Применить «') + slot.name + '»');
+   preview.setAttribute('aria-pressed', String(active));
    store.setAttribute('aria-label', 'Записать текущий вид в слот ' + number);
    clear.setAttribute('aria-label', 'Очистить слот ' + number);
-   if (!slot.name) {
-    preview.classList.add('appearance-slot-empty');
-    clear.dataset.unavailable = '';
-   } else {
-    const {settings} = slot;
-    const [canvas, panel] = palettePreviews[settings.theme] || [defaults.canvasColor, defaults.panelColor];
-    card.style.setProperty('--slot-canvas', settings.canvasColor === defaults.canvasColor ? canvas : settings.canvasColor);
-    card.style.setProperty('--slot-panel', settings.panelColor === defaults.panelColor ? panel : settings.panelColor);
-    card.style.setProperty('--slot-accent', settings.accent);
-    renderThemeIcon(preview, slot);
+   store.title = store.getAttribute('aria-label');
+   clear.title = clear.getAttribute('aria-label');
+   const {settings} = slot;
+   const [canvas, panel] = palettePreviews[settings.theme] || [defaults.canvasColor, defaults.panelColor];
+   card.style.setProperty('--slot-canvas', settings.canvasColor === defaults.canvasColor ? canvas : settings.canvasColor);
+   card.style.setProperty('--slot-panel', settings.panelColor === defaults.panelColor ? panel : settings.panelColor);
+   card.style.setProperty('--slot-accent', settings.accent);
+   if (settings.background && /\.(png|jpe?g|webp)$/i.test(settings.background)) {
+    const cover = document.createElement('img');
+    cover.className = 'appearance-slot-cover';
+    cover.alt = '';
+    cover.draggable = false;
+    cover.onerror = () => cover.remove();
+    cover.src = '/custom-background/' + encodeURIComponent(settings.background);
+    preview.prepend(cover);
    }
+   renderThemeIcon(preview, slot);
    const applySlot = () => runAction(async () => {
     const disable = index + 1 === activeSlot;
     await api.SetActiveAppearanceSlot(disable ? -1 : index);
     await refreshLibrary(true);
     return disable ? 'Оформление отключено.' : 'Применено оформление «' + slot.name + '».';
    });
-   store.onclick = () => {
-    if (sourceFailed || fontFailed || fontLoading || !form.reportValidity()) return;
-    void runAction(async () => {
-     const label = name.value.trim() || 'Оформление ' + number;
-     await api.SaveAppearanceSlot(index, label, read());
-     await refreshLibrary();
-     return 'Текущий вид сохранён в слот ' + number + '.';
-    });
-   };
-   preview.onclick = slot.name ? applySlot : store.onclick;
+   store.onclick = () => saveSlot(name.value);
+   preview.onclick = applySlot;
    clear.onclick = () => runAction(async () => {
     await api.ClearAppearanceSlot(index);
     await refreshLibrary();
@@ -782,7 +803,6 @@
    });
    slotList.append(card);
   });
-  markCurrentSlot();
  }
 
  async function runAction(action) {

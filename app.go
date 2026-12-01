@@ -386,7 +386,6 @@ func (a *App) launchSharedInstance(id, name string, quickPlayPort int, openLobby
 	}
 	if settings.OverlayEnabled {
 		options.PrepareOverlay = a.prepareGameOverlay
-		options.OverlayTestTools = launcherChannel == "test"
 		options.OverlayModsCatalog = overlayModsCatalog
 		options.OverlayAvatar = overlayAvatar
 		options.OverlayNetworkPinFile = filepath.Join(a.profiles.root, "overlay-network-pinned")
