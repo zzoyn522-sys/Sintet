@@ -851,10 +851,13 @@
     <ul>
       <li>
         <img src="assets/brand/zzoyn.webp" alt="">
-        <div><strong>zzoyn</strong><span>Создатель и главный разработчик</span></div>
+        <div><strong class="about-founder-name">zzoyn</strong><span>Создатель и главный разработчик</span></div>
       </li>
       <li>
-        <img src="assets/team/t3khn1k.webp" alt="">
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcset="assets/team/t3khn1k.webp">
+          <img src="assets/team/t3khn1k.gif" alt="">
+        </picture>
         <div><strong>t3khn1k</strong><span>Разработчик Discord и соразработчик лаунчера</span></div>
       </li>
       <li>
@@ -863,11 +866,15 @@
       </li>
     </ul>
   </section>
-  <footer>
-    <a href="https://sintet.xyz" target="_blank" rel="noopener noreferrer" class="soft-button about-site">sintet.xyz
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 13 14 6m-6 0h6v6"/></svg>
-    </a>
-  </footer>
+  <section class="about-project" aria-labelledby="about-project-title">
+    <h3 id="about-project-title">О лаунчере</h3>
+    <p>Sintet начинался как лёгкая альтернатива громоздким лаунчерам и официальному лаунчеру Minecraft Java Edition. Мы хотели упростить запуск игры и собрать в одном месте сборки, моды, лобби с голосовым чатом и игровой оверлей.</p>
+    <div class="about-links">
+      <button type="button" class="soft-button" data-about-link="site"><img src="assets/brand/sintet-icon-light.svg" alt=""><span>sintet.xyz</span></button>
+      <button type="button" class="soft-button" data-about-link="discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.6a19.8 19.8 0 0 0-4.9-1.5l-.6 1.2a18.3 18.3 0 0 0-5.6 0l-.6-1.2a19.9 19.9 0 0 0-4.9 1.5C.6 9.2-.2 13.7.2 18.2a20 20 0 0 0 6 3l1.2-2a13 13 0 0 1-1.9-.9l.5-.4a14 14 0 0 0 12 0l.5.4a13 13 0 0 1-1.9.9l1.2 2a20 20 0 0 0 6-3c.5-5.2-.8-9.6-3.5-13.6ZM8.1 15.5c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4Zm7.8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4Z"/></svg><span>Discord</span></button>
+      <button type="button" class="soft-button" data-about-link="telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 3.4 18.2 20c-.3 1.2-.9 1.5-1.9.9l-5.2-3.8-2.5 2.4c-.3.3-.5.5-1 .5l.4-5.3L17.7 6c.4-.4-.1-.6-.6-.3L5.1 13.3 0 11.7c-1.1-.4-1.1-1.1.2-1.6L20.1 2.4c.9-.3 1.7.2 1.5 1Z" transform="translate(1 0) scale(.94)"/></svg><span>Telegram</span></button>
+    </div>
+  </section>
   <span id="about-copy-status" class="about-status" role="status"></span>
 </dialog>
 <dialog id="account-deletion-dialog" class="account-dialog account-deletion-dialog" aria-labelledby="account-deletion-title">

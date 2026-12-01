@@ -24,6 +24,15 @@
   const {left,right,top,bottom}=dialog.getBoundingClientRect();
   if(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom)dialog.close();
  });
+ for(const link of dialog.querySelectorAll('[data-about-link]')){
+  link.addEventListener('click',async()=>{
+   try {
+    await window.go.main.App.OpenCommunity(link.dataset.aboutLink);
+   } catch(error) {
+    window.toast?.(window.SintetText.translate(String(error?.message||error)));
+   }
+  });
+ }
  copy.addEventListener('click',async()=>{
   const translate=window.SintetText.translate;
   try {

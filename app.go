@@ -213,6 +213,8 @@ func (a *App) OpenCommunity(service string) error {
 	}
 	var address string
 	switch service {
+	case "site":
+		address = "https://sintet.xyz"
 	case "discord":
 		address = "https://discord.gg/KURVdKAUAy"
 	case "telegram":
