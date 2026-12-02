@@ -188,9 +188,16 @@ func buildSlug(name string) string {
 }
 
 func (a *App) CreateWorkshopBuild(name, game, loader, loaderVersion string) (WorkshopBuild, error) {
+	return a.CreateWorkshopBuildWithIcon(name, game, loader, loaderVersion, "grass")
+}
+
+func (a *App) CreateWorkshopBuildWithIcon(name, game, loader, loaderVersion, icon string) (WorkshopBuild, error) {
 	name, err := normalizeWorkshopBuildName(name)
 	if err != nil {
 		return WorkshopBuild{}, err
+	}
+	if !a.validWorkshopBuildIcon(icon) {
+		return WorkshopBuild{}, errors.New("выбери доступную иконку сборки")
 	}
 	if !regexp.MustCompile(`^(?:1\.[0-9]+(?:\.[0-9]+)?|[0-9]+\.[0-9]+(?:-snapshot-[0-9]+)?)$`).MatchString(game) {
 		return WorkshopBuild{}, errors.New("выбери корректную версию Minecraft")
@@ -227,7 +234,7 @@ func (a *App) CreateWorkshopBuild(name, game, loader, loaderVersion string) (Wor
 		return WorkshopBuild{}, err
 	}
 	id := "build-" + buildSlug(name) + "-" + hex.EncodeToString(random[:])
-	build := WorkshopBuild{ID: id, Name: name, Icon: "grass", Game: game, Loader: loader, LoaderVersion: loaderVersion, UseGlobalSettings: true, MinMemoryMB: 512, MemoryMB: 4096, Width: 1280, Height: 720}
+	build := WorkshopBuild{ID: id, Name: name, Icon: icon, Game: game, Loader: loader, LoaderVersion: loaderVersion, UseGlobalSettings: true, MinMemoryMB: 512, MemoryMB: 4096, Width: 1280, Height: 720}
 	store.Builds = append(store.Builds, build)
 	if err = a.saveWorkshopBuilds(store); err != nil {
 		return WorkshopBuild{}, err
@@ -238,19 +245,7 @@ func (a *App) CreateWorkshopBuild(name, game, loader, loaderVersion string) (Wor
 			return WorkshopBuild{}, err
 		}
 	}
-	metadata := struct {
-		ID            string `json:"id"`
-		Name          string `json:"name"`
-		Icon          string `json:"icon"`
-		Game          string `json:"gameVersion"`
-		Loader        string `json:"loader"`
-		LoaderVersion string `json:"loaderVersion,omitempty"`
-	}{id, name, build.Icon, game, loader, loaderVersion}
-	data, err := json.MarshalIndent(metadata, "", "  ")
-	if err != nil {
-		return WorkshopBuild{}, err
-	}
-	if err = accountfiles.Write(filepath.Join(instance, "instance.json"), data); err != nil {
+	if err = writeWorkshopBuildManifestAt(instance, build); err != nil {
 		return WorkshopBuild{}, err
 	}
 	if err = service.StartInstallAs(id, game, loader, loaderVersion, java); err != nil {
@@ -297,8 +292,7 @@ func (a *App) SaveWorkshopBuildSettings(id string, settings WorkshopBuildSetting
 	if err != nil {
 		return err
 	}
-	icons := map[string]bool{"grass": true, "sword": true, "crystal": true, "copper": true, "chest": true, "end": true}
-	if !icons[settings.Icon] && !a.hasCustomBuildIcon(settings.Icon) {
+	if !a.validWorkshopBuildIcon(settings.Icon) {
 		return errors.New("выбери доступную иконку сборки")
 	}
 	if settings.Width < 640 || settings.Width > 16384 || settings.Height < 480 || settings.Height > 16384 {

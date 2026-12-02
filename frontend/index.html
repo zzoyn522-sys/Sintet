@@ -602,7 +602,34 @@
 <dialog id="ws-create-build-dialog" class="ws-dialog ws-build-dialog" aria-labelledby="ws-create-build-title">
  <button type="button" class="account-close" data-close-build-create aria-label="Закрыть создание сборки">×</button>
  <div class="ws-build-dialog-header"><span>МАСТЕРСКАЯ · НОВАЯ СБОРКА</span><h1 id="ws-create-build-title">Своя сборка Minecraft</h1><p>Выбери версию и загрузчик – папки и основу лаунчер подготовит сам.</p></div>
- <form id="ws-create-build-form" class="ws-build-form"><label>Название<input id="ws-build-name" maxlength="40" minlength="2" required placeholder="Например, Cozy Survival" autocomplete="off"></label><div class="ws-build-form-row"><label>Версия Minecraft<select id="ws-build-game" required></select></label><label>Загрузчик<select id="ws-build-loader" required><option value="vanilla">Vanilla</option><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option></select></label></div><label id="ws-build-loader-version-label">Версия загрузчика<select id="ws-build-loader-version"></select></label><div id="ws-build-create-status" role="status"></div><footer><button type="button" data-close-build-create>Отмена</button><button type="submit" class="primary" id="ws-build-create-submit">Создать и установить</button></footer></form>
+ <form id="ws-create-build-form" class="ws-build-form">
+  <label>Название<input id="ws-build-name" maxlength="40" minlength="2" required placeholder="Например, Cozy Survival" autocomplete="off"></label>
+  <fieldset class="ws-create-build-icons">
+   <legend>Иконка сборки</legend>
+   <div class="ws-create-build-icon-row">
+    <div class="ws-create-build-presets">
+     <button type="button" data-icon-preset="grass" aria-label="Трава" title="Трава" aria-pressed="true"></button>
+     <button type="button" data-icon-preset="sword" aria-label="Приключение" title="Приключение" aria-pressed="false"></button>
+     <button type="button" data-icon-preset="crystal" aria-label="Кристалл" title="Кристалл" aria-pressed="false"></button>
+     <button type="button" data-icon-preset="copper" aria-label="Медь" title="Медь" aria-pressed="false"></button>
+     <button type="button" data-icon-preset="chest" aria-label="Сундук" title="Сундук" aria-pressed="false"></button>
+     <button type="button" data-icon-preset="end" aria-label="Энд" title="Энд" aria-pressed="false"></button>
+    </div>
+    <button type="button" id="ws-create-build-icon-upload" aria-pressed="false" title="PNG, JPEG">
+     <span class="ws-create-build-upload-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>
+      <span hidden></span>
+     </span>
+     <span>Загрузить иконку</span>
+    </button>
+   </div>
+   <p id="ws-create-build-icon-status" role="status"></p>
+  </fieldset>
+  <div class="ws-build-form-row"><label>Версия Minecraft<select id="ws-build-game" required></select></label><label>Загрузчик<select id="ws-build-loader" required><option value="vanilla">Vanilla</option><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option></select></label></div>
+  <label id="ws-build-loader-version-label">Версия загрузчика<select id="ws-build-loader-version"></select></label>
+  <div id="ws-build-create-status" role="status"></div>
+  <footer><button type="button" data-close-build-create>Отмена</button><button type="submit" class="primary" id="ws-build-create-submit">Создать и установить</button></footer>
+ </form>
 </dialog>
 
 <dialog id="ws-pack-import-dialog" class="ws-dialog ws-build-dialog" aria-labelledby="ws-pack-import-title">

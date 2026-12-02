@@ -1387,6 +1387,36 @@ q('#ws-build-export-pack').onclick=async()=>{
 };
 function updateBuildLoaderVisibility(){const vanilla=q('#ws-build-loader').value==='vanilla';q('#ws-build-loader-version-label').hidden=vanilla;q('#ws-build-loader-version-label').disabled=vanilla}
 let buildCreateRequest=0;
+let buildCreateSession=0,buildCreatePending=false,buildCreateIcon='grass';
+const createIconButtons=[...createBuildDialog.querySelectorAll('[data-icon-preset]')];
+const createIconUpload=q('#ws-create-build-icon-upload');
+const createIconPreview=createIconUpload.querySelector('.ws-create-build-upload-icon span');
+const createIconStatus=q('#ws-create-build-icon-status');
+function setCreateBuildIcon(icon){
+ buildCreateIcon=icon;
+ const custom=window.SintetBuildIcon.isCustom(icon);
+ for(const button of createIconButtons)button.setAttribute('aria-pressed',String(button.dataset.iconPreset===icon));
+ createIconUpload.setAttribute('aria-pressed',String(custom));
+ createIconUpload.querySelector('svg').toggleAttribute('hidden',custom);
+ createIconPreview.hidden=!custom;
+ window.SintetBuildIcon.render(createIconPreview,custom?icon:'');
+ createIconStatus.textContent='';
+}
+for(const button of createIconButtons){
+ window.SintetBuildIcon.render(button,button.dataset.iconPreset);
+ button.onclick=()=>{if(!buildCreatePending)setCreateBuildIcon(button.dataset.iconPreset)};
+}
+createIconUpload.onclick=async()=>{
+ if(buildCreatePending)return;
+ const session=buildCreateSession;
+ createIconUpload.disabled=true;
+ createIconStatus.textContent='';
+ try{
+  const icon=await api.ChooseWorkshopBuildIcon();
+  if(icon&&createBuildDialog.open&&session===buildCreateSession)setCreateBuildIcon(icon);
+ }catch(e){if(createBuildDialog.open&&session===buildCreateSession)createIconStatus.textContent=error(e)}
+ finally{if(session===buildCreateSession)createIconUpload.disabled=false}
+};
 async function refreshBuildLoaderVersions(){
  const game=q('#ws-build-game').value,loader=q('#ws-build-loader').value,request=++buildCreateRequest;
  const select=q('#ws-build-loader-version'),submit=q('#ws-build-create-submit'),status=q('#ws-build-create-status');
@@ -1412,10 +1442,14 @@ async function refreshBuildLoaderVersions(){
  finally{finish()}
 }
 async function showCreateBuild(){
+ if(buildCreatePending||createBuildDialog.open)return;
  const request=++buildCreateRequest;
+ buildCreateSession++;
  const game=q('#ws-build-game'),loader=q('#ws-build-loader'),status=q('#ws-build-create-status');
  q('#ws-build-create-submit').disabled=true;
  q('#ws-build-name').value='';
+ createIconUpload.disabled=false;
+ setCreateBuildIcon('grass');
  loader.value='fabric';
  window.SintetUI?.select.refresh(loader);
  options(game,[]);
@@ -1437,8 +1471,29 @@ async function showCreateBuild(){
  }catch(e){if(request===buildCreateRequest&&createBuildDialog.open)status.textContent=error(e)}
  finally{finish()}
 }
-q('#ws-create-build').onclick=()=>void showCreateBuild();for(const button of document.querySelectorAll('[data-close-build-create]'))button.onclick=()=>createBuildDialog.close();q('#ws-build-game').onchange=()=>void refreshBuildLoaderVersions();q('#ws-build-loader').onchange=()=>void refreshBuildLoaderVersions();
-q('#ws-create-build-form').onsubmit=async event=>{event.preventDefault();const submit=q('#ws-build-create-submit');submit.disabled=true;q('#ws-build-create-status').textContent='Создаю папки и устанавливаю Minecraft…';try{const build=await api.CreateWorkshopBuild(q('#ws-build-name').value,q('#ws-build-game').value,q('#ws-build-loader').value,q('#ws-build-loader-version').value);createBuildDialog.close();window.toast?.(window.SintetText.format('Сборка «%s» создаётся',build.name));state.scope='local';state.category='modpacks';configure();await load();}catch(e){q('#ws-build-create-status').textContent=error(e)}finally{submit.disabled=false}};
+q('#ws-create-build').onclick=()=>void showCreateBuild();
+for(const button of createBuildDialog.querySelectorAll('[data-close-build-create]'))button.onclick=()=>{if(!buildCreatePending)createBuildDialog.close()};
+createBuildDialog.addEventListener('cancel',event=>{if(buildCreatePending)event.preventDefault()});
+q('#ws-build-game').onchange=()=>void refreshBuildLoaderVersions();
+q('#ws-build-loader').onchange=()=>void refreshBuildLoaderVersions();
+q('#ws-create-build-form').onsubmit=async event=>{
+ event.preventDefault();
+ const submit=q('#ws-build-create-submit'),status=q('#ws-build-create-status');
+ if(buildCreatePending||submit.disabled||createIconUpload.disabled)return;
+ buildCreatePending=true;
+ submit.disabled=true;
+ status.textContent='Создаю папки и устанавливаю Minecraft…';
+ try{
+  const build=await api.CreateWorkshopBuildWithIcon(q('#ws-build-name').value,q('#ws-build-game').value,q('#ws-build-loader').value,q('#ws-build-loader-version').value,buildCreateIcon);
+  createBuildDialog.close();
+  window.toast?.(window.SintetText.format('Сборка «%s» создаётся',build.name));
+  state.scope='local';
+  state.category='modpacks';
+  configure();
+  await load();
+ }catch(e){status.textContent=error(e)}
+ finally{buildCreatePending=false;submit.disabled=false}
+};
 for(const button of document.querySelectorAll('[data-close-build-manage]'))button.onclick=()=>{if(!sharedSettingsBusy())manageBuildDialog.close()};for(const button of document.querySelectorAll('[data-close-build-delete]'))button.onclick=()=>deleteBuildDialog.close();
 const buildTabList=manageBuildDialog.querySelector('.ws-build-tabs');
 const buildTabs=[...buildTabList.querySelectorAll('[data-build-tab]')];

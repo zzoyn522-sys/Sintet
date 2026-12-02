@@ -221,6 +221,31 @@ html[data-panel-shadow] #workshop :is(.ws-sidebar,.ws-toolbar,.ws-filters,.ws-re
 .ws-build-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ws-build-form label[hidden] { display: none; }
 #ws-build-create-status { min-height: 16px; color: #999; font-size: 11px; line-height: 1.5; }
+.ws-create-build-icons { min-width: 0; margin: 0; padding: 0; border: 0; }
+.ws-create-build-icons legend { margin-bottom: 7px; padding: 0; color: var(--build-muted); font-size: 11px; font-weight: 600; }
+.ws-create-build-icon-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ws-create-build-presets { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 6px; flex: 1 0 min(270px,100%); }
+.ws-create-build-icon-row button {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--build-control-radius);
+  background: var(--build-control);
+  color: var(--build-ink);
+  transition: background-color .15s, border-color .15s;
+}
+.ws-create-build-icon-row button:hover { background: var(--build-hover); }
+.ws-create-build-icon-row button[aria-pressed=true] { border-color: var(--build-accent); background: var(--build-highlight); }
+.ws-create-build-icon-row button:focus-visible { outline: 2px solid var(--build-accent); outline-offset: 2px; }
+.ws-create-build-presets button { font-size: 18px; }
+#ws-create-build-icon-upload { gap: 8px; padding: 0 10px; font-size: 11px; font-weight: 650; white-space: nowrap; }
+.ws-create-build-upload-icon { display: grid; place-items: center; width: 22px; height: 22px; }
+.ws-create-build-upload-icon svg { width: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ws-create-build-upload-icon .custom-build-icon { display: block; width: 22px; height: 22px; border-radius: 5px; object-fit: cover; }
+.ws-create-build-upload-icon [hidden],#ws-create-build-icon-status:empty { display: none; }
+#ws-create-build-icon-status { margin: 6px 0 0; color: var(--build-danger); font-size: 11px; line-height: 1.5; }
 .ws-build-dialog form footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
 .ws-build-dialog form footer button {
   height: 39px;

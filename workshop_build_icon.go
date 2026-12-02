@@ -33,6 +33,15 @@ func (a *App) hasCustomBuildIcon(value string) bool {
 	return err == nil && info.Mode().IsRegular()
 }
 
+func (a *App) validWorkshopBuildIcon(value string) bool {
+	switch value {
+	case "grass", "sword", "crystal", "copper", "chest", "end":
+		return true
+	default:
+		return a.hasCustomBuildIcon(value)
+	}
+}
+
 func (a *App) ChooseWorkshopBuildIcon() (string, error) {
 	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
 		Title:   "Иконка сборки",

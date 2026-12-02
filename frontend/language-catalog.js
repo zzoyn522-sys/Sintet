@@ -1,4 +1,10 @@
 window.SintetLanguageCatalog = {
+ "Трава": ["Grass", "Трава", "Трава", "Grama", "Hierba"],
+ "Приключение": ["Adventure", "Приключение", "Пригода", "Aventura", "Aventura"],
+ "Кристалл": ["Crystal", "Кристалл", "Кристал", "Cristal", "Cristal"],
+ "Медь": ["Copper", "Медь", "Мідь", "Cobre", "Cobre"],
+ "Сундук": ["Chest", "Сундук", "Скриня", "Baú", "Cofre"],
+ "Энд": ["The End", "Энд", "Енд", "O End", "El End"],
  "Дополнительные параметры Java": ["Additional Java arguments", "Дополнительные параметры Java", "Додаткові параметри Java", "Argumentos adicionais do Java", "Argumentos adicionales de Java"],
  "Проверить параметры": ["Check arguments", "Проверить параметры", "Перевірити параметри", "Verificar argumentos", "Comprobar argumentos"],
  "Значения с пробелами заключайте в кавычки. Объём памяти задаётся отдельно.": ["Quote values containing spaces. Memory is configured separately.", "Значения с пробелами заключайте в кавычки. Объём памяти задаётся отдельно.", "Беріть значення з пробілами в лапки. Обсяг пам’яті задається окремо.", "Coloque valores com espaços entre aspas. A memória é configurada separadamente.", "Pon entre comillas los valores con espacios. La memoria se configura por separado."],
