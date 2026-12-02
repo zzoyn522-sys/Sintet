@@ -13,6 +13,7 @@
   cape:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-3 14h12L15 5m-8 0 12 14"/></svg>'
  };
  let id='', skins=null, capes=null, showCatalog=false, busy=false, wantsBack=false;
+ let removal=null;
  let generation=0, previewJob=0, viewer, viewerPromise, loadedSkin='', loadedCape='', transitionFrame=0;
  const pendingSaves=new Map();
  const images=new Map();
@@ -194,6 +195,7 @@
   replaceCards(get('skins'),cards);
   get('skin-type').value=active.model==='slim'?'slim':'default';
   window.SintetUI?.select.refresh(get('skin-type'));
+  updateDeleteButtons();
  }
  function renderCapes(){
   const items=(showCatalog?capes.catalog:capes.capes)||[];
@@ -206,15 +208,66 @@
   get('catalog').querySelector('span').textContent=showCatalog?'Мои плащи':'Каталог';
   get('catalog').setAttribute('aria-pressed',String(showCatalog));
   get('catalog').hidden=!capes.catalog?.length;
+  updateDeleteButtons();
  }
+ function equippedCape(){
+  return capes?.capes?.find(item=>item.id===capes.equipped&&item.id!=='founder');
+ }
+ function updateDeleteButtons(){
+  get('delete-skin').disabled=busy||!skins?.skin?.key;
+  get('delete-cape').disabled=busy||!equippedCape();
+ }
+ function closeRemoval(restoreFocus=false){
+  const button=removal&&get('delete-'+removal.kind);
+  removal=null;
+  get('delete-confirmation').hidden=true;
+  if(restoreFocus)button?.focus({preventScroll:true});
+ }
+ function confirmRemoval(kind){
+  const cape=kind==='cape'?equippedCape():null;
+  const key=kind==='skin'?skins?.skin?.key:cape?.id;
+  if(busy||!key)return;
+  removal={kind,key,digest:cape?.digest};
+  get(kind==='skin'?'skins-section':'capes-section').querySelector('.wardrobe-row').after(get('delete-confirmation'));
+  const t=window.SintetText;
+  get('delete-title').textContent=cape?t.format('Удалить плащ «%s»?',cape.name):t.translate('Удалить выбранный скин?');
+  get('delete-note').textContent=t.translate(cape?'Плащ исчезнет из гардероба. Персонаж останется без плаща.':'Скин исчезнет из гардероба. Персонаж вернётся к стандартному скину.');
+  get('delete-confirmation').hidden=false;
+  get('delete-cancel').focus({preventScroll:true});
+ }
+ get('delete-skin').onclick=()=>confirmRemoval('skin');
+ get('delete-cape').onclick=()=>confirmRemoval('cape');
+ get('delete-cancel').onclick=()=>closeRemoval(true);
+ get('delete-confirmation').addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  event.preventDefault();
+  event.stopPropagation();
+  closeRemoval(true);
+ });
+ get('delete-apply').onclick=()=>{
+  const selected=removal;
+  if(!selected||busy)return;
+  closeRemoval();
+  if(selected.kind==='skin'&&skins?.skin.key===selected.key){
+   void save((api,id)=>api.DeleteWardrobeSkin(id,selected.key),commitSkin);
+  }else if(selected.kind==='cape'&&equippedCape()?.id===selected.key){
+   void save((api,id)=>api.DeleteWardrobeCape(id,selected.key,selected.digest),result=>{
+    capes=result;
+    renderCapes();
+    void updatePreview(false);
+   });
+  }
+ };
  function setBusy(value){
   busy=value;
   panel.setAttribute('aria-busy',String(value));
   panel.querySelectorAll('.wardrobe-card,#wardrobe-upload,#wardrobe-catalog,#wardrobe-skin-type,#wardrobe-retry').forEach(control=>{
    control.disabled=value;
   });
+  updateDeleteButtons();
  }
  async function refresh(){
+  closeRemoval();
   const g=++generation;
   setBusy(false);
   get('signin').hidden=Boolean(id);
@@ -249,6 +302,7 @@
  async function save(action,commit){
   if(!id||!open()||busy)return;
   const g=generation, account=id;
+  closeRemoval();
   setBusy(true);
   message(get('status'),'');
   const operation=Promise.resolve().then(()=>action(app(),account));
@@ -315,6 +369,7 @@
   get('toggle').setAttribute('aria-expanded',String(open()));
   if(open())void refresh();
   else{
+   closeRemoval();
    ++generation;
    ++previewJob;
    cancelTurn();

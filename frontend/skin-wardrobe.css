@@ -45,7 +45,17 @@ html[data-launcher-panels]:not([data-custom-profile]) #skin-wardrobe {
 }
 .wardrobe-header h2, .wardrobe-row h3 {margin:0; font-weight:700}
 .wardrobe-header h2 {font-size:calc(16px * var(--text-scale,1)); letter-spacing:-.25px}
-.wardrobe-row h3 {margin-right:auto; font-size:calc(13px * var(--text-scale,1))}
+.wardrobe-row h3 {font-size:calc(13px * var(--text-scale,1))}
+.wardrobe-trash {
+  display:grid;place-items:center;flex:0 0 25px;height:25px;margin-right:auto;padding:0;
+  color:var(--wardrobe-muted);border-radius:var(--wardrobe-radius);
+}
+.wardrobe-trash:hover:not(:disabled),#wardrobe-delete-apply {color:#f5aaaa;background:color-mix(in srgb,#f28c8c 15%,transparent)}
+.wardrobe-trash:disabled {opacity:.36}
+.wardrobe-confirmation {margin:8px 0;padding:10px;border-radius:var(--wardrobe-radius);background:var(--wardrobe-control);font-size:12px}
+.wardrobe-confirmation[hidden] {display:none}
+.wardrobe-confirmation p {margin:5px 0 8px;color:var(--wardrobe-muted);line-height:1.4}
+.wardrobe-confirmation > div {display:flex;justify-content:flex-end;gap:5px}
 .wardrobe-close, .wardrobe-action, .wardrobe-card {
   color:var(--wardrobe-ink); border-radius:var(--wardrobe-radius);
   transition:background-color .16s,color .16s;

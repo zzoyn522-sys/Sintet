@@ -110,3 +110,23 @@ func (a *App) GetWardrobeTexture(id, address string) (string, error) {
 	defer cancel()
 	return client.WardrobeTexture(ctx, id, address)
 }
+
+func (a *App) DeleteWardrobeSkin(id, key string) (identity.SkinWardrobe, error) {
+	client, err := a.wardrobeClient(id)
+	if err != nil {
+		return identity.SkinWardrobe{}, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return client.DeleteWardrobeSkin(ctx, id, key)
+}
+
+func (a *App) DeleteWardrobeCape(id, cape, digest string) (identity.CapeWardrobe, error) {
+	client, err := a.wardrobeClient(id)
+	if err != nil {
+		return identity.CapeWardrobe{}, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return client.DeleteWardrobeCape(ctx, id, cape, digest)
+}

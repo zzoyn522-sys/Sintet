@@ -41,6 +41,7 @@
     <div id="wardrobe-skins-section" class="wardrobe-section" hidden>
       <div class="wardrobe-row">
         <h3>Скин</h3>
+        <button type="button" id="wardrobe-delete-skin" class="wardrobe-trash" title="Удалить выбранный скин" aria-label="Удалить выбранный скин" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/></svg></button>
         <div class="wardrobe-model-type"><select id="wardrobe-skin-type" data-compact-select aria-label="Тип модели"><option value="default">Обычная</option><option value="slim">Тонкая</option></select></div>
         <button type="button" id="wardrobe-upload" class="wardrobe-action"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11V3m-3 3 3-3 3 3M3 10v3h10v-3"/></svg><span>Загрузить PNG</span></button>
       </div>
@@ -49,9 +50,15 @@
     <div id="wardrobe-capes-section" class="wardrobe-section" hidden>
       <div class="wardrobe-row">
         <h3>Плащи</h3>
+        <button type="button" id="wardrobe-delete-cape" class="wardrobe-trash" title="Удалить выбранный плащ" aria-label="Удалить выбранный плащ" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/></svg></button>
         <button type="button" id="wardrobe-catalog" class="wardrobe-action" aria-pressed="false"><span>Каталог</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></button>
       </div>
       <div id="wardrobe-capes" class="wardrobe-cards" role="group" aria-label="Плащи"></div>
+    </div>
+    <div id="wardrobe-delete-confirmation" class="wardrobe-confirmation" role="group" aria-labelledby="wardrobe-delete-title" hidden>
+      <strong id="wardrobe-delete-title"></strong>
+      <p id="wardrobe-delete-note"></p>
+      <div><button type="button" id="wardrobe-delete-cancel" class="wardrobe-action">Отмена</button><button type="button" id="wardrobe-delete-apply" class="wardrobe-action">Удалить</button></div>
     </div>
   </div>
 </section>

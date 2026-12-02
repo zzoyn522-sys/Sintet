@@ -10,6 +10,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strings"
 )
@@ -32,9 +33,10 @@ type SkinWardrobe struct {
 }
 
 type WardrobeCape struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	URL  string `json:"url"`
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	URL    string `json:"url"`
+	Digest string `json:"digest"`
 }
 
 type CapeWardrobe struct {
@@ -43,7 +45,7 @@ type CapeWardrobe struct {
 	Equipped string         `json:"equipped"`
 }
 
-func (c *Client) wardrobeRequest(ctx context.Context, id, method, route, contentType string, body io.Reader, out any) error {
+func (c *Client) wardrobeRequest(ctx context.Context, id, method, route, contentType string, body io.Reader, out any, match string) error {
 	c.mu.Lock()
 	if c.credential == nil || c.credential.Account.ID != id {
 		c.mu.Unlock()
@@ -59,7 +61,12 @@ func (c *Client) wardrobeRequest(ctx context.Context, id, method, route, content
 	request.Header.Set("X-Sintet-Account", id)
 	if body != nil {
 		request.Header.Set("Content-Type", contentType)
+	}
+	if method != http.MethodGet {
 		request.Header.Set("Origin", request.URL.Scheme+"://"+request.URL.Host)
+	}
+	if match != "" {
+		request.Header.Set("If-Match", match)
 	}
 	response, err := c.HTTP.Do(request)
 	if err != nil {
@@ -129,7 +136,7 @@ func validWardrobePNG(data []byte, cape bool) bool {
 
 func (c *Client) skinWardrobe(ctx context.Context, id, method, contentType string, body io.Reader) (SkinWardrobe, error) {
 	var result SkinWardrobe
-	if err := c.wardrobeRequest(ctx, id, method, skinRoute, contentType, body, &result); err != nil {
+	if err := c.wardrobeRequest(ctx, id, method, skinRoute, contentType, body, &result, ""); err != nil {
 		return result, err
 	}
 	result.Skin.URL = c.wardrobeAssetURL(result.Skin.URL)
@@ -153,6 +160,14 @@ func (c *Client) ApplyWardrobeSkin(ctx context.Context, id, key string) (SkinWar
 		return SkinWardrobe{}, err
 	}
 	return c.skinWardrobe(ctx, id, http.MethodPatch, "application/json", bytes.NewReader(body))
+}
+
+func (c *Client) DeleteWardrobeSkin(ctx context.Context, id, key string) (SkinWardrobe, error) {
+	data, err := json.Marshal(map[string]string{"action": "remove", "key": key})
+	if err != nil {
+		return SkinWardrobe{}, err
+	}
+	return c.skinWardrobe(ctx, id, http.MethodPatch, "application/json", bytes.NewReader(data))
 }
 
 func (c *Client) UploadWardrobeSkin(ctx context.Context, id, model string, data []byte) (SkinWardrobe, error) {
@@ -188,8 +203,30 @@ func (c *Client) CapeWardrobe(ctx context.Context, id string, equipped *string) 
 		}
 		body = bytes.NewReader(data)
 	}
+	return c.capeWardrobe(ctx, id, method, capeRoute, body, "")
+}
+
+var capeDigest = regexp.MustCompile(`^[a-f0-9]{64}$`)
+
+func (c *Client) DeleteWardrobeCape(ctx context.Context, id, cape, digest string) (CapeWardrobe, error) {
+	route, match := capeRoute, ""
+	switch cape {
+	case "", "founder":
+		return CapeWardrobe{}, errors.New("Этот плащ нельзя удалить.")
+	case "custom":
+		if !capeDigest.MatchString(digest) {
+			return CapeWardrobe{}, errors.New("Не удалось определить текстуру плаща.")
+		}
+		match = "\"" + digest + "\""
+	default:
+		route += "?catalog=" + url.QueryEscape(cape)
+	}
+	return c.capeWardrobe(ctx, id, http.MethodDelete, route, nil, match)
+}
+
+func (c *Client) capeWardrobe(ctx context.Context, id, method, route string, body io.Reader, match string) (CapeWardrobe, error) {
 	var result CapeWardrobe
-	if err := c.wardrobeRequest(ctx, id, method, capeRoute, "application/json", body, &result); err != nil {
+	if err := c.wardrobeRequest(ctx, id, method, route, "application/json", body, &result, match); err != nil {
 		return result, err
 	}
 	for i := range result.Capes {
