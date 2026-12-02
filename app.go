@@ -373,6 +373,7 @@ func (a *App) launchSharedInstance(id, name string, quickPlayPort int, openLobby
 				options.OverlayBuildPreset, options.OverlayBuildIcon = a.overlayBuildIcon(build.Icon)
 			}
 			if !build.UseGlobalSettings {
+				options.JVMArguments = ""
 				options.AutoMemoryTotalMB = 0
 				options.MinMemoryMB = build.MinMemoryMB
 				options.MemoryMB = build.MemoryMB
@@ -600,6 +601,12 @@ func (a *App) ChooseJava() (string, error) {
 }
 func (a *App) CheckJava(path string) (launcher.JavaInfo, error) {
 	return launcher.CheckJava(context.Background(), path)
+}
+func (a *App) CheckJVMArguments(id, path, profile, arguments string) (launcher.JVMArgumentsCheck, error) {
+	a.mu.RLock()
+	service := a.service
+	a.mu.RUnlock()
+	return service.CheckJVMArguments(context.Background(), id, strings.TrimSpace(path), profile, arguments)
 }
 func (a *App) VersionVariants() (launcher.VariantCatalog, error) {
 	a.mu.RLock()

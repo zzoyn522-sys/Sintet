@@ -102,6 +102,63 @@
  localizeLanguageOptions(document.documentElement.lang||'en');
  window.addEventListener('sintet:settings',event=>localizeLanguageOptions(event.detail.config.interfaceLanguage||'en'));
  const maxMemory=()=>Math.max(1024,Math.min(131072,Math.floor((config?.systemMemoryMB||8192)/256)*256));
+ const jvmArguments = q('#jvm-arguments');
+ const jvmResult = q('#jvm-arguments-result');
+ const jvmCheckButton = q('#check-jvm-arguments');
+ let jvmCheck;
+ function clearJVMCheck() {
+  jvmCheck = null;
+  jvmArguments.removeAttribute('aria-invalid');
+  jvmResult.textContent = '';
+  jvmCheckButton.disabled = !jvmArguments.value.trim();
+ }
+ function checkJVMArguments() {
+  const value = jvmArguments.value.trim();
+  if (!value || !api) return Promise.resolve(true);
+  const path = q('#java-mode').value === 'custom' ? q('#java-path').value.trim() : '';
+  const parameters = [window.SintetLauncher?.profileID || '', path, q('#jvm-profile').value, value];
+  const key = JSON.stringify(parameters);
+  if (jvmCheck?.key === key) return jvmCheck.promise;
+  const check = {key};
+  jvmCheck = check;
+  jvmArguments.removeAttribute('aria-invalid');
+  jvmCheckButton.disabled = true;
+  const text = window.SintetText;
+  jvmResult.textContent = text.translate('Проверяем параметры Java…');
+  check.promise = (async () => {
+   try {
+    if (q('#java-mode').value === 'custom' && !path) throw Error(text.translate('Укажите путь к Java или выберите автоматический режим'));
+    const result = await api.CheckJVMArguments(...parameters);
+    if (jvmCheck !== check) return false;
+    jvmResult.textContent = result.javaVersion ? text.format('Java %s приняла параметры.', result.javaVersion) :
+     text.translate('Синтаксис проверен. Для проверки совместимости установите выбранную версию игры или укажите путь к Java.');
+    return true;
+   } catch (error) {
+    if (jvmCheck === check) {
+     jvmArguments.setAttribute('aria-invalid', 'true');
+     jvmResult.textContent = text.format('Minecraft может не запуститься. %s', error.message || String(error));
+    }
+    return false;
+   } finally {
+    if (jvmCheck === check) {
+     jvmCheckButton.disabled = false;
+     jvmCheck = null;
+    }
+   }
+  })();
+  return check.promise;
+ }
+ jvmArguments.addEventListener('input', () => {
+  clearJVMCheck();
+  if (!saving) message('Есть несохранённые изменения');
+ });
+ jvmArguments.addEventListener('blur', event => {
+  if (event.relatedTarget !== jvmCheckButton) void checkJVMArguments();
+ });
+ jvmCheckButton.addEventListener('click', () => void checkJVMArguments());
+ q('#java-mode').addEventListener('change', clearJVMCheck);
+ q('#jvm-profile').addEventListener('change', clearJVMCheck);
+ q('#java-path').addEventListener('input', clearJVMCheck);
  let memoryPlan;
  const memorySize = value => window.SintetLanguage.formatSize(value / 1024, 'gigabyte', value % 1024 ? 1 : 0, config?.interfaceLanguage);
  function memory() {
@@ -147,9 +204,9 @@
  q('#open-world-backups').onclick=async()=>{
   try{await api.OpenWorldBackupFolder()}catch(error){message(String(error))}
  };
- function fill(settings){q('#world-backup').checked=!!settings.worldBackup;backupInterval.value=String(settings.worldBackupMinutes||60);updateBackupControls();fillGamePreferences(settings.gamePreferences);q('#hide-overlay').checked=settings.overlayEnabled===false;q('#discord-presence').checked=settings.discordPresence!==false;for(const [field,id] of Object.entries(versionOptions))q('#'+id).checked=!!settings[field];q('#interface-language').value=settings.interfaceLanguage||'';window.SintetUI?.select.refresh(q('#interface-language'));q('#game-directory').value=settings.gameDirectory;q('#instance-mode').value=settings.instanceMode;q('#game-width').value=settings.width;q('#game-height').value=settings.height;q('#fullscreen').checked=settings.fullscreen;q('#java-mode').value=settings.javaPath?'custom':'auto';q('#java-path').value=settings.javaPath;q('#jvm-profile').value=settings.jvmProfile||'';window.SintetUI?.select.refresh(q('#jvm-profile'));q('#memory-mb').value=settings.memoryMB;q('#auto-memory').checked=settings.autoMemory;q('#game-start-action').value=settings.gameStartAction||'tray';q('#close-action').value=settings.closeAction||'quit';q('#minimize-to-tray').checked=!!settings.minimizeToTray;q('#start-with-windows').checked=!!settings.startWithWindows;q('#start-in-tray').checked=!!settings.startInTray;hotkey=settings.overlayHotkey||'Shift + Tab';q('#overlay-hotkey').value=hotkey;q('#apply-overlay-font').checked=settings.applyOverlayFont!==false;languageSelect.value=settings.workshopLanguage||'';q('#shader-language').value=settings.shaderLanguage||'';window.SintetUI?.select.refresh(q('#shader-language'));window.SintetUI?.select.refresh(languageSelect);behavior();q('#ram').max=maxMemory();q('#memory-mb').max=maxMemory();javaMode();memory();window.SintetUI?.select.refresh(q('#instance-mode'));window.SintetUI?.select.refresh(q('#java-mode'));window.SintetUI?.select.refresh(q('#game-start-action'));window.SintetUI?.select.refresh(q('#close-action'))}
+ function fill(settings){jvmArguments.value=settings.jvmArguments||'';clearJVMCheck();q('#world-backup').checked=!!settings.worldBackup;backupInterval.value=String(settings.worldBackupMinutes||60);updateBackupControls();fillGamePreferences(settings.gamePreferences);q('#hide-overlay').checked=settings.overlayEnabled===false;q('#discord-presence').checked=settings.discordPresence!==false;for(const [field,id] of Object.entries(versionOptions))q('#'+id).checked=!!settings[field];q('#interface-language').value=settings.interfaceLanguage||'';window.SintetUI?.select.refresh(q('#interface-language'));q('#game-directory').value=settings.gameDirectory;q('#instance-mode').value=settings.instanceMode;q('#game-width').value=settings.width;q('#game-height').value=settings.height;q('#fullscreen').checked=settings.fullscreen;q('#java-mode').value=settings.javaPath?'custom':'auto';q('#java-path').value=settings.javaPath;q('#jvm-profile').value=settings.jvmProfile||'';window.SintetUI?.select.refresh(q('#jvm-profile'));q('#memory-mb').value=settings.memoryMB;q('#auto-memory').checked=settings.autoMemory;q('#game-start-action').value=settings.gameStartAction||'tray';q('#close-action').value=settings.closeAction||'quit';q('#minimize-to-tray').checked=!!settings.minimizeToTray;q('#start-with-windows').checked=!!settings.startWithWindows;q('#start-in-tray').checked=!!settings.startInTray;hotkey=settings.overlayHotkey||'Shift + Tab';q('#overlay-hotkey').value=hotkey;q('#apply-overlay-font').checked=settings.applyOverlayFont!==false;languageSelect.value=settings.workshopLanguage||'';q('#shader-language').value=settings.shaderLanguage||'';window.SintetUI?.select.refresh(q('#shader-language'));window.SintetUI?.select.refresh(languageSelect);behavior();q('#ram').max=maxMemory();q('#memory-mb').max=maxMemory();javaMode();memory();window.SintetUI?.select.refresh(q('#instance-mode'));window.SintetUI?.select.refresh(q('#java-mode'));window.SintetUI?.select.refresh(q('#game-start-action'));window.SintetUI?.select.refresh(q('#close-action'))}
  function behavior(){const enabled=q('#start-with-windows').checked;q('#start-in-tray').disabled=!enabled;q('#start-in-tray-label').classList.toggle('disabled',!enabled);q('#window-behavior-note').textContent=q('#game-start-action').value==='quit'?'Minecraft продолжит работать. Друзья и P2P отключатся после закрытия Sintet.':'Из трея можно открыть Sintet или завершить работу.'}
- function read(){return {worldBackup:q('#world-backup').checked,worldBackupMinutes:Number(backupInterval.value),gamePreferences:readGamePreferences(),interfaceLanguage:q('#interface-language').value,overlayEnabled:!q('#hide-overlay').checked,discordPresence:q('#discord-presence').checked,gameDirectory:q('#game-directory').value.trim(),instanceMode:q('#instance-mode').value,width:Number(q('#game-width').value),height:Number(q('#game-height').value),fullscreen:q('#fullscreen').checked,javaPath:q('#java-mode').value==='auto'?'':q('#java-path').value.trim(),jvmProfile:q('#jvm-profile').value,memoryMB:Number(q('#memory-mb').value),autoMemory:q('#auto-memory').checked,autoClose:false,gameStartAction:q('#game-start-action').value,closeAction:q('#close-action').value,minimizeToTray:q('#minimize-to-tray').checked,startWithWindows:q('#start-with-windows').checked,startInTray:q('#start-in-tray').checked,overlayHotkey:hotkey,applyOverlayFont:q('#apply-overlay-font').checked,workshopLanguage:languageSelect.value,shaderLanguage:q('#shader-language').value,...Object.fromEntries(Object.entries(versionOptions).map(([field,id])=>[field,q('#'+id).checked])),onlyInstalled:!!config.settings.onlyInstalled}}
+ function read(){return {worldBackup:q('#world-backup').checked,worldBackupMinutes:Number(backupInterval.value),gamePreferences:readGamePreferences(),interfaceLanguage:q('#interface-language').value,overlayEnabled:!q('#hide-overlay').checked,discordPresence:q('#discord-presence').checked,gameDirectory:q('#game-directory').value.trim(),instanceMode:q('#instance-mode').value,width:Number(q('#game-width').value),height:Number(q('#game-height').value),fullscreen:q('#fullscreen').checked,javaPath:q('#java-mode').value==='auto'?'':q('#java-path').value.trim(),jvmProfile:q('#jvm-profile').value,jvmArguments:jvmArguments.value.trim(),memoryMB:Number(q('#memory-mb').value),autoMemory:q('#auto-memory').checked,autoClose:false,gameStartAction:q('#game-start-action').value,closeAction:q('#close-action').value,minimizeToTray:q('#minimize-to-tray').checked,startWithWindows:q('#start-with-windows').checked,startInTray:q('#start-in-tray').checked,overlayHotkey:hotkey,applyOverlayFont:q('#apply-overlay-font').checked,workshopLanguage:languageSelect.value,shaderLanguage:q('#shader-language').value,...Object.fromEntries(Object.entries(versionOptions).map(([field,id])=>[field,q('#'+id).checked])),onlyInstalled:!!config.settings.onlyInstalled}}
  function publish(previous){window.SintetSettings.config=config;homeMemory();window.dispatchEvent(new CustomEvent('sintet:settings',{detail:{config,rootChanged:previous!==undefined&&previous!==config.settings.gameDirectory}}));memory();q('#memory-system').textContent=window.SintetText.format('В системе %s',window.SintetLanguage.formatSize(config.systemMemoryMB/1024,'gigabyte',1))}
  window.SintetSettings={config:null,ready:null};
  window.SintetSettings.ready=(async()=>{for(let i=0;i<100&&!window.go?.main?.App;i++)await new Promise(r=>setTimeout(r,100));api=window.go?.main?.App;if(!api){message('Запустите Sintet через Start.bat');return}try{config=await api.GetSettings();fill(config.settings);q('#save-settings').disabled=false;message(config.warning||'Настройки сохранены');publish();refreshCache()}catch(error){message(String(error))}})();
@@ -169,9 +226,9 @@
  window.addEventListener('sintet:settings',()=>{if(api)refreshCache()});
  q('#settings-nav').addEventListener('click',()=>{if(api)refreshCache()});
  q('#browse-directory').onclick=async()=>{try{const path=await api.ChooseGameDirectory();if(path){q('#game-directory').value=path;message('Новая папка будет применена после сохранения')}}catch(e){message(String(e))}};
- q('#browse-java').onclick=async()=>{try{const path=await api.ChooseJava();if(path){q('#java-path').value=path;message('Есть несохранённые изменения')}}catch(e){message(String(e))}};
+ q('#browse-java').onclick=async()=>{try{const path=await api.ChooseJava();if(path){q('#java-path').value=path;clearJVMCheck();message('Есть несохранённые изменения')}}catch(e){message(String(e))}};
  q('#check-java').onclick=async()=>{q('#check-java').disabled=true;q('#java-info').textContent='Проверяем Java…';try{const info=await api.CheckJava(q('#java-path').value.trim());q('#java-info').textContent=window.SintetText.format('Java %s · файл запускается',info.version)}catch(e){q('#java-info').textContent=String(e)}finally{q('#check-java').disabled=false}};
  q('#open-game-folder').onclick=()=>api?.OpenGameFolder();
- q('#settings-form').onsubmit=async event=>{event.preventDefault();if(!api||saving)return;if(q('#java-mode').value==='custom'&&!q('#java-path').value.trim()){message('Укажите путь к Java или выберите автоматический режим');q('#java-path').focus();return}const previous=config.settings.gameDirectory;saving=true;q('#save-settings').disabled=true;message(previous!==q('#game-directory').value.trim()?'Применение папки и перенос файлов…':'Сохранение…');try{config=await api.SaveSettings(read(),q('#move-game-files').checked);fill(config.settings);message(config.warning||'Настройки сохранены');publish(previous);toast('Настройки применены')}catch(e){message(String(e))}finally{saving=false;q('#save-settings').disabled=false}};
+ q('#settings-form').onsubmit=async event=>{event.preventDefault();if(!api||saving)return;if(q('#java-mode').value==='custom'&&!q('#java-path').value.trim()){message('Укажите путь к Java или выберите автоматический режим');q('#java-path').focus();return}const previous=config.settings.gameDirectory;saving=true;q('#save-settings').disabled=true;message(previous!==q('#game-directory').value.trim()?'Применение папки и перенос файлов…':'Сохранение…');try{const draft=read();if(!await checkJVMArguments()){if(jvmArguments.getAttribute('aria-invalid')==='true'){message(jvmResult.textContent);jvmArguments.focus()}return}if(draft.jvmArguments!==jvmArguments.value.trim())return;config=await api.SaveSettings(draft,q('#move-game-files').checked);fill(config.settings);message(config.warning||'Настройки сохранены');publish(previous);toast('Настройки применены')}catch(e){message(String(e))}finally{saving=false;q('#save-settings').disabled=false}};
  q('#reset-settings').onclick=()=>{if(config){fill(config.defaults);message('Значения по умолчанию. Нажмите «Сохранить», чтобы применить.')}};
 })();

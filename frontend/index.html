@@ -181,6 +181,12 @@
   <section id="launcher-settings-runtime" class="settings-section" aria-label="Java и память" tabindex="-1">
 <article class="preference-card wide"><h2>Окно Minecraft</h2><label for="game-width">Разрешение</label><div class="resolution-row"><input id="game-width" type="number" min="640" max="16384" required aria-label="Ширина окна Minecraft"><span>×</span><input id="game-height" type="number" min="480" max="16384" required aria-label="Высота окна Minecraft"></div><label class="check-label"><input id="fullscreen" type="checkbox"> Полноэкранный режим</label></article>
 <article class="preference-card wide"><div class="preference-title"><h2>Java</h2><select id="java-mode" aria-label="Выбор Java"><option value="auto">Автоматически для версии игры</option><option value="custom">Указать java.exe вручную</option></select></div><div class="path-row"><input id="java-path" type="text" placeholder="Подходящая Java загружается автоматически" spellcheck="false" aria-label="Путь к Java"><button id="browse-java" type="button" class="soft-button">Обзор</button><button id="check-java" type="button" class="soft-button">Проверить</button></div><p id="java-info" class="preference-hint" role="status">Выбирается по требованиям Minecraft</p></article>
+<article class="preference-card wide jvm-arguments-card">
+ <div class="preference-title"><h2><label for="jvm-arguments">Дополнительные параметры Java</label></h2><button id="check-jvm-arguments" type="button" class="soft-button">Проверить параметры</button></div>
+ <textarea id="jvm-arguments" rows="3" maxlength="4096" spellcheck="false" placeholder="-XX:+UseG1GC -Dfile.encoding=UTF-8" aria-describedby="jvm-arguments-note jvm-arguments-result"></textarea>
+ <p id="jvm-arguments-note" class="preference-hint">Значения с пробелами заключайте в кавычки. Объём памяти задаётся отдельно.</p>
+ <p id="jvm-arguments-result" class="preference-hint" role="status" aria-live="polite"></p>
+</article>
   </section>
   <section id="launcher-settings-minecraft" class="settings-section" aria-label="Интерфейс и звук" tabindex="-1">
 <article class="preference-card wide"><div class="preference-title"><h2>Профиль JVM</h2><select id="jvm-profile" aria-label="Профиль JVM"><option value="">Автоматически</option><option value="g1gc">G1GC</option><option value="zgc">ZGC</option></select></div><p class="preference-hint">Для ZGC нужна Java 17 или новее. На старых версиях используется G1GC.</p></article>

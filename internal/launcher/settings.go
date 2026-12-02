@@ -29,6 +29,7 @@ type Settings struct {
 	Fullscreen           bool            `json:"fullscreen"`
 	JavaPath             string          `json:"javaPath"`
 	JVMProfile           string          `json:"jvmProfile"`
+	JVMArguments         string          `json:"jvmArguments,omitempty"`
 	MemoryMB             int             `json:"memoryMB"`
 	AutoMemory           bool            `json:"autoMemory"`
 	AutoClose            bool            `json:"autoClose"`
@@ -69,6 +70,7 @@ func ReadSettings(path string, defaults Settings) (Settings, error) {
 	// Its existence and version are checked when saving or launching instead.
 	validation := settings
 	validation.JavaPath = ""
+	validation.JVMArguments = ""
 	return settings, ValidateSettings(validation)
 }
 func WriteSettings(path string, settings Settings) error {
@@ -79,6 +81,9 @@ func WriteSettings(path string, settings Settings) error {
 	return accountfiles.Write(path, data)
 }
 func ValidateSettings(s Settings) error {
+	if _, err := parseJVMArguments(s.JVMArguments); err != nil {
+		return err
+	}
 	switch s.JVMProfile {
 	case "", "g1gc", "zgc":
 	default:
@@ -195,6 +200,8 @@ type LaunchOptions struct {
 	JavaPath                 string
 	JVMProfile               string
 	JVMArgs                  []string
+	JVMArguments             string
+	customJVMArgs            []string
 	InstanceMode             string
 }
 
@@ -208,6 +215,7 @@ func (s Settings) LaunchOptions(total int) LaunchOptions {
 		backupInterval = time.Duration(minutes) * time.Minute
 	}
 	options := LaunchOptions{WorldBackupInterval: backupInterval, MinMemoryMB: 512, MemoryMB: EffectiveMemory(s, total), Width: s.Width, Height: s.Height, Fullscreen: s.Fullscreen, JavaPath: s.JavaPath, JVMProfile: s.JVMProfile, InstanceMode: s.InstanceMode, GamePreferences: s.GamePreferences}
+	options.JVMArguments = s.JVMArguments
 	if s.AutoMemory {
 		options.AutoMemoryTotalMB = total
 	}

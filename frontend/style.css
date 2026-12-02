@@ -28,6 +28,17 @@ html{font-size:15px;font-weight:500}.brand{font-size:22px;font-weight:700}.heade
 }
 #toast:not(:popover-open) {display:none}
 #memory-auto-note[hidden] {display:none}
+.jvm-arguments-card h2 label{font:inherit;color:inherit}
+#jvm-arguments {
+ display:block;width:100%;box-sizing:border-box;min-height:74px;resize:vertical;padding:10px 12px;
+ border:1px solid transparent;border-radius:var(--button-radius,8px);
+ background:var(--launcher-surface,#262626);color:inherit;font:12px/1.5 ui-monospace,Consolas,monospace;
+}
+#jvm-arguments:focus-visible{border-color:var(--custom-muted,#888)}
+#jvm-arguments[aria-invalid=true]{border-color:#ed8989}
+#jvm-arguments-result{font-size:12px;overflow-wrap:anywhere}
+#jvm-arguments-result:empty{display:none}
+#jvm-arguments[aria-invalid=true]~#jvm-arguments-result{color:#f3aaaa}
 #toast-action {
  flex:none;padding:5px 8px;border-radius:var(--button-radius,6px);color:inherit;font-size:12px;font-weight:650;
  background:color-mix(in srgb,currentColor 10%,transparent);

@@ -5,6 +5,7 @@
  try{selected=JSON.parse(localStorage.getItem('sintet.selectedProfile'))}catch{}
  const names={vanilla:'Vanilla',fabric:'Fabric',forge:'Forge',neoforge:'NeoForge'};
  const profileID=p=>p.id|| (p.loader==='vanilla'?p.base:`${p.loader}-${p.loaderVersion}-${p.base}`);
+ window.SintetLauncher = {get profileID() {return selected ? profileID(selected) : ''}};
  let memoryRequest = 0;
  async function refreshMemory() {
   const request = ++memoryRequest;

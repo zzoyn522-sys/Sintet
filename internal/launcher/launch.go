@@ -68,6 +68,11 @@ func (s *Service) LaunchWithOptions(id, name string, options LaunchOptions) erro
 	if !regexp.MustCompile(`^[A-Za-z0-9_]{3,16}$`).MatchString(name) {
 		return fmt.Errorf("ник: 3–16 символов A–Z, 0–9 и _")
 	}
+	customJVMArgs, err := parseJVMArguments(options.JVMArguments)
+	if err != nil {
+		return err
+	}
+	options.customJVMArgs = customJVMArgs
 	if options.MinMemoryMB == 0 {
 		options.MinMemoryMB = 512
 	}
@@ -173,6 +178,7 @@ func (s *Service) buildLaunch(r Receipt, name string, options LaunchOptions) (la
 		args = append(combined, args[3:]...)
 	}
 	args = applyJVMProfile(args, options, r.Profile.JavaVersion.MajorVersion)
+	args = applyGlobalJVMArguments(args, options.customJVMArgs)
 	if log := r.Profile.Logging.Client; log.Argument != "" {
 		args = append(args, strings.ReplaceAll(log.Argument, "${path}", filepath.Join(s.Root, "assets", "log_configs", log.File.ID)))
 	}
@@ -252,25 +258,26 @@ func applyJVMProfile(args []string, options LaunchOptions, javaMajor int) []stri
 	if collector == "" {
 		return args
 	}
-	isCollector := func(arg string) bool {
-		switch strings.TrimPrefix(strings.TrimPrefix(arg, "-XX:+"), "-XX:-") {
-		case "UseG1GC", "UseZGC", "UseSerialGC", "UseParallelGC", "UseParallelOldGC", "UseConcMarkSweepGC", "UseShenandoahGC", "UseEpsilonGC", "UseParNewGC":
-			return strings.HasPrefix(arg, "-XX:")
-		}
-		return false
-	}
 	for _, arg := range options.JVMArgs {
-		if isCollector(arg) {
+		if isJVMCollector(arg) {
 			return args
 		}
 	}
 	filtered := args[:0]
 	for _, arg := range args {
-		if !isCollector(arg) {
+		if !isJVMCollector(arg) {
 			filtered = append(filtered, arg)
 		}
 	}
 	return append(filtered, collector)
+}
+
+func isJVMCollector(arg string) bool {
+	switch strings.TrimPrefix(strings.TrimPrefix(arg, "-XX:+"), "-XX:-") {
+	case "UseG1GC", "UseZGC", "UseSerialGC", "UseParallelGC", "UseParallelOldGC", "UseConcMarkSweepGC", "UseShenandoahGC", "UseEpsilonGC", "UseParNewGC":
+		return strings.HasPrefix(arg, "-XX:")
+	}
+	return false
 }
 
 func appendQuickPlay(args []string, profile Profile, port int) []string {
