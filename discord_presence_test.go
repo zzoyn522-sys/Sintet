@@ -36,17 +36,17 @@ func TestDiscordActivityArtwork(t *testing.T) {
 	for _, tc := range []struct {
 		name                           string
 		inLauncher, inLobby, developer bool
-		image, details                 string
+		large, small, details          string
 	}{
-		{"regular launcher", true, false, false, status.LargeImage, status.Details},
-		{"developer in launcher", true, false, true, discordDeveloperImage, "Разрабатываю Sintet"},
-		{"developer in Minecraft", false, false, true, discordMinecraftImage, status.Details},
-		{"developer in a lobby", false, true, true, discordLobbyImage, status.Details},
-		{"lobby before launch", true, true, false, discordLobbyImage, status.Details},
+		{"regular launcher", true, false, false, status.LargeImage, "", status.Details},
+		{"developer in launcher", true, false, true, status.LargeImage, discordDeveloperImage, "Разрабатываю Sintet"},
+		{"developer in Minecraft", false, false, true, discordMinecraftImage, "", status.Details},
+		{"developer in a lobby", false, true, true, status.LargeImage, discordLobbyImage, status.Details},
+		{"lobby before launch", true, true, false, status.LargeImage, discordLobbyImage, status.Details},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			actual := discordActivityArtwork(status, "ru", discordDeveloperImage, tc.inLauncher, tc.inLobby, tc.developer)
-			if actual.LargeImage != tc.image || actual.Details != tc.details || actual.SmallImage != "" {
+			if actual.LargeImage != tc.large || actual.Details != tc.details || actual.SmallImage != tc.small {
 				t.Fatalf("unexpected Discord activity: %+v", actual)
 			}
 		})
