@@ -40,7 +40,7 @@ func TestDiscordActivityArtwork(t *testing.T) {
 	}{
 		{"regular launcher", true, false, false, status.LargeImage, "", status.Details},
 		{"developer in launcher", true, false, true, status.LargeImage, discordDeveloperImage, "Разрабатываю Sintet"},
-		{"developer in Minecraft", false, false, true, discordMinecraftImage, "", status.Details},
+		{"developer in Minecraft", false, false, true, status.LargeImage, discordMinecraftImage, status.Details},
 		{"developer in a lobby", false, true, true, status.LargeImage, discordLobbyImage, status.Details},
 		{"lobby before launch", true, true, false, status.LargeImage, discordLobbyImage, status.Details},
 	} {

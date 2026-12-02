@@ -106,7 +106,7 @@ func discordActivityArtwork(status discordpresence.Activity, lang, developerImag
 		}
 		status.SmallImage, status.SmallText = discordLobbyImage, label
 	case !inLauncher:
-		status.LargeImage, status.LargeText = discordMinecraftImage, "Minecraft: Java Edition"
+		status.SmallImage, status.SmallText = discordMinecraftImage, "Minecraft: Java Edition"
 	case developer:
 		copy, ok := discordDeveloperCopy[lang]
 		if !ok {
@@ -257,13 +257,8 @@ func (a *App) startDiscordPresence(ctx context.Context) {
 			lang = launcher.InterfaceLanguage(lang, launcher.SystemLanguage())
 			status := discordActivity(activity, lang, image, launcherStarted, lobby)
 			status = discordActivityArtwork(status, lang, developerImage, activity.Mode == "launcher", inLobby, developer)
-			if !artworkAvailable.Load() {
-				if strings.HasPrefix(status.LargeImage, discordArtworkBase) {
-					status.LargeImage, status.LargeText = image, ""
-				}
-				if strings.HasPrefix(status.SmallImage, discordArtworkBase) {
-					status.SmallImage, status.SmallText = "", ""
-				}
+			if !artworkAvailable.Load() && strings.HasPrefix(status.SmallImage, discordArtworkBase) {
+				status.SmallImage, status.SmallText = "", ""
 			}
 			return status, true
 		}, onJoin)
