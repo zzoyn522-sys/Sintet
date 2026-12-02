@@ -190,6 +190,8 @@
    if (field === source) return;
   }
   source = field;
+  const host = field.closest('[popover]:popover-open, dialog:modal') || document.body;
+  if (picker.parentElement !== host) host.append(picker);
   current = field.value;
   hue.value = 0;
   loadColor(current);

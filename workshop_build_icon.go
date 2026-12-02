@@ -10,6 +10,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -34,12 +35,31 @@ func (a *App) hasCustomBuildIcon(value string) bool {
 }
 
 func (a *App) validWorkshopBuildIcon(value string) bool {
-	switch value {
-	case "grass", "sword", "crystal", "copper", "chest", "end":
-		return true
-	default:
-		return a.hasCustomBuildIcon(value)
+	name, _, _ := workshopPresetIcon(value)
+	return name != "" || a.hasCustomBuildIcon(value)
+}
+
+var workshopIconColors = map[string][2]string{
+	"grass":   {"557952", "253c36"},
+	"sword":   {"557087", "263847"},
+	"crystal": {"62598a", "342e52"},
+	"copper":  {"865c47", "453330"},
+	"chest":   {"786641", "41372b"},
+	"end":     {"35405d", "1d2036"},
+}
+
+var workshopIconGradient = regexp.MustCompile(`^preset:([a-z]+):([a-f0-9]{6}):([a-f0-9]{6})$`)
+
+func workshopPresetIcon(value string) (name, start, end string) {
+	if colors, ok := workshopIconColors[value]; ok {
+		return value, colors[0], colors[1]
 	}
+	if match := workshopIconGradient.FindStringSubmatch(value); len(match) != 0 {
+		if _, ok := workshopIconColors[match[1]]; ok {
+			return match[1], match[2], match[3]
+		}
+	}
+	return "", "", ""
 }
 
 func (a *App) ChooseWorkshopBuildIcon() (string, error) {

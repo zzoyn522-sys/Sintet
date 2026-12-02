@@ -615,6 +615,11 @@
    <label>Название<input id="ws-build-name" maxlength="40" minlength="2" required placeholder="Например, Cozy Survival" autocomplete="off" autofocus></label>
   </div>
   <div id="ws-create-build-icon-picker" popover="auto" role="group" aria-label="Иконка сборки">
+   <div class="ws-icon-picker-modes" role="group" aria-label="Иконка сборки">
+    <button type="button" data-icon-picker-mode="presets" aria-pressed="true">Иконки</button>
+    <button type="button" data-icon-picker-mode="gradient" aria-pressed="false">Градиент</button>
+   </div>
+   <div id="ws-icon-picker-presets">
    <div class="ws-create-build-presets">
      <button type="button" data-icon-preset="grass" aria-pressed="true"><span class="ws-create-build-preset-art" aria-hidden="true"></span><span>Трава</span></button>
      <button type="button" data-icon-preset="sword" aria-pressed="false"><span class="ws-create-build-preset-art" aria-hidden="true"></span><span>Приключение</span></button>
@@ -628,6 +633,15 @@
     <span>Загрузить иконку</span>
    </button>
    <p id="ws-create-build-icon-status" role="status"></p>
+   </div>
+   <div id="ws-icon-picker-gradient" hidden>
+    <div class="ws-icon-gradient-preview" aria-hidden="true"></div>
+    <div class="ws-icon-gradient-colors">
+     <label>Начальный цвет<input type="color" id="ws-icon-gradient-start" value="#557952"></label>
+     <label>Конечный цвет<input type="color" id="ws-icon-gradient-end" value="#253c36"></label>
+    </div>
+    <button type="button" id="ws-icon-gradient-reset">Сбросить градиент</button>
+   </div>
   </div>
   <div class="ws-build-form-row"><label>Версия Minecraft<select id="ws-build-game" required></select></label><label>Загрузчик<select id="ws-build-loader" required><option value="vanilla">Vanilla</option><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option></select></label></div>
   <label id="ws-build-loader-version-label">Версия загрузчика<select id="ws-build-loader-version"></select></label>
@@ -652,7 +666,7 @@
 </dialog>
 <dialog id="ws-build-manage-dialog" class="ws-dialog ws-build-dialog ws-build-manage" aria-labelledby="ws-build-manage-title">
  <header class="ws-build-header">
-  <div id="ws-build-manage-icon" class="mod-avatar ws-build-manage-icon" aria-hidden="true">🌿</div>
+  <div id="ws-build-manage-icon" class="mod-avatar ws-build-manage-icon" aria-hidden="true"></div>
   <div><h1 id="ws-build-manage-title">Сборка</h1><span id="ws-build-header-version"></span></div>
   <button type="button" class="account-close" data-close-build-manage aria-label="Закрыть настройки сборки">×</button>
  </header>
@@ -667,7 +681,9 @@
    <div class="ws-build-section ws-build-control-card">
     <div class="ws-build-section-title"><h2>Профиль сборки</h2></div>
     <label>Название<input id="ws-build-name-input" maxlength="40" minlength="2" required></label>
-    <div class="ws-build-icon-field"><label>Иконка<select id="ws-build-icon"><option value="grass">🌿  Трава</option><option value="sword">⚔️  Приключение</option><option value="crystal">💎  Кристалл</option><option value="copper">🟠  Медь</option><option value="chest">📦  Сундук</option><option value="end">🌌  Энд</option></select></label><button type="button" id="ws-build-icon-upload" class="ws-action">Загрузить иконку</button></div>
+    <button type="button" id="ws-build-manage-icon-toggle" class="ws-action" popovertarget="ws-create-build-icon-picker" aria-controls="ws-create-build-icon-picker" aria-expanded="false">
+     <span class="ws-manage-icon-preview" aria-hidden="true"></span><span>Иконка сборки</span>
+    </button>
    </div>
    <div class="ws-build-section ws-build-control-card">
     <div class="ws-build-section-title"><h2>Окно игры</h2></div>

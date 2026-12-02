@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"image"
+	"image/color"
 	"image/draw"
 	"image/png"
 	"io"
@@ -18,9 +19,8 @@ import (
 )
 
 func (a *App) overlayBuildIcon(icon string) (preset, pixels string) {
-	switch icon {
-	case "grass", "sword", "crystal", "copper", "chest", "end":
-		return icon, ""
+	if name, start, end := workshopPresetIcon(icon); name != "" {
+		return name, overlayPresetArtwork(name, start, end)
 	}
 	if name := customBuildIconName(icon); name != "" {
 		file, err := os.Open(filepath.Join(a.profiles.root, "BuildIcons", name))
@@ -36,6 +36,38 @@ func (a *App) overlayBuildIcon(icon string) (preset, pixels string) {
 		}
 	}
 	return "grass", ""
+}
+
+func overlayPresetArtwork(name, start, end string) string {
+	file, err := assets.Open("frontend/assets/build-icons/" + name + ".png")
+	if err != nil {
+		return ""
+	}
+	defer file.Close()
+	art, err := png.Decode(file)
+	if err != nil {
+		return ""
+	}
+	from, _ := hex.DecodeString(start)
+	to, _ := hex.DecodeString(end)
+	const size = 36
+	const diagonal = 2 * (size - 1)
+	bounds := image.Rect(0, 0, size, size)
+	background, foreground := image.NewNRGBA(bounds), image.NewNRGBA(bounds)
+	artBounds := art.Bounds()
+	for y := range size {
+		for x := range size {
+			position := x + y
+			gradient := color.NRGBA{A: 255}
+			gradient.R = byte((int(from[0])*(diagonal-position) + int(to[0])*position) / diagonal)
+			gradient.G = byte((int(from[1])*(diagonal-position) + int(to[1])*position) / diagonal)
+			gradient.B = byte((int(from[2])*(diagonal-position) + int(to[2])*position) / diagonal)
+			background.SetNRGBA(x, y, gradient)
+			foreground.Set(x, y, art.At(artBounds.Min.X+x*artBounds.Dx()/size, artBounds.Min.Y+y*artBounds.Dy()/size))
+		}
+	}
+	draw.Draw(background, bounds, foreground, image.Point{}, draw.Over)
+	return hex.EncodeToString(background.Pix)
 }
 
 // Only a small RGBA image crosses into the game process, never a session token.

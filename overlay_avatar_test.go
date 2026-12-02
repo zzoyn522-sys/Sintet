@@ -39,3 +39,25 @@ func TestOverlaySkinHeadIncludesHat(t *testing.T) {
 		t.Fatal("accepted truncated PNG")
 	}
 }
+
+func TestBuildIconGradientReachesOverlay(t *testing.T) {
+	app := &App{}
+	icon := "preset:sword:455c91:51324f"
+	if !app.validWorkshopBuildIcon(icon) || app.validWorkshopBuildIcon("preset:unknown:455c91:51324f") {
+		t.Fatal("incorrect validation of build icon preset")
+	}
+	name, data := app.overlayBuildIcon(icon)
+	pixels, err := hex.DecodeString(data)
+	if err != nil || name != "sword" || len(pixels) != 36*36*4 {
+		t.Fatalf("invalid overlay build icon %s: %v", name, err)
+	}
+	if !bytes.Equal(pixels[:4], []byte{0x45, 0x5c, 0x91, 255}) ||
+		!bytes.Equal(pixels[len(pixels)-4:], []byte{0x51, 0x32, 0x4f, 255}) {
+		t.Fatal("gradient colors differ from the saved icon")
+	}
+	for preset := range workshopIconColors {
+		if name, data := app.overlayBuildIcon(preset); name != preset || data == "" {
+			t.Fatalf("missing artwork for %q", preset)
+		}
+	}
+}

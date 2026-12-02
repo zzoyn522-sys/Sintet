@@ -1,4 +1,9 @@
 window.SintetLanguageCatalog = {
+ "Иконки": ["Icons", "Иконки", "Іконки", "Ícones", "Iconos"],
+ "Градиент": ["Gradient", "Градиент", "Градієнт", "Degradê", "Degradado"],
+ "Начальный цвет": ["Start color", "Начальный цвет", "Початковий колір", "Cor inicial", "Color inicial"],
+ "Конечный цвет": ["End color", "Конечный цвет", "Кінцевий колір", "Cor final", "Color final"],
+ "Сбросить градиент": ["Reset gradient", "Сбросить градиент", "Скинути градієнт", "Redefinir gradiente", "Restablecer degradado"],
  "Трава": ["Grass", "Трава", "Трава", "Grama", "Hierba"],
  "Приключение": ["Adventure", "Приключение", "Пригода", "Aventura", "Aventura"],
  "Кристалл": ["Crystal", "Кристалл", "Кристал", "Cristal", "Cristal"],

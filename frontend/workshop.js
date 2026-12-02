@@ -1387,66 +1387,114 @@ q('#ws-build-export-pack').onclick=async()=>{
 };
 function updateBuildLoaderVisibility(){const vanilla=q('#ws-build-loader').value==='vanilla';q('#ws-build-loader-version-label').hidden=vanilla;q('#ws-build-loader-version-label').disabled=vanilla}
 let buildCreateRequest=0;
-let buildCreateSession=0,buildCreatePending=false,buildCreateIcon='grass';
+let buildCreateSession=0,buildCreatePending=false,buildCreateIcon='grass',buildManageIcon='grass';
 const createIconPicker=q('#ws-create-build-icon-picker');
 const createIconToggle=q('#ws-create-build-icon-toggle');
+const manageIconToggle=q('#ws-build-manage-icon-toggle');
 const createIconButtons=[...createIconPicker.querySelectorAll('[data-icon-preset]')];
 const createIconUpload=q('#ws-create-build-icon-upload');
 const createIconPreview=createIconToggle.querySelector('.ws-create-build-icon-preview');
 const createIconStatus=q('#ws-create-build-icon-status');
+const iconModes=[...createIconPicker.querySelectorAll('[data-icon-picker-mode]')];
+const gradientColors=[q('#ws-icon-gradient-start'),q('#ws-icon-gradient-end')];
+const buildArtwork=window.SintetBuildIcon;
+let iconPickerTrigger=createIconToggle;
+const pickerValue=()=>iconPickerTrigger===createIconToggle?buildCreateIcon:buildManageIcon;
 function setCreateBuildIcon(icon){
  buildCreateIcon=icon;
- for(const button of createIconButtons)button.setAttribute('aria-pressed',String(button.dataset.iconPreset===icon));
- window.SintetBuildIcon.renderArtwork(createIconPreview,icon);
- createIconStatus.textContent='';
+ buildArtwork.render(createIconPreview,icon);
+}
+function selectIconMode(mode){
+ for(const button of iconModes)button.setAttribute('aria-pressed',String(button.dataset.iconPickerMode===mode));
+ q('#ws-icon-picker-presets').hidden=mode!=='presets';
+ q('#ws-icon-picker-gradient').hidden=mode!=='gradient';
+ positionCreateIconPicker();
+}
+function refreshIconPicker(){
+ const icon=pickerValue(),preset=buildArtwork.preset(icon),colors=buildArtwork.colors(icon);
+ const customGradient=icon.startsWith('preset:');
+ for(const button of createIconButtons){
+  const choice=button.dataset.iconPreset;
+  button.setAttribute('aria-pressed',String(choice===preset));
+  buildArtwork.render(button.querySelector('.ws-create-build-preset-art'),customGradient?buildArtwork.withGradient(choice,...colors):choice);
+ }
+ iconModes.find(button=>button.dataset.iconPickerMode==='gradient').disabled=!preset;
+ gradientColors.forEach((field,i)=>{field.value=colors[i]});
+ q('#ws-icon-gradient-reset').disabled=!customGradient;
+ buildArtwork.render(q('.ws-icon-gradient-preview'),icon);
 }
 function positionCreateIconPicker(){
  if(!createIconPicker.matches(':popover-open'))return;
- const rect=createIconToggle.getBoundingClientRect(),margin=10,gap=6;
+ const rect=iconPickerTrigger.getBoundingClientRect(),margin=10,gap=6;
  const below=innerHeight-rect.bottom-gap-margin,above=rect.top-gap-margin;
  const up=below<createIconPicker.scrollHeight+2&&above>below;
  createIconPicker.style.maxHeight=`${Math.max(0,up?above:below)}px`;
  createIconPicker.style.left=`${Math.max(margin,Math.min(rect.left,innerWidth-createIconPicker.offsetWidth-margin))}px`;
  createIconPicker.style.top=`${up?rect.top-gap-createIconPicker.offsetHeight:rect.bottom+gap}px`;
 }
-function chooseCreateBuildIcon(icon){
- setCreateBuildIcon(icon);
- if(createIconPicker.matches(':popover-open')){
-  createIconPicker.hidePopover();
-  createIconToggle.focus({preventScroll:true});
- }
+function applyPickerIcon(icon){
+ if(iconPickerTrigger===createIconToggle)setCreateBuildIcon(icon);
+ else setBuildIcon(icon);
+ createIconStatus.textContent='';
+ refreshIconPicker();
 }
 createIconPicker.addEventListener('toggle',()=>{
  const open=createIconPicker.matches(':popover-open');
- createIconToggle.setAttribute('aria-expanded',String(open));
+ iconPickerTrigger.setAttribute('aria-expanded',String(open));
  if(!open)return;
  positionCreateIconPicker();
- (createIconButtons.find(button=>button.dataset.iconPreset===buildCreateIcon)||createIconUpload).focus({preventScroll:true});
+ (createIconButtons.find(button=>button.getAttribute('aria-pressed')==='true')||createIconUpload).focus({preventScroll:true});
 });
 window.addEventListener('resize',positionCreateIconPicker);
-createBuildDialog.addEventListener('scroll',positionCreateIconPicker,{passive:true});
-createBuildDialog.addEventListener('close',()=>{
- if(!createBuildDialog.open&&createIconPicker.matches(':popover-open'))createIconPicker.hidePopover();
-});
-for(const button of createIconButtons){
- window.SintetBuildIcon.renderArtwork(button.querySelector('.ws-create-build-preset-art'),button.dataset.iconPreset);
- button.onclick=()=>{if(!buildCreatePending)chooseCreateBuildIcon(button.dataset.iconPreset)};
+for(const [trigger,dialog] of [[createIconToggle,createBuildDialog],[manageIconToggle,manageBuildDialog]]){
+ trigger.addEventListener('click',()=>{
+  if(createIconPicker.matches(':popover-open'))return;
+  iconPickerTrigger=trigger;
+  if(createIconPicker.parentElement!==dialog)dialog.append(createIconPicker);
+  createIconStatus.textContent='';
+  selectIconMode('presets');
+  refreshIconPicker();
+ });
+ dialog.addEventListener('scroll',event=>{
+  if(!createIconPicker.contains(event.target))positionCreateIconPicker();
+ },{capture:true,passive:true});
+ dialog.addEventListener('close',()=>{
+  if(!dialog.open&&createIconPicker.parentElement===dialog&&createIconPicker.matches(':popover-open'))createIconPicker.hidePopover();
+ });
 }
+for(const button of createIconButtons){
+ button.onclick=()=>{
+  const name=button.dataset.iconPreset,previous=pickerValue();
+  applyPickerIcon(previous.startsWith('preset:')?buildArtwork.withGradient(name,...buildArtwork.colors(previous)):name);
+ };
+}
+for(const button of iconModes)button.onclick=()=>selectIconMode(button.dataset.iconPickerMode);
+for(const field of gradientColors)field.addEventListener('input',()=>{
+ const name=buildArtwork.preset(pickerValue());
+ if(name)applyPickerIcon(buildArtwork.withGradient(name,...gradientColors.map(input=>input.value)));
+});
+q('#ws-icon-gradient-reset').onclick=()=>applyPickerIcon(buildArtwork.preset(pickerValue()));
 createIconUpload.onclick=async()=>{
  if(buildCreatePending)return;
- const session=buildCreateSession;
+ const trigger=iconPickerTrigger,dialog=trigger.closest('dialog');
+ const session=trigger===createIconToggle?buildCreateSession:activeBuild?.id;
+ const current=()=>dialog.open&&iconPickerTrigger===trigger&&session===(trigger===createIconToggle?buildCreateSession:activeBuild?.id);
  createIconUpload.disabled=true;
  createIconStatus.textContent='';
  try{
   const icon=await api.ChooseWorkshopBuildIcon();
-  if(icon&&createBuildDialog.open&&session===buildCreateSession)chooseCreateBuildIcon(icon);
+  if(icon&&current()){
+   applyPickerIcon(icon);
+   if(createIconPicker.matches(':popover-open'))createIconPicker.hidePopover();
+   trigger.focus({preventScroll:true});
+  }
  }catch(e){
-  if(createBuildDialog.open&&session===buildCreateSession){
+  if(current()){
    createIconStatus.textContent=error(e);
    positionCreateIconPicker();
   }
  }
- finally{if(session===buildCreateSession)createIconUpload.disabled=false}
+ finally{createIconUpload.disabled=false}
 };
 async function refreshBuildLoaderVersions(){
  const game=q('#ws-build-game').value,loader=q('#ws-build-loader').value,request=++buildCreateRequest;
@@ -1611,24 +1659,10 @@ q('#ws-build-java-browse').onclick=async()=>{try{const path=await api.ChooseJava
 q('#ws-build-java-select').onchange=()=>{q('#ws-build-java-path').value=q('#ws-build-java-select').value};
 async function loadJavaOptions(selected=''){try{const runtimes=await api.WorkshopJavaRuntimes();options(q('#ws-build-java-select'),[{value:'',label:'Автоматический выбор'},...(runtimes||[]).map(runtime=>({value:runtime.path,label:runtime.label}))],selected);if(selected)q('#ws-build-java-select').value=selected;window.SintetUI?.select.refresh(q('#ws-build-java-select'))}catch{options(q('#ws-build-java-select'),[{value:'',label:'Автоматический выбор'}])}}
 function setBuildIcon(value){
- const select=q('#ws-build-icon'),custom=window.SintetBuildIcon.isCustom(value);
- select.querySelector('[data-custom]')?.remove();
- if(custom){const option=new Option('Своя иконка',value);option.dataset.custom='';select.add(option)}
- select.value=value||'grass';
- if(!select.value)select.value='grass';
- window.SintetUI?.select.refresh(select);
- window.SintetBuildIcon.render(q('#ws-build-manage-icon'),select.value);
+ buildManageIcon=value||'grass';
+ buildArtwork.render(q('#ws-build-manage-icon'),buildManageIcon);
+ buildArtwork.render(manageIconToggle.querySelector('.ws-manage-icon-preview'),buildManageIcon);
 }
-q('#ws-build-icon').onchange=()=>window.SintetBuildIcon.render(q('#ws-build-manage-icon'),q('#ws-build-icon').value);
-q('#ws-build-icon-upload').onclick=async()=>{
- const button=q('#ws-build-icon-upload'),id=activeBuild?.id;
- button.disabled=true;
- try{
-  const value=await api.ChooseWorkshopBuildIcon();
-  if(value&&manageBuildDialog.open&&activeBuild?.id===id)setBuildIcon(value);
- }catch(e){q('#ws-build-manage-status').textContent=error(e)}
- finally{button.disabled=false}
-};
 function configureSharedBuildSettings(shared){
  const external=!!shared&&(!shared.origin_profile||activeBuild.id!==shared.origin_profile);
  const unprepared=external&&!shared.localProfile;
@@ -1686,9 +1720,9 @@ async function openBuild(build,shared=null,initialTab){
 setBuildIcon(build.icon);q('#ws-build-manage-title').textContent=build.name;q('#ws-build-manage-meta').textContent=`${build.game} · ${names[build.loader]||build.loader}${build.loaderVersion?' · '+build.loaderVersion:''}`;q('#ws-build-header-version').textContent=q('#ws-build-manage-meta').textContent;q('#ws-build-mod-tab-count').textContent='';q('#ws-build-name-input').value=build.name;q('#ws-build-use-global').checked=build.useGlobalSettings!==false;updateBuildPerformance();q('#ws-build-ram').max=Math.max(2048,Math.floor((buildSystemMemory-2048)/512)*512);q('#ws-build-ram-max-label').textContent=window.SintetLanguage.formatSize(Number(q('#ws-build-ram').max)/1024,'gigabyte',Number(q('#ws-build-ram').max)%1024?1:0);q('#ws-build-ram').value=Math.min(build.memoryMB||4096,Number(q('#ws-build-ram').max));q('#ws-build-ram-min').value=String(build.minMemoryMB||512);window.SintetUI?.select.refresh(q('#ws-build-ram-min'));q('#ws-build-ram').dispatchEvent(new Event('input'));q('#ws-build-java-path').value=build.javaPath||'';void loadJavaOptions(build.javaPath||'');q('#ws-build-jvm-args').value=build.jvmArgs||'';q('#ws-build-jvm-preset').value='';q('#ws-build-fullscreen').checked=!!build.fullscreen;q('#ws-build-width').value=build.width||1280;q('#ws-build-height').value=build.height||720;q('#ws-build-version-editor').hidden=true;q('#ws-build-edit-variant').setAttribute('aria-expanded','false');q('#ws-build-manage-status').textContent='';q('#ws-build-save').disabled=!!build.installing;q('#ws-build-duplicate').disabled=!!build.installing||!build.installed;q('#ws-build-delete').disabled=!!build.installing;q('#ws-build-folder').onclick=()=>api.OpenWorkshopBuildFolder(build.id).catch(e=>q('#ws-build-manage-status').textContent=error(e));q('#ws-build-mods-folder').onclick=()=>api.OpenWorkshopFolder(build.id,'mods').catch(e=>q('#ws-build-manage-status').textContent=error(e));q('#ws-build-drop-add').onclick=()=>addMods();q('#ws-build-duplicate').onclick=async()=>{try{const clone=await api.DuplicateWorkshopBuild(build.id);window.toast?.(window.SintetText.format('Копия «%s» создаётся',clone.name));manageBuildDialog.close();await load()}catch(e){q('#ws-build-manage-status').textContent=error(e)}};q('#ws-build-delete').onclick=()=>deleteBuildDialog.showModal();manageBuildDialog.showModal();mountSharedSettings(manageBuildDialog,build,shared);selectBuildTab(initialTab||(shared&&!shared.localProfile&&!build.id?'mods':'general'));if(!shared)await refreshBuildMods()}
 async function addMods(paths){if(!activeBuild)return;q('#ws-build-manage-status').textContent='Добавляю JAR-файлы…';try{if(paths?.length)await api.AddWorkshopBuildFiles(activeBuild.id,paths);else await api.AddWorkshopBuildMods(activeBuild.id);await refreshBuildMods();q('#ws-build-manage-status').textContent='Моды добавлены'}catch(e){q('#ws-build-manage-status').textContent=error(e)}}
 q('#ws-build-delete-confirm').onclick=async()=>{if(!activeBuild)return;const button=q('#ws-build-delete-confirm');button.disabled=true;try{await api.DeleteWorkshopBuild(activeBuild.id);deleteBuildDialog.close();manageBuildDialog.close();activeBuild=null;window.dispatchEvent(new Event('sintet:builds'));window.toast?.('Сборка удалена');await refreshTargets();await load()}catch(e){deleteBuildDialog.close();q('#ws-build-manage-status').textContent=error(e)}finally{button.disabled=false}};
-q('#ws-build-save').onclick=async()=>{if(!activeBuild?.id||sharedSettingsBusy())return;const button=q('#ws-build-save');button.disabled=true;q('#ws-build-manage-status').textContent='Сохраняю настройки…';try{await api.SaveWorkshopBuildSettings(activeBuild.id,{name:q('#ws-build-name-input').value,icon:q('#ws-build-icon').value,useGlobalSettings:q('#ws-build-use-global').checked,minMemoryMB:Number(q('#ws-build-ram-min').value),memoryMB:Number(q('#ws-build-ram').value),javaPath:q('#ws-build-java-path').value.trim(),jvmArgs:q('#ws-build-jvm-args').value,fullscreen:q('#ws-build-fullscreen').checked,width:Number(q('#ws-build-width').value),height:Number(q('#ws-build-height').value)});const shared=activeSharedBuild();const name=q('#ws-build-name-input').value;
+q('#ws-build-save').onclick=async()=>{if(!activeBuild?.id||sharedSettingsBusy())return;const button=q('#ws-build-save');button.disabled=true;q('#ws-build-manage-status').textContent='Сохраняю настройки…';try{await api.SaveWorkshopBuildSettings(activeBuild.id,{name:q('#ws-build-name-input').value,icon:buildManageIcon,useGlobalSettings:q('#ws-build-use-global').checked,minMemoryMB:Number(q('#ws-build-ram-min').value),memoryMB:Number(q('#ws-build-ram').value),javaPath:q('#ws-build-java-path').value.trim(),jvmArgs:q('#ws-build-jvm-args').value,fullscreen:q('#ws-build-fullscreen').checked,width:Number(q('#ws-build-width').value),height:Number(q('#ws-build-height').value)});const shared=activeSharedBuild();const name=q('#ws-build-name-input').value;
  if(shared?.role==='owner'&&shared.origin_profile===activeBuild.id&&shared.name!==name)await api.SharedBuildChange(shared.id,'rename',name,0,false);
- activeBuild.name=name;activeBuild.icon=q('#ws-build-icon').value;q('#ws-build-manage-title').textContent=activeBuild.name;window.dispatchEvent(new Event('sintet:builds'));q('#ws-build-manage-status').textContent='Настройки сохранены';window.toast?.('Настройки сборки сохранены');await load()}catch(e){q('#ws-build-manage-status').textContent=error(e)}finally{button.disabled=false}};
+ activeBuild.name=name;activeBuild.icon=buildManageIcon;q('#ws-build-manage-title').textContent=activeBuild.name;window.dispatchEvent(new Event('sintet:builds'));q('#ws-build-manage-status').textContent='Настройки сохранены';window.toast?.('Настройки сборки сохранены');await load()}catch(e){q('#ws-build-manage-status').textContent=error(e)}finally{button.disabled=false}};
 let fileDropBound=false;
 function isDropInside(zone,x,y){
  if(!zone.getClientRects().length)return false;

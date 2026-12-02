@@ -64,6 +64,7 @@
 .journal-actions button{border:0;border-radius:7px;padding:8px 10px;background:#292929;color:#ddd;font-size:12px;cursor:pointer}
 .journal-actions button:disabled{opacity:.5;cursor:default}
 .custom-build-icon{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.build-icon-artwork{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .game-icon{flex:none}
 .minecraft-game-icon{display:block;width:27px;height:27px}
 #delete-version-home { margin-inline-start: 0; }
