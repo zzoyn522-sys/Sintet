@@ -28,9 +28,11 @@ html{font-size:15px;font-weight:500}.brand{font-size:22px;font-weight:700}.heade
 }
 #toast:not(:popover-open) {display:none}
 #memory-auto-note[hidden] {display:none}
-.jvm-arguments-card h2 label{font:inherit;color:inherit}
+.java-arguments{margin-top:15px;padding-top:13px;border-top:1px solid color-mix(in srgb,currentColor 11%,transparent)}
+.java-arguments .preference-title{gap:8px 12px;margin-bottom:8px}
+.java-arguments .preference-title label{margin:0;color:inherit;font-size:12px;font-weight:650}
 #jvm-arguments {
- display:block;width:100%;box-sizing:border-box;min-height:74px;resize:vertical;padding:10px 12px;
+ display:block;width:100%;box-sizing:border-box;min-height:58px;resize:vertical;padding:10px 12px;
  border:1px solid transparent;border-radius:var(--button-radius,8px);
  background:var(--launcher-surface,#262626);color:inherit;font:12px/1.5 ui-monospace,Consolas,monospace;
 }

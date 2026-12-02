@@ -180,12 +180,16 @@
   </section>
   <section id="launcher-settings-runtime" class="settings-section" aria-label="Java и память" tabindex="-1">
 <article class="preference-card wide"><h2>Окно Minecraft</h2><label for="game-width">Разрешение</label><div class="resolution-row"><input id="game-width" type="number" min="640" max="16384" required aria-label="Ширина окна Minecraft"><span>×</span><input id="game-height" type="number" min="480" max="16384" required aria-label="Высота окна Minecraft"></div><label class="check-label"><input id="fullscreen" type="checkbox"> Полноэкранный режим</label></article>
-<article class="preference-card wide"><div class="preference-title"><h2>Java</h2><select id="java-mode" aria-label="Выбор Java"><option value="auto">Автоматически для версии игры</option><option value="custom">Указать java.exe вручную</option></select></div><div class="path-row"><input id="java-path" type="text" placeholder="Подходящая Java загружается автоматически" spellcheck="false" aria-label="Путь к Java"><button id="browse-java" type="button" class="soft-button">Обзор</button><button id="check-java" type="button" class="soft-button">Проверить</button></div><p id="java-info" class="preference-hint" role="status">Выбирается по требованиям Minecraft</p></article>
-<article class="preference-card wide jvm-arguments-card">
- <div class="preference-title"><h2><label for="jvm-arguments">Дополнительные параметры Java</label></h2><button id="check-jvm-arguments" type="button" class="soft-button">Проверить параметры</button></div>
- <textarea id="jvm-arguments" rows="3" maxlength="4096" spellcheck="false" placeholder="-XX:+UseG1GC -Dfile.encoding=UTF-8" aria-describedby="jvm-arguments-note jvm-arguments-result"></textarea>
- <p id="jvm-arguments-note" class="preference-hint">Значения с пробелами заключайте в кавычки. Объём памяти задаётся отдельно.</p>
- <p id="jvm-arguments-result" class="preference-hint" role="status" aria-live="polite"></p>
+<article class="preference-card wide">
+ <div class="preference-title"><h2>Java</h2><select id="java-mode" aria-label="Выбор Java"><option value="auto">Автоматически для версии игры</option><option value="custom">Указать java.exe вручную</option></select></div>
+ <div class="path-row"><input id="java-path" type="text" placeholder="Подходящая Java загружается автоматически" spellcheck="false" aria-label="Путь к Java"><button id="browse-java" type="button" class="soft-button">Обзор</button><button id="check-java" type="button" class="soft-button">Проверить</button></div>
+ <p id="java-info" class="preference-hint" role="status">Выбирается по требованиям Minecraft</p>
+ <div class="java-arguments">
+  <div class="preference-title"><label for="jvm-arguments">Дополнительные параметры Java</label><button id="check-jvm-arguments" type="button" class="soft-button">Проверить параметры</button></div>
+  <textarea id="jvm-arguments" rows="2" maxlength="4096" spellcheck="false" placeholder="-XX:+UseG1GC -Dfile.encoding=UTF-8" aria-describedby="jvm-arguments-note jvm-arguments-result"></textarea>
+  <p id="jvm-arguments-note" class="preference-hint">Значения с пробелами заключайте в кавычки. Объём памяти задаётся отдельно.</p>
+  <p id="jvm-arguments-result" class="preference-hint" role="status" aria-live="polite"></p>
+ </div>
 </article>
   </section>
   <section id="launcher-settings-minecraft" class="settings-section" aria-label="Интерфейс и звук" tabindex="-1">
@@ -603,28 +607,28 @@
  <button type="button" class="account-close" data-close-build-create aria-label="Закрыть создание сборки">×</button>
  <div class="ws-build-dialog-header"><span>МАСТЕРСКАЯ · НОВАЯ СБОРКА</span><h1 id="ws-create-build-title">Своя сборка Minecraft</h1><p>Выбери версию и загрузчик – папки и основу лаунчер подготовит сам.</p></div>
  <form id="ws-create-build-form" class="ws-build-form">
-  <label>Название<input id="ws-build-name" maxlength="40" minlength="2" required placeholder="Например, Cozy Survival" autocomplete="off"></label>
-  <fieldset class="ws-create-build-icons">
-   <legend>Иконка сборки</legend>
-   <div class="ws-create-build-icon-row">
-    <div class="ws-create-build-presets">
-     <button type="button" data-icon-preset="grass" aria-label="Трава" title="Трава" aria-pressed="true"></button>
-     <button type="button" data-icon-preset="sword" aria-label="Приключение" title="Приключение" aria-pressed="false"></button>
-     <button type="button" data-icon-preset="crystal" aria-label="Кристалл" title="Кристалл" aria-pressed="false"></button>
-     <button type="button" data-icon-preset="copper" aria-label="Медь" title="Медь" aria-pressed="false"></button>
-     <button type="button" data-icon-preset="chest" aria-label="Сундук" title="Сундук" aria-pressed="false"></button>
-     <button type="button" data-icon-preset="end" aria-label="Энд" title="Энд" aria-pressed="false"></button>
-    </div>
-    <button type="button" id="ws-create-build-icon-upload" aria-pressed="false" title="PNG, JPEG">
-     <span class="ws-create-build-upload-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>
-      <span hidden></span>
-     </span>
-     <span>Загрузить иконку</span>
-    </button>
+  <div class="ws-create-build-name-row">
+   <button type="button" id="ws-create-build-icon-toggle" aria-label="Иконка сборки" title="Иконка сборки" popovertarget="ws-create-build-icon-picker" aria-controls="ws-create-build-icon-picker" aria-expanded="false">
+    <span class="ws-create-build-icon-preview" aria-hidden="true"></span>
+    <svg class="ws-create-build-icon-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+   </button>
+   <label>Название<input id="ws-build-name" maxlength="40" minlength="2" required placeholder="Например, Cozy Survival" autocomplete="off" autofocus></label>
+  </div>
+  <div id="ws-create-build-icon-picker" popover="auto" role="group" aria-label="Иконка сборки">
+   <div class="ws-create-build-presets">
+    <button type="button" data-icon-preset="grass" aria-label="Трава" title="Трава" aria-pressed="true"></button>
+    <button type="button" data-icon-preset="sword" aria-label="Приключение" title="Приключение" aria-pressed="false"></button>
+    <button type="button" data-icon-preset="crystal" aria-label="Кристалл" title="Кристалл" aria-pressed="false"></button>
+    <button type="button" data-icon-preset="copper" aria-label="Медь" title="Медь" aria-pressed="false"></button>
+    <button type="button" data-icon-preset="chest" aria-label="Сундук" title="Сундук" aria-pressed="false"></button>
+    <button type="button" data-icon-preset="end" aria-label="Энд" title="Энд" aria-pressed="false"></button>
    </div>
+   <button type="button" id="ws-create-build-icon-upload" title="PNG, JPEG">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>
+    <span>Загрузить иконку</span>
+   </button>
    <p id="ws-create-build-icon-status" role="status"></p>
-  </fieldset>
+  </div>
   <div class="ws-build-form-row"><label>Версия Minecraft<select id="ws-build-game" required></select></label><label>Загрузчик<select id="ws-build-loader" required><option value="vanilla">Vanilla</option><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option></select></label></div>
   <label id="ws-build-loader-version-label">Версия загрузчика<select id="ws-build-loader-version"></select></label>
   <div id="ws-build-create-status" role="status"></div>
