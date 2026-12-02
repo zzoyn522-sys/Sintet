@@ -131,3 +131,79 @@ func TestSocialNetworkInterruptionPreservesLobbyAndRecovers(t *testing.T) {
 		t.Fatal("successful refresh did not recover without dropping P2P", m.state)
 	}
 }
+
+func TestSocialPollIntervals(t *testing.T) {
+	for _, test := range []struct {
+		name                string
+		room                *socialRoom
+		panel, hidden, busy bool
+		want                time.Duration
+	}{
+		{name: "idle", want: 25 * time.Second},
+		{name: "friends panel open", panel: true, want: 5 * time.Second},
+		{name: "launcher hidden to tray", panel: true, hidden: true, want: 25 * time.Second},
+		{name: "starting lobby", busy: true, want: 5 * time.Second},
+		{name: "guest lobby", room: &socialRoom{Host: "other"}, want: 5 * time.Second},
+		{name: "hosting in tray", room: &socialRoom{Host: "self"}, hidden: true, want: 2 * time.Second},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			app := &App{}
+			app.windowHidden.Store(test.hidden)
+			m := &socialManager{app: app, account: "self", friendsPanelOpen: test.panel}
+			m.state.Room, m.state.Busy = test.room, test.busy
+			if delay := m.socialPollDelay(); delay != test.want {
+				t.Fatalf("poll delay = %v, want %v", delay, test.want)
+			}
+		})
+	}
+}
+
+func TestOpeningFriendsPanelWakesIdleSocialPoll(t *testing.T) {
+	const id = "ba815a63-4176-45db-8e70-12e3801c1207"
+	requests := make(chan struct{}, 4)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/launcher/token":
+			json.NewEncoder(w).Encode(map[string]any{"account": identity.Account{ID: id, Username: "Fixture"}, "token": strings.Repeat("t", 43), "expires": time.Now().Add(time.Hour)})
+		case "/api/social":
+			json.NewEncoder(w).Encode(socialRemote{})
+			requests <- struct{}{}
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	client := identity.New(server.URL, filepath.Join(t.TempDir(), "session.dpapi"))
+	address, err := client.Start()
+	if err != nil {
+		t.Fatal(err)
+	}
+	authorizeFixture(t, address, strings.Repeat("c", 43))
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	app := &App{}
+	app.social = newSocialManager(app, ctx)
+	app.social.client, app.social.account = client, id
+	pollDone := make(chan struct{})
+	go func() {
+		defer close(pollDone)
+		app.social.pollSocial()
+	}()
+	defer func() { cancel(); <-pollDone }()
+	next := func(description string) {
+		t.Helper()
+		select {
+		case <-requests:
+		case <-time.After(3 * time.Second):
+			t.Fatalf("%s did not fetch social state", description)
+		}
+	}
+	next("startup")
+	app.SetFriendsPanelOpen(true)
+	next("opening the friends panel")
+	app.SetFriendsPanelOpen(false)
+	if delay := app.social.socialPollDelay(); delay != 25*time.Second {
+		t.Fatalf("closing the panel left the fast poll active: %v", delay)
+	}
+}

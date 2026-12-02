@@ -226,7 +226,14 @@
  updateTurnMeter(turnSettings,null,'Считаем расход…');
  function position(){const anchor=toggle.getBoundingClientRect(),top=anchor.bottom+10;panel.style.left=Math.max(12,Math.min(anchor.left,innerWidth-410))+'px';panel.style.top=top+'px';panel.style.maxHeight=Math.max(160,innerHeight-top-12)+'px'}
  panel.addEventListener('beforetoggle',event=>{if(event.newState==='open'){position();refresh()}});
- panel.addEventListener('toggle',event=>toggle.setAttribute('aria-expanded',String(event.newState==='open')));
+ panel.addEventListener('toggle',event=>{
+  const open=event.newState==='open';
+  toggle.setAttribute('aria-expanded',String(open));
+  void api()?.SetFriendsPanelOpen?.(open&&!document.hidden).catch(()=>{});
+ });
+ document.addEventListener('visibilitychange',()=>{
+  void api()?.SetFriendsPanelOpen?.(!document.hidden&&panel.matches(':popover-open')).catch(()=>{});
+ });
  window.addEventListener('resize',()=>{if(panel.matches(':popover-open')||panel.hasAttribute('data-tour-preview'))position()});
  const tools=document.createElement('div');tools.className='friends-tools';
  tools.innerHTML='<div class="friends-search"><input id="friend-search" placeholder="Поиск по друзьям" autocomplete="off" maxlength="36"><button type="button" id="friend-search-submit">Найти аккаунт</button></div><div id="friend-search-results"></div>';

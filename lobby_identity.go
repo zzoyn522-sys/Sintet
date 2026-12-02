@@ -89,6 +89,9 @@ func (m *socialManager) lobbyClient(ctx context.Context) (*identity.Client, erro
 	m.mu.Lock()
 	m.client, m.account, m.externalSlot = next, account.ID, active
 	m.mu.Unlock()
+	if previousID != account.ID || client == nil {
+		m.wakeSocialPoll()
+	}
 	return next, nil
 }
 

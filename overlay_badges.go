@@ -101,9 +101,9 @@ func (c *overlayBadgeCatalog) refresh(ctx context.Context) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.busy = false
-	c.next = time.Now().Add(10 * time.Second)
+	c.next = time.Now().Add(time.Minute)
 	if catalog.Revision != "" {
 		c.value = catalog
-		c.next = time.Now().Add(20 * time.Second)
+		c.next = time.Now().Add(4 * time.Minute)
 	}
 }

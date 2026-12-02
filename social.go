@@ -195,6 +195,8 @@ type socialManager struct {
 	mu                                sync.Mutex
 	identityMu                        sync.Mutex
 	refreshMu                         sync.Mutex
+	socialPollWake                    chan struct{}
+	friendsPanelOpen                  bool
 	packChecking                      bool
 	gameMu                            sync.Mutex
 	observedPort                      int
@@ -239,7 +241,7 @@ type socialManager struct {
 }
 
 func newSocialManager(app *App, ctx context.Context) *socialManager {
-	m := &socialManager{app: app, ctx: ctx, peers: make(map[string]*p2p.Peer)}
+	m := &socialManager{app: app, ctx: ctx, peers: make(map[string]*p2p.Peer), socialPollWake: make(chan struct{}, 1)}
 	m.loadVoiceMixer()
 	m.state.Friends = []socialFriend{}
 	m.state.Invites = []socialInvite{}
@@ -586,6 +588,9 @@ func (m *socialManager) refreshLobbyIdentity() {
 	m.state.LobbyProvider = provider
 	m.state.Enabled = id != "" || provider != "" && provider != "sintet"
 	m.mu.Unlock()
+	if changed && client != nil {
+		m.wakeSocialPoll()
+	}
 }
 
 const lanPortEvent = `(?:Started serving on|Local game hosted on port)\s+(?:\[(\d{1,5})\]|(\d{1,5})\b)`
@@ -730,26 +735,47 @@ func (m *socialManager) run() {
 	}
 }
 
-// Lobby signaling must keep moving while presence and its optional music
-// upload wait for the service.
+func (m *socialManager) wakeSocialPoll() {
+	select {
+	case m.socialPollWake <- struct{}{}:
+	default:
+	}
+}
+
+func (m *socialManager) socialPollDelay() time.Duration {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.state.Room != nil && m.state.Room.Host == m.account {
+		return 2 * time.Second
+	}
+	panelVisible := m.friendsPanelOpen && (m.app == nil || !m.app.windowHidden.Load())
+	if m.state.Room != nil || m.state.Busy || m.lobbyConnectBusy || panelVisible {
+		return 5 * time.Second
+	}
+	return 25 * time.Second
+}
+
+// Signaling and state reads run independently of presence uploads.
 func (m *socialManager) pollSocial() {
-	for m.ctx.Err() == nil {
+	timer := time.NewTimer(0)
+	defer timer.Stop()
+	for {
+		select {
+		case <-m.ctx.Done():
+			return
+		case <-timer.C:
+		case <-m.socialPollWake:
+		}
+		if m.ctx.Err() != nil {
+			return
+		}
 		m.mu.Lock()
 		enabled := m.client != nil
-		hosting := m.state.Room != nil && m.state.Room.Host == m.account
 		m.mu.Unlock()
 		if enabled {
 			m.refresh()
 		}
-		delay := 5 * time.Second
-		if hosting {
-			delay = 2 * time.Second
-		}
-		select {
-		case <-m.ctx.Done():
-			return
-		case <-time.After(delay):
-		}
+		timer.Reset(m.socialPollDelay())
 	}
 }
 
@@ -1518,6 +1544,10 @@ func (m *socialManager) action(ctx context.Context, action, target string) error
 	m.state.Busy = true
 	m.mu.Unlock()
 	defer func() { m.mu.Lock(); m.state.Busy = false; m.mu.Unlock() }()
+	switch action {
+	case "host", "join", "join-friend", "invite-accept", "discord-join", "reconnect-lobby":
+		m.wakeSocialPoll()
+	}
 	var err error
 	switch action {
 	case "reconnect-lobby":
@@ -1673,6 +1703,22 @@ func (m *socialManager) action(ctx context.Context, action, target string) error
 	}
 	return errors.New(playerFacingSocialError(err))
 }
+
+// SetFriendsPanelOpen refreshes the catalog of friends promptly when the panel opens.
+func (a *App) SetFriendsPanelOpen(open bool) {
+	m := a.social
+	if m == nil {
+		return
+	}
+	m.mu.Lock()
+	opening := open && !m.friendsPanelOpen
+	m.friendsPanelOpen = open
+	m.mu.Unlock()
+	if opening {
+		m.wakeSocialPoll()
+	}
+}
+
 func (a *App) FriendsState() socialState {
 	if a.social == nil {
 		return socialState{}
