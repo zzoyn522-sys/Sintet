@@ -1397,7 +1397,7 @@ const createIconStatus=q('#ws-create-build-icon-status');
 function setCreateBuildIcon(icon){
  buildCreateIcon=icon;
  for(const button of createIconButtons)button.setAttribute('aria-pressed',String(button.dataset.iconPreset===icon));
- window.SintetBuildIcon.render(createIconPreview,icon);
+ window.SintetBuildIcon.renderArtwork(createIconPreview,icon);
  createIconStatus.textContent='';
 }
 function positionCreateIconPicker(){
@@ -1429,7 +1429,7 @@ createBuildDialog.addEventListener('close',()=>{
  if(!createBuildDialog.open&&createIconPicker.matches(':popover-open'))createIconPicker.hidePopover();
 });
 for(const button of createIconButtons){
- window.SintetBuildIcon.render(button,button.dataset.iconPreset);
+ window.SintetBuildIcon.renderArtwork(button.querySelector('.ws-create-build-preset-art'),button.dataset.iconPreset);
  button.onclick=()=>{if(!buildCreatePending)chooseCreateBuildIcon(button.dataset.iconPreset)};
 }
 createIconUpload.onclick=async()=>{

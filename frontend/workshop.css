@@ -221,7 +221,7 @@ html[data-panel-shadow] #workshop :is(.ws-sidebar,.ws-toolbar,.ws-filters,.ws-re
 .ws-build-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ws-build-form label[hidden] { display: none; }
 #ws-build-create-status { min-height: 16px; color: #999; font-size: 11px; line-height: 1.5; }
-.ws-create-build-name-row { display: grid; grid-template-columns: 42px minmax(0,1fr); align-items: end; gap: 10px; }
+.ws-create-build-name-row { display: grid; grid-template-columns: 72px minmax(0,1fr); align-items: center; gap: 14px; }
 #ws-create-build-icon-toggle,
 #ws-create-build-icon-picker button {
   border: 1px solid transparent;
@@ -230,12 +230,15 @@ html[data-panel-shadow] #workshop :is(.ws-sidebar,.ws-toolbar,.ws-filters,.ws-re
   color: var(--build-ink);
   transition: background-color .15s, border-color .15s;
 }
-#ws-create-build-icon-toggle { position: relative; width: 42px; height: 42px; padding: 0; }
-.ws-create-build-icon-preview { display: grid; place-items: center; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; font-size: 19px; }
-.ws-create-build-icon-preview img { display: block; }
+#ws-create-build-icon-toggle {
+  position: relative; width: 72px; height: 72px; padding: 0;
+  border-color: var(--build-line); border-radius: calc(var(--build-control-radius) + 4px);
+}
+.ws-create-build-icon-preview { display: grid; place-items: center; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; }
+.ws-create-build-icon-preview :is(svg,img), .ws-create-build-preset-art svg { display: block; width: 100%; height: 100%; }
 .ws-create-build-icon-chevron {
-  position: absolute; right: 1px; bottom: 1px; width: 12px; height: 12px;
-  border-radius: 4px; background: var(--build-surface); fill: none; stroke: currentColor; stroke-width: 1.5;
+  position: absolute; right: 4px; bottom: 4px; width: 18px; height: 18px; padding: 2px;
+  border-radius: 6px; background: #151818d9; color: #fff; fill: none; stroke: currentColor; stroke-width: 1.5;
   stroke-linecap: round; stroke-linejoin: round;
 }
 #ws-create-build-icon-picker {
@@ -243,17 +246,28 @@ html[data-panel-shadow] #workshop :is(.ws-sidebar,.ws-toolbar,.ws-filters,.ws-re
   inset: auto;
   margin: 0;
   box-sizing: border-box;
-  width: min(258px, calc(100vw - 20px));
-  padding: 8px;
+  width: min(310px, calc(100vw - 20px));
+  padding: 10px;
   border: 1px solid var(--build-line);
-  border-radius: calc(var(--build-control-radius) + 4px);
+  border-radius: calc(var(--build-control-radius) + 7px);
   background: var(--build-surface);
   color: var(--build-ink);
-  box-shadow: 0 8px 24px #0007;
+  box-shadow: 0 12px 34px #0009;
   overflow: auto;
 }
-.ws-create-build-presets { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px; }
-#ws-create-build-icon-picker .ws-create-build-presets button { min-width: 0; height: 34px; padding: 0; font-size: 17px; }
+.ws-create-build-presets { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+#ws-create-build-icon-picker .ws-create-build-presets button {
+  position: relative; display: grid; grid-template-rows: auto minmax(1.4em,auto); justify-items: center;
+  align-items: center; gap: 5px; min-width: 0; padding: 7px 2px 6px;
+  font-size: 11px; font-weight: 600; line-height: 1.3; text-align: center; overflow-wrap: anywhere;
+}
+.ws-create-build-preset-art { display: block; width: min(100%,48px); aspect-ratio: 1; overflow: hidden; border-radius: 8px; }
+#ws-create-build-icon-picker [data-icon-preset][aria-pressed=true]::after {
+  content: '✓';
+  position: absolute; top: 5px; right: 5px; display: grid; place-items: center;
+  width: 15px; height: 15px; border-radius: 50%; background: var(--build-accent); color: var(--build-on-accent);
+  font-size: 10px; line-height: 1;
+}
 #ws-create-build-icon-picker button:hover, #ws-create-build-icon-toggle:hover { background: var(--build-hover); }
 #ws-create-build-icon-picker button[aria-pressed=true], #ws-create-build-icon-toggle[aria-expanded=true] {
   border-color: var(--build-accent);
@@ -261,8 +275,9 @@ html[data-panel-shadow] #workshop :is(.ws-sidebar,.ws-toolbar,.ws-filters,.ws-re
 }
 #ws-create-build-icon-picker button:focus-visible, #ws-create-build-icon-toggle:focus-visible { outline: 2px solid var(--build-accent); outline-offset: -2px; }
 #ws-create-build-icon-upload {
-  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; margin-top: 6px;
-  padding: 0 9px; font-size: 12px; font-weight: 650; text-align: left;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; min-height: 37px; margin-top: 9px; padding: 0 9px;
+  border-color: var(--build-line); font-size: 12px; font-weight: 650; text-align: center;
 }
 #ws-create-build-icon-upload svg { width: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 #ws-create-build-icon-status:empty { display: none; }
