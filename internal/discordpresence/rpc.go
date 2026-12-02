@@ -27,6 +27,8 @@ type Activity struct {
 	State      string
 	Started    int64
 	LargeImage string
+	SmallImage string
+	SmallText  string
 	PartyID    string
 	Players    int
 	Capacity   int
@@ -139,7 +141,7 @@ func (c *connection) run(ctx context.Context, sample func() (Activity, bool), on
 	var last Activity
 	var sent bool
 	var next time.Time
-	var rejectedImage string
+	var rejectedImage, rejectedSmallImage string
 	defer func() {
 		if sent {
 			_ = c.publish(nil)
@@ -156,6 +158,9 @@ func (c *connection) run(ctx context.Context, sample func() (Activity, bool), on
 		}
 		if !enabled && onJoin == nil {
 			return
+		}
+		if desired.SmallImage == rejectedSmallImage {
+			desired.SmallImage, desired.SmallText = "", ""
 		}
 		if desired.LargeImage == rejectedImage {
 			desired.LargeImage = ""
@@ -186,10 +191,14 @@ func (c *connection) run(ctx context.Context, sample func() (Activity, bool), on
 				if onJoin != nil && reply.Cmd == "DISPATCH" && reply.Event == joinEvent && reply.Data.Secret != "" {
 					onJoin(reply.Data.Secret)
 				}
-				if sent && last.LargeImage != "" && reply.Cmd == "SET_ACTIVITY" &&
+				if sent && (last.LargeImage != "" || last.SmallImage != "") && reply.Cmd == "SET_ACTIVITY" &&
 					reply.Event == "ERROR" && reply.Nonce == strconv.FormatUint(c.nonce, 10) {
 					// Keep the activity visible if the configured artwork is unavailable.
-					rejectedImage = last.LargeImage
+					if last.SmallImage != "" {
+						rejectedSmallImage = last.SmallImage
+					} else {
+						rejectedImage = last.LargeImage
+					}
 					next = time.Time{}
 				}
 			}
@@ -212,8 +221,15 @@ func (c *connection) publish(activity *Activity) error {
 			}
 			data["party"] = map[string]any{"id": activity.PartyID, "size": [2]int{activity.Players, activity.Capacity}, "privacy": privacy}
 		}
+		assets := map[string]string{}
 		if activity.LargeImage != "" {
-			data["assets"] = map[string]string{"large_image": activity.LargeImage, "large_text": "Sintet"}
+			assets["large_image"], assets["large_text"] = activity.LargeImage, "Sintet"
+		}
+		if activity.SmallImage != "" {
+			assets["small_image"], assets["small_text"] = activity.SmallImage, activity.SmallText
+		}
+		if len(assets) != 0 {
+			data["assets"] = assets
 		}
 	}
 	return c.writeJSON(frame, map[string]any{

@@ -57,8 +57,14 @@ func (f SearchFilters) validate() error {
 	if f.Game != "" && !gameVersion.MatchString(f.Game) {
 		return errors.New("неверная версия Minecraft")
 	}
-	if f.Loader != "" && !contains([]string{"fabric", "forge", "neoforge", "quilt"}, f.Loader) {
-		return errors.New("неверный загрузчик")
+	if f.Loader != "" {
+		if f.Kind == "plugins" {
+			if _, ok := extraContentLoader(f.Kind, f.Loader); !ok {
+				return errors.New("неверная серверная платформа")
+			}
+		} else if isExtraContent(f.Kind) || !contains([]string{"fabric", "forge", "neoforge", "quilt"}, f.Loader) {
+			return errors.New("неверный загрузчик")
+		}
 	}
 	if !contains([]string{"", "relevance", "downloads", "updated", "newest"}, f.Sort) {
 		return errors.New("неверная сортировка")
@@ -144,9 +150,43 @@ var PackTopics = []Topic{
 	{ID: "survival", Name: "Выживание", Query: "survival"},
 }
 
+var WorldTopics = []Topic{
+	{ID: "parkour", Name: "Паркур", Query: "parkour"},
+	{ID: "adventure", Name: "Приключения", Query: "adventure"},
+	{ID: "survival", Name: "Выживание", Query: "survival"},
+	{ID: "puzzle", Name: "Головоломки", Query: "puzzle"},
+	{ID: "skyblock", Name: "Skyblock", Query: "skyblock"},
+	{ID: "horror", Name: "Хоррор", Query: "horror"},
+}
+
+var DataPackTopics = []Topic{
+	{ID: "game-mechanics", Name: "Игровая механика", Modrinth: "game-mechanics"},
+	{ID: "worldgen", Name: "Генерация мира", Modrinth: "worldgen"},
+	{ID: "utility", Name: "Удобство", Modrinth: "utility"},
+	{ID: "adventure", Name: "Приключения", Modrinth: "adventure"},
+	{ID: "decoration", Name: "Строительство", Modrinth: "decoration"},
+	{ID: "mobs", Name: "Мобы", Modrinth: "mobs"},
+}
+
+var PluginTopics = []Topic{
+	{ID: "management", Name: "Управление сервером", Modrinth: "management"},
+	{ID: "minigame", Name: "Мини-игры", Modrinth: "minigame"},
+	{ID: "economy", Name: "Экономика", Modrinth: "economy"},
+	{ID: "utility", Name: "Удобство", Modrinth: "utility"},
+	{ID: "optimization", Name: "Оптимизация", Modrinth: "optimization"},
+	{ID: "social", Name: "Общение", Modrinth: "social"},
+}
+
 func (f SearchFilters) topics() []Topic {
-	if f.Kind == "shaders" || isExtraContent(f.Kind) {
+	switch f.Kind {
+	case "shaders":
 		return nil
+	case "worlds":
+		return WorldTopics
+	case "datapacks":
+		return DataPackTopics
+	case "plugins":
+		return PluginTopics
 	}
 	if f.Kind == "modpacks" {
 		return PackTopics

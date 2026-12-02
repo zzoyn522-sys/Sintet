@@ -39,6 +39,9 @@ func (a *App) SearchModsFiltered(provider, query string, offset int, filters wor
 }
 
 type WorkshopFilterOptions struct {
+	WorldTopics    []workshop.Topic `json:"worldTopics"`
+	DataPackTopics []workshop.Topic `json:"dataPackTopics"`
+	PluginTopics   []workshop.Topic `json:"pluginTopics"`
 	PackTopics     []workshop.Topic `json:"packTopics"`
 	ResourceTopics []workshop.Topic `json:"resourceTopics"`
 	Games          []string         `json:"games"`
@@ -47,7 +50,7 @@ type WorkshopFilterOptions struct {
 }
 
 func (a *App) WorkshopFilterOptions() (WorkshopFilterOptions, error) {
-	result := WorkshopFilterOptions{PackTopics: workshop.PackTopics, Games: []string{}, Snapshots: []string{}, Topics: workshop.Topics, ResourceTopics: workshop.ResourceTopics}
+	result := WorkshopFilterOptions{WorldTopics: workshop.WorldTopics, DataPackTopics: workshop.DataPackTopics, PluginTopics: workshop.PluginTopics, PackTopics: workshop.PackTopics, Games: []string{}, Snapshots: []string{}, Topics: workshop.Topics, ResourceTopics: workshop.ResourceTopics}
 	catalog, err := a.ListVersions()
 	if err != nil {
 		return result, err

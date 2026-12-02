@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -15,6 +16,7 @@ import (
 
 const discordApplicationID = "1573056089828630652"
 const discordLargeImage = "https://cdn.discordapp.com/app-icons/1573056089828630652/bbbbe4d04706cc2af1160eed90540c6d.png?size=512"
+const discordDeveloperImage = "https://sintet.xyz/badges/developer.svg"
 const discordInvitePrefix = "sd1."
 
 type discordCopy struct {
@@ -82,6 +84,26 @@ func discordActivity(activity socialActivity, lang, largeImage string, launcherS
 	return status
 }
 
+var discordDeveloperCopy = map[string][2]string{
+	"en": {"Developing Sintet", "Sintet developer"},
+	"ru": {"Разрабатываю Sintet", "Разработчик Sintet"},
+	"uk": {"Розробляю Sintet", "Розробник Sintet"},
+	"pt": {"A desenvolver o Sintet", "Programador do Sintet"},
+	"es": {"Desarrollando Sintet", "Desarrollador de Sintet"},
+}
+
+func discordDeveloperActivity(status discordpresence.Activity, lang, image string, inLauncher bool) discordpresence.Activity {
+	copy, ok := discordDeveloperCopy[lang]
+	if !ok {
+		copy = discordDeveloperCopy["en"]
+	}
+	status.SmallImage, status.SmallText = image, copy[1]
+	if inLauncher && status.PartyID == "" {
+		status.Details = copy[0]
+	}
+	return status
+}
+
 func validDiscordInvite(secret string) bool {
 	raw, found := strings.CutPrefix(secret, discordInvitePrefix)
 	if !found || len(raw) != 36 {
@@ -137,6 +159,10 @@ func (a *App) startDiscordPresence(ctx context.Context) {
 	if image == "" || len(image) > 256 {
 		image = discordLargeImage
 	}
+	developerImage := strings.TrimSpace(os.Getenv("SINTET_DISCORD_DEVELOPER_IMAGE"))
+	if developerImage == "" || len(developerImage) > 256 {
+		developerImage = discordDeveloperImage
+	}
 	m := a.social
 	launcherStarted := time.Now().Unix()
 	var invites discordInviteCache
@@ -186,6 +212,9 @@ func (a *App) startDiscordPresence(ctx context.Context) {
 				room = *m.state.Room
 				lobby.id, lobby.players, lobby.capacity = room.DiscordPartyID, len(m.state.Members), max(4, room.Capacity)
 			}
+			self := m.state.Self
+			developer := m.state.LobbyProvider == "sintet" && self != nil && self.ID == m.account &&
+				(slices.Contains(self.Badges, "developer") || slices.Contains(self.Badges, "developer-violet") || slices.Contains(self.Badges, "developer-gold"))
 			isHost := room.Host != "" && room.Host == m.account
 			m.mu.Unlock()
 			if invisible {
@@ -195,7 +224,11 @@ func (a *App) startDiscordPresence(ctx context.Context) {
 				lobby.secret = invites.get(ctx, m, room)
 			}
 			lang = launcher.InterfaceLanguage(lang, launcher.SystemLanguage())
-			return discordActivity(activity, lang, image, launcherStarted, lobby), true
+			status := discordActivity(activity, lang, image, launcherStarted, lobby)
+			if developer {
+				status = discordDeveloperActivity(status, lang, developerImage, activity.Mode == "launcher")
+			}
+			return status, true
 		}, onJoin)
 	}()
 }

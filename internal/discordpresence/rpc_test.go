@@ -29,7 +29,7 @@ func TestActivityFrames(t *testing.T) {
 		started <- err
 		if err == nil {
 			conn.run(ctx, func() (Activity, bool) {
-				return Activity{Details: "Minecraft", State: "Join coming soon", Started: 100, LargeImage: "sintet",
+				return Activity{Details: "Minecraft", State: "Join coming soon", Started: 100, LargeImage: "sintet", SmallImage: "developer", SmallText: "Sintet developer",
 					PartyID: "random-party", Players: 4, Capacity: 150}, true
 			}, nil)
 		}
@@ -75,7 +75,7 @@ func TestActivityFrames(t *testing.T) {
 		t.Fatal("a join action was published before it is available")
 	}
 	var assets map[string]string
-	if err := json.Unmarshal(sent.Args.Activity["assets"], &assets); err != nil || assets["large_image"] != "sintet" {
+	if err := json.Unmarshal(sent.Args.Activity["assets"], &assets); err != nil || assets["large_image"] != "sintet" || assets["small_image"] != "developer" || assets["small_text"] != "Sintet developer" {
 		t.Fatalf("bad artwork: %s", sent.Args.Activity["assets"])
 	}
 	if err := peer.writeJSON(frame, map[string]string{"cmd": "SET_ACTIVITY", "evt": "ERROR", "nonce": sent.Nonce}); err != nil {
@@ -86,8 +86,20 @@ func TestActivityFrames(t *testing.T) {
 		t.Fatalf("fallback activity: %+v, %v", fallback, err)
 	}
 	sent.Args.Activity = nil
-	if err := json.Unmarshal(fallback.body, &sent); err != nil || sent.Args.Activity["assets"] != nil || sent.Args.Activity["party"] == nil {
-		t.Fatalf("fallback must keep the lobby without artwork: %s", fallback.body)
+	if err := json.Unmarshal(fallback.body, &sent); err != nil || sent.Args.Activity["party"] == nil {
+		t.Fatalf("fallback must keep the lobby: %s", fallback.body)
+	}
+	assets = nil
+	if err := json.Unmarshal(sent.Args.Activity["assets"], &assets); err != nil || assets["large_image"] != "sintet" || assets["small_image"] != "" || assets["small_text"] != "" {
+		t.Fatalf("fallback should keep only the large artwork: %s", fallback.body)
+	}
+	if err := peer.writeJSON(frame, map[string]string{"cmd": "SET_ACTIVITY", "evt": "ERROR", "nonce": sent.Nonce}); err != nil {
+		t.Fatal(err)
+	}
+	fallback, err = readPacket(server)
+	sent.Args.Activity = nil
+	if err != nil || json.Unmarshal(fallback.body, &sent) != nil || sent.Args.Activity["assets"] != nil || sent.Args.Activity["party"] == nil {
+		t.Fatalf("second fallback must keep the lobby without artwork: %s, %v", fallback.body, err)
 	}
 	if err := peer.write(ping, []byte("ping")); err != nil {
 		t.Fatal(err)

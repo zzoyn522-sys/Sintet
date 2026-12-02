@@ -19,7 +19,7 @@ const isZipPack=kind=>kind==='resources'||kind==='shaders';
 const contentFolder=kind=>({resources:'resourcepacks',shaders:'shaderpacks',worlds:'saves',datapacks:'saves'}[kind]||'mods');
 const names={sintedmods:'SintedMods',modrinth:'Modrinth',curseforge:'CurseForge',fabric:'Fabric',forge:'Forge',neoforge:'NeoForge',quilt:'Quilt',vanilla:'Vanilla'};
 const state={scope:'catalog',category:'mods',provider:'modrinth',query:'',offset:0,items:[],sourceResults:{},targets:[],target:'',request:0,modal:0,filesRequest:0,planRequest:0,filters:{game:'',loader:'',topic:'',sort:'downloads'},filtersOpen:false,snapshots:false};
-let filterMetadata={games:[],snapshots:[],topics:[],resourceTopics:[],packTopics:[]};
+let filterMetadata={games:[],snapshots:[],topics:[],resourceTopics:[],packTopics:[],worldTopics:[],dataPackTopics:[],pluginTopics:[]};
 const filterSets={};let lastInstallKind='mods',lastSharedInstall=null;
 let api,project,versions=[],plan=null,searchTimer,polling=false,previousBusy=false,modInstalling=false,targetRequest=0,modTarget='';
 let modDialogTargets=[],modDialogTarget='';
@@ -222,13 +222,30 @@ function image(target,title,url){target.replaceChildren(node('span','',title.sli
 function options(select,items,desired){select.replaceChildren(...items.map(item=>{const option=node('option','',item.label);option.value=item.value;return option}));if(items.some(i=>i.value===desired))select.value=desired;select.disabled=!items.length;if(!items.length){const empty=node('option','','Нет подходящих вариантов');empty.value='';select.append(empty)}window.SintetUI?.select.refresh(select)}
 function remember(){if(catalogKinds.includes(state.category))filterSets[state.category]={...state.filters};try{localStorage.setItem('sintet.workshop',JSON.stringify({scope:state.scope,category:state.category,provider:state.provider,target:state.target,modTarget,filters:state.filters,filterSets,filtersOpen:state.filtersOpen,snapshots:state.snapshots}))}catch{}}
 function updateContentFilters(){
- const resource=state.category==='resources',pack=state.category==='modpacks',shader=state.category==='shaders'||isExtra(state.category);options(q('#ws-filter-topic'),[{value:'',label:'Все тематики'},...(shader?[]:resource?filterMetadata.resourceTopics:pack?filterMetadata.packTopics:filterMetadata.topics).map(topic=>({value:topic.id,label:topic.name}))],state.filters.topic);state.filters.topic=q('#ws-filter-topic').value;
- const quick=shader?[]:resource?['pvp','vanilla','realistic','simplistic']:pack?['adventure','optimization','quests','technology']:['pvp','survival','optimization','adventure'];const topics=shader?[]:resource?filterMetadata.resourceTopics:pack?filterMetadata.packTopics:filterMetadata.topics;q('#ws-quick-topics').replaceChildren(...quick.map(id=>{const b=node('button','',topics.find(t=>t.id===id)?.name||id);b.type='button';b.dataset.topic=id;return b}));
- for(const key of ['game','loader','resolution','sort']){q('#ws-filter-'+key).value=state.filters[key]||'';window.SintetUI?.select.refresh(q('#ws-filter-'+key))}
+ const {category,filters}=state;
+ const topics=({
+  resources:filterMetadata.resourceTopics,modpacks:filterMetadata.packTopics,shaders:[],
+  worlds:filterMetadata.worldTopics,datapacks:filterMetadata.dataPackTopics,plugins:filterMetadata.pluginTopics,
+ })[category]??filterMetadata.topics;
+ const quick=({
+  resources:['pvp','vanilla','realistic','simplistic'],
+  modpacks:['adventure','optimization','quests','technology'],
+  mods:['pvp','survival','optimization','adventure'],
+ })[category]??topics.slice(0,4).map(topic=>topic.id);
+ options(q('#ws-filter-topic'),[{value:'',label:'Все тематики'},...topics.map(topic=>({value:topic.id,label:topic.name}))],filters.topic);
+ filters.topic=q('#ws-filter-topic').value;
+ q('#ws-quick-topics').replaceChildren(...quick.map(id=>{const b=node('button','',topics.find(t=>t.id===id)?.name||id);b.type='button';b.dataset.topic=id;return b}));
+ const plugin=category==='plugins',loader=q('#ws-filter-loader');
+ q('#ws-filter-loader-label').textContent=plugin?'Платформа сервера':'Загрузчик';
+ loader.setAttribute('aria-label',plugin?'Платформа сервера':'Фильтр по загрузчику');
+ const platforms=plugin?Object.keys(pluginPlatforms):['fabric','forge','neoforge','quilt'];
+ options(loader,[{value:'',label:plugin?'Любая платформа':'Любой загрузчик'},...platforms.map(value=>({value,label:plugin?pluginPlatforms[value]:names[value]}))],filters.loader);
+ filters.loader=loader.value;
+ for(const key of ['game','resolution','sort']){q('#ws-filter-'+key).value=filters[key]||'';window.SintetUI?.select.refresh(q('#ws-filter-'+key))}
 }
 function switchCategory(id){if(catalogKinds.includes(state.category))filterSets[state.category]={...state.filters};state.category=id;if(catalogKinds.includes(id)){state.filters={game:'',loader:'',topic:'',resolution:'',sort:'downloads',...(filterSets[id]||{})};fillFilterGames();updateContentFilters()};state.query='';q('#workshop-search').value='';void load()}
 function configure(){
- const resource=state.category==='resources',shader=state.category==='shaders',extra=isExtra(state.category);const canFilter=state.scope==='catalog'&&catalogKinds.includes(state.category);q('#ws-filter-toggle').hidden=!canFilter;q('#ws-filters').hidden=!canFilter||!state.filtersOpen;q('#ws-filter-toggle').setAttribute('aria-expanded',String(state.filtersOpen));q('#ws-filter-loader').closest('label').hidden=resource||shader||extra;q('#ws-filter-topic').closest('label').hidden=shader||extra;q('#ws-filter-resolution').closest('label').hidden=!resource;list.classList.toggle('ws-resource-grid',(resource||shader||extra||state.category==='modpacks')&&state.scope==='catalog');updateFilterSummary();
+ const resource=state.category==='resources',shader=state.category==='shaders',extra=isExtra(state.category);const canFilter=state.scope==='catalog'&&catalogKinds.includes(state.category);q('#ws-filter-toggle').hidden=!canFilter;q('#ws-filters').hidden=!canFilter||!state.filtersOpen;q('#ws-filter-toggle').setAttribute('aria-expanded',String(state.filtersOpen));q('#ws-filter-loader').closest('label').hidden=resource||shader||(extra&&state.category!=='plugins');q('#ws-filter-topic').closest('label').hidden=shader;q('#ws-filter-resolution').closest('label').hidden=!resource;list.classList.toggle('ws-resource-grid',(resource||shader||extra||state.category==='modpacks')&&state.scope==='catalog');updateFilterSummary();
  const providerSelect=q('#ws-provider'),providers=workshopProviders(state.category);
  for(const option of providerSelect.options)option.disabled=option.value!=='all'&&!providers.includes(option.value);
  if(state.provider!=='all'&&!providers.includes(state.provider))state.provider=providers.length===1?providers[0]:'all';
@@ -885,6 +902,11 @@ function card(item){
 function resourceCard(item){
  const row=node('article','ws-resource-card ws-mod-link');row.setAttribute('role','listitem');row.tabIndex=0;row.setAttribute('aria-label','Открыть '+item.name);
  const cover=node('div','ws-resource-cover');image(cover,item.name,item.preview||item.icon);const img=cover.querySelector('img');if(img)img.loading='lazy';if(!item.preview||item.preview===item.icon)cover.classList.add('ws-cover-logo');
+ if(item.preview&&item.preview!==item.icon&&item.icon){
+  const logo=node('span','ws-cover-corner-logo');image(logo,item.name,item.icon);
+  const icon=logo.querySelector('img');
+  if(icon){logo.replaceChildren(icon);icon.loading='lazy';icon.onerror=()=>logo.remove();cover.append(logo)}
+ }
  cover.append(catalogSourceBadges(item));const resolution=item.kind==='modpacks'?(item.loaders||[]).map(l=>names[l]||l).join(' · '):resourceResolution(item.tags);if(resolution)cover.append(node('span','ws-pack-resolution',resolution));
  const body=node('div','ws-resource-body');body.append(node('h2','',item.name),node('span','ws-pack-author',item.author||names[item.provider]),catalogDescription(item.description||''));body.append(downloadBadge(item));const footer=node('div','ws-resource-footer');footer.append(node('span','',versionRange(item.games)));const install=node('button','ws-action','Установить');install.type='button';install.onclick=()=>openMod(item);footer.append(install);body.append(footer);row.append(cover,body);row.onclick=event=>{if(!event.target.closest('button'))void openMod(item)};row.onkeydown=event=>{if(event.target===row&&['Enter',' '].includes(event.key)){event.preventDefault();void openMod(item)}};return row;
 }
@@ -945,7 +967,8 @@ async function load(more=false){
     return;
    }
    const filters={...state.filters,kind:state.category,loader:isZipPack(state.category)?'':state.filters.loader};
-   if(isExtra(state.category))Object.assign(filters,{loader:'',topic:'',resolution:''});
+   if(state.category!=='resources')filters.resolution='';
+   if(state.category==='worlds'||state.category==='datapacks')filters.loader='';
    if(state.provider==='all'){
     const result=await searchWorkshopSources((...args)=>api.SearchModsFiltered(...args),state.category,state.query,filters,state.sourceResults);
     if(request!==state.request)return;
@@ -1606,11 +1629,13 @@ async function loadBuildMachineSettings(){try{const settings=await api.GetSettin
 function updateFilterSummary(){
  const count=Number(!!state.filters.game)+Number(!!state.filters.loader)+Number(!!state.filters.topic)+Number(!!state.filters.resolution)+Number(state.filters.sort!=='downloads');q('#ws-filter-count').hidden=!count;q('#ws-filter-count').textContent=String(count);
  for(const button of q('#ws-quick-topics').children)button.setAttribute('aria-pressed',String(button.dataset.topic===state.filters.topic));
- const thematic=state.category==='resources'?({medieval:'medieval',modern:'modern',animated:'animated',...(state.provider==='curseforge'?{pvp:'pvp',simplistic:'simple',gui:'gui',audio:'sound',models:'models'}:{})})[state.filters.topic]:{pvp:'PvP',survival:'survival',horror:'horror',skyblock:'skyblock'}[state.filters.topic];q('#ws-topic-hint').hidden=!thematic;q('#ws-topic-hint').textContent=thematic?window.SintetText.format('Тематический поиск по названию и описанию: %s',thematic):'';
+ const thematic=state.category==='worlds'?state.filters.topic:state.category==='resources'?({medieval:'medieval',modern:'modern',animated:'animated',...(state.provider==='curseforge'?{pvp:'pvp',simplistic:'simple',gui:'gui',audio:'sound',models:'models'}:{})})[state.filters.topic]:{pvp:'PvP',survival:'survival',horror:'horror',skyblock:'skyblock'}[state.filters.topic];q('#ws-topic-hint').hidden=!thematic;q('#ws-topic-hint').textContent=thematic?window.SintetText.format('Тематический поиск по названию и описанию: %s',thematic):'';
 }
 function fillFilterGames(){const games=[...filterMetadata.games,...(state.snapshots?filterMetadata.snapshots:[])];options(q('#ws-filter-game'),[{value:'',label:'Любая версия'},...games.map(game=>({value:game,label:game}))],state.filters.game);state.filters.game=q('#ws-filter-game').value}
 async function initFilters(){
- filterMetadata=await api.WorkshopFilterOptions();if(filterMetadata.snapshots.includes(state.filters.game))state.snapshots=true;fillFilterGames();options(q('#ws-filter-topic'),[{value:'',label:'Все тематики'},...(state.category==='resources'?filterMetadata.resourceTopics:state.category==='modpacks'?filterMetadata.packTopics:filterMetadata.topics).map(topic=>({value:topic.id,label:topic.name}))],state.filters.topic);state.filters.topic=q('#ws-filter-topic').value;for(const key of ['loader','sort']){q('#ws-filter-'+key).value=state.filters[key];state.filters[key]=q('#ws-filter-'+key).value;window.SintetUI?.select.refresh(q('#ws-filter-'+key))};q('#ws-filter-snapshots').checked=state.snapshots;updateContentFilters();updateFilterSummary();
+ filterMetadata={...filterMetadata,...await api.WorkshopFilterOptions()};
+ if(filterMetadata.snapshots.includes(state.filters.game))state.snapshots=true;
+ fillFilterGames();q('#ws-filter-snapshots').checked=state.snapshots;updateContentFilters();updateFilterSummary();
 }
 q('#ws-filter-toggle').onclick=()=>{state.filtersOpen=!state.filtersOpen;configure();remember()};
 for(const key of ['game','loader','resolution','topic','sort'])q('#ws-filter-'+key).onchange=()=>{state.filters[key]=q('#ws-filter-'+key).value;remember();void load()};

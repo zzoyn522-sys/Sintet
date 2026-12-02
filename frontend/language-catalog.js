@@ -1,4 +1,13 @@
 window.SintetLanguageCatalog = {
+ "Любая платформа": ["Any platform", "Любая платформа", "Будь-яка платформа", "Qualquer plataforma", "Cualquier plataforma"],
+ "Паркур": ["Parkour", "Паркур", "Паркур", "Parkour", "Parkour"],
+ "Головоломки": ["Puzzles", "Головоломки", "Головоломки", "Puzzles", "Rompecabezas"],
+ "Игровая механика": ["Game mechanics", "Игровая механика", "Ігрова механіка", "Mecânicas de jogo", "Mecánicas de juego"],
+ "Управление сервером": ["Server management", "Управление сервером", "Керування сервером", "Gestão do servidor", "Administración del servidor"],
+ "Мини-игры": ["Minigames", "Мини-игры", "Мініігри", "Minijogos", "Minijuegos"],
+ "Экономика": ["Economy", "Экономика", "Економіка", "Economia", "Economía"],
+ "Общение": ["Social", "Общение", "Спілкування", "Social", "Social"],
+ "неверная серверная платформа": ["Invalid server platform", "неверная серверная платформа", "Невірна серверна платформа", "Plataforma do servidor inválida", "Plataforma del servidor no válida"],
  "О лаунчере": ["About the launcher", "О лаунчере", "Про лаунчер", "Sobre o launcher", "Acerca del launcher"],
  "Sintet начинался как лёгкая альтернатива громоздким лаунчерам и официальному лаунчеру Minecraft Java Edition. Мы хотели упростить запуск игры и собрать в одном месте сборки, моды, лобби с голосовым чатом и игровой оверлей.": ["Sintet started as a lightweight alternative to bulky launchers and the official Minecraft Java Edition launcher. We wanted to make starting the game simple and bring modpacks, mods, voice chat lobbies and the in-game overlay together.", "Sintet начинался как лёгкая альтернатива громоздким лаунчерам и официальному лаунчеру Minecraft Java Edition. Мы хотели упростить запуск игры и собрать в одном месте сборки, моды, лобби с голосовым чатом и игровой оверлей.", "Sintet починався як легка альтернатива громіздким лаунчерам і офіційному лаунчеру Minecraft Java Edition. Ми хотіли спростити запуск гри й зібрати в одному місці збірки, моди, лобі з голосовим чатом та ігровий оверлей.", "O Sintet surgiu como uma alternativa leve aos launchers mais pesados e ao launcher oficial do Minecraft Java Edition. Queríamos simplificar o arranque do jogo e reunir modpacks, mods, salas com chat de voz e a sobreposição de jogo.", "Sintet nació como una alternativa ligera a los launchers pesados y al launcher oficial de Minecraft Java Edition. Queríamos simplificar el inicio del juego y reunir modpacks, mods, salas con chat de voz y la interfaz dentro del juego."],
  "О Sintet": ["About Sintet", "О Sintet", "Про Sintet", "Sobre o Sintet", "Acerca de Sintet"],
