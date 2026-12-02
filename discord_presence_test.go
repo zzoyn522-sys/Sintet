@@ -30,3 +30,25 @@ func TestDiscordPresenceFullLobby(t *testing.T) {
 		t.Fatalf("unexpected full lobby activity: %+v", presence)
 	}
 }
+
+func TestDiscordActivityArtwork(t *testing.T) {
+	status := discordActivity(socialActivity{Mode: "launcher"}, "ru", "sintet", 100, discordLobby{})
+	for _, tc := range []struct {
+		name                           string
+		inLauncher, inLobby, developer bool
+		image, details                 string
+	}{
+		{"regular launcher", true, false, false, "", status.Details},
+		{"developer in launcher", true, false, true, discordDeveloperImage, "Разрабатываю Sintet"},
+		{"developer in Minecraft", false, false, true, discordMinecraftImage, status.Details},
+		{"developer in a lobby", false, true, true, discordLobbyImage, status.Details},
+		{"lobby before launch", true, true, false, discordLobbyImage, status.Details},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			actual := discordActivityArtwork(status, "ru", discordDeveloperImage, tc.inLauncher, tc.inLobby, tc.developer)
+			if actual.SmallImage != tc.image || actual.Details != tc.details || actual.LargeImage != status.LargeImage {
+				t.Fatalf("unexpected Discord activity: %+v", actual)
+			}
+		})
+	}
+}

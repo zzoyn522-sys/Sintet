@@ -1,5 +1,6 @@
 # Sintet project preferences
 
+- Publish launcher fixes and features to the TEST channel after verification unless the user asks to skip publication. Follow the release audience explicitly requested by the user.
 - Use en dashes (U+2013) for punctuation dashes in user-facing text and replies; do not use U+2014.
 - Account-scoped test releases must display `Sintet <base version> TEST` in the launcher and updater. Keep a separate numeric build version for upgrade ordering; build with `main.launcherChannel=test` and sign the manifest with `-channel test`.
 - A targeted rollout must not change the public `launcher/stable/latest.json` manifest. Resolve its recipient by permanent Sintet ID, not by a caller-supplied nickname.

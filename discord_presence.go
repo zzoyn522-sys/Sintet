@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"net/http"
 	"os"
 	"slices"
 	"strings"
@@ -16,7 +17,10 @@ import (
 
 const discordApplicationID = "1573056089828630652"
 const discordLargeImage = "https://cdn.discordapp.com/app-icons/1573056089828630652/bbbbe4d04706cc2af1160eed90540c6d.png?size=512"
-const discordDeveloperImage = "https://sintet.xyz/badges/developer.svg"
+const discordArtworkBase = "https://sintet.xyz/discord-presence/"
+const discordDeveloperImage = discordArtworkBase + "developer.png"
+const discordMinecraftImage = discordArtworkBase + "minecraft.png"
+const discordLobbyImage = discordArtworkBase + "lobby.png"
 const discordInvitePrefix = "sd1."
 
 type discordCopy struct {
@@ -92,13 +96,23 @@ var discordDeveloperCopy = map[string][2]string{
 	"es": {"Desarrollando Sintet", "Desarrollador de Sintet"},
 }
 
-func discordDeveloperActivity(status discordpresence.Activity, lang, image string, inLauncher bool) discordpresence.Activity {
-	copy, ok := discordDeveloperCopy[lang]
-	if !ok {
-		copy = discordDeveloperCopy["en"]
-	}
-	status.SmallImage, status.SmallText = image, copy[1]
-	if inLauncher && status.PartyID == "" {
+func discordActivityArtwork(status discordpresence.Activity, lang, developerImage string, inLauncher, inLobby, developer bool) discordpresence.Activity {
+	switch {
+	case inLobby:
+		labels := map[string]string{"en": "Sintet lobby", "ru": "Лобби Sintet", "uk": "Лобі Sintet", "pt": "Sala do Sintet", "es": "Sala de Sintet"}
+		label, ok := labels[lang]
+		if !ok {
+			label = labels["en"]
+		}
+		status.SmallImage, status.SmallText = discordLobbyImage, label
+	case !inLauncher:
+		status.SmallImage, status.SmallText = discordMinecraftImage, "Minecraft: Java Edition"
+	case developer:
+		copy, ok := discordDeveloperCopy[lang]
+		if !ok {
+			copy = discordDeveloperCopy["en"]
+		}
+		status.SmallImage, status.SmallText = developerImage, copy[1]
 		status.Details = copy[0]
 	}
 	return status
@@ -147,6 +161,21 @@ func (c *discordInviteCache) get(ctx context.Context, m *socialManager, room soc
 	return c.secret
 }
 
+func discordArtworkAvailable(ctx context.Context) bool {
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	request, err := http.NewRequestWithContext(ctx, http.MethodHead, discordDeveloperImage, nil)
+	if err != nil {
+		return false
+	}
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		return false
+	}
+	defer response.Body.Close()
+	return response.StatusCode == http.StatusOK && strings.HasPrefix(response.Header.Get("Content-Type"), "image/png")
+}
+
 func (a *App) startDiscordPresence(ctx context.Context) {
 	appID := strings.TrimSpace(os.Getenv("SINTET_DISCORD_APPLICATION_ID"))
 	if appID == "" {
@@ -166,8 +195,9 @@ func (a *App) startDiscordPresence(ctx context.Context) {
 	m := a.social
 	launcherStarted := time.Now().Unix()
 	var invites discordInviteCache
-	var joining atomic.Bool
+	var joining, artworkAvailable atomic.Bool
 	a.discordDone = make(chan struct{})
+	go func() { artworkAvailable.Store(discordArtworkAvailable(ctx)) }()
 	go func() {
 		defer close(a.discordDone)
 		var onJoin func(string)
@@ -208,7 +238,8 @@ func (a *App) startDiscordPresence(ctx context.Context) {
 			invisible := m.state.Privacy.Invisible
 			var room socialRoom
 			lobby := discordLobby{worldReady: m.state.WorldReady}
-			if m.state.Room != nil {
+			inLobby := m.state.Room != nil
+			if inLobby {
 				room = *m.state.Room
 				lobby.id, lobby.players, lobby.capacity = room.DiscordPartyID, len(m.state.Members), max(4, room.Capacity)
 			}
@@ -225,8 +256,9 @@ func (a *App) startDiscordPresence(ctx context.Context) {
 			}
 			lang = launcher.InterfaceLanguage(lang, launcher.SystemLanguage())
 			status := discordActivity(activity, lang, image, launcherStarted, lobby)
-			if developer {
-				status = discordDeveloperActivity(status, lang, developerImage, activity.Mode == "launcher")
+			status = discordActivityArtwork(status, lang, developerImage, activity.Mode == "launcher", inLobby, developer)
+			if !artworkAvailable.Load() && strings.HasPrefix(status.SmallImage, discordArtworkBase) {
+				status.SmallImage, status.SmallText = "", ""
 			}
 			return status, true
 		}, onJoin)
