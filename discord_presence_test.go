@@ -38,7 +38,7 @@ func TestDiscordActivityArtwork(t *testing.T) {
 		inLauncher, inLobby, developer bool
 		image, details                 string
 	}{
-		{"regular launcher", true, false, false, "", status.Details},
+		{"regular launcher", true, false, false, status.LargeImage, status.Details},
 		{"developer in launcher", true, false, true, discordDeveloperImage, "Разрабатываю Sintet"},
 		{"developer in Minecraft", false, false, true, discordMinecraftImage, status.Details},
 		{"developer in a lobby", false, true, true, discordLobbyImage, status.Details},
@@ -46,7 +46,7 @@ func TestDiscordActivityArtwork(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			actual := discordActivityArtwork(status, "ru", discordDeveloperImage, tc.inLauncher, tc.inLobby, tc.developer)
-			if actual.SmallImage != tc.image || actual.Details != tc.details || actual.LargeImage != status.LargeImage {
+			if actual.LargeImage != tc.image || actual.Details != tc.details || actual.SmallImage != "" {
 				t.Fatalf("unexpected Discord activity: %+v", actual)
 			}
 		})

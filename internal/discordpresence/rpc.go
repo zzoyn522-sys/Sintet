@@ -27,6 +27,7 @@ type Activity struct {
 	State      string
 	Started    int64
 	LargeImage string
+	LargeText  string
 	SmallImage string
 	SmallText  string
 	PartyID    string
@@ -163,7 +164,7 @@ func (c *connection) run(ctx context.Context, sample func() (Activity, bool), on
 			desired.SmallImage, desired.SmallText = "", ""
 		}
 		if desired.LargeImage == rejectedImage {
-			desired.LargeImage = ""
+			desired.LargeImage, desired.LargeText = "", ""
 		}
 		if enabled && (!sent || desired != last) && !time.Now().Before(next) {
 			if c.publish(&desired) != nil {
@@ -223,7 +224,11 @@ func (c *connection) publish(activity *Activity) error {
 		}
 		assets := map[string]string{}
 		if activity.LargeImage != "" {
-			assets["large_image"], assets["large_text"] = activity.LargeImage, "Sintet"
+			label := activity.LargeText
+			if label == "" {
+				label = "Sintet"
+			}
+			assets["large_image"], assets["large_text"] = activity.LargeImage, label
 		}
 		if activity.SmallImage != "" {
 			assets["small_image"], assets["small_text"] = activity.SmallImage, activity.SmallText

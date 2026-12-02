@@ -18,9 +18,9 @@ import (
 const discordApplicationID = "1573056089828630652"
 const discordLargeImage = "https://cdn.discordapp.com/app-icons/1573056089828630652/bbbbe4d04706cc2af1160eed90540c6d.png?size=512"
 const discordArtworkBase = "https://sintet.xyz/discord-presence/"
-const discordDeveloperImage = discordArtworkBase + "developer.png"
-const discordMinecraftImage = discordArtworkBase + "minecraft.png"
-const discordLobbyImage = discordArtworkBase + "lobby.png"
+const discordDeveloperImage = discordArtworkBase + "developer-3d.png"
+const discordMinecraftImage = discordArtworkBase + "minecraft-3d.png"
+const discordLobbyImage = discordArtworkBase + "lobby-3d.png"
 const discordInvitePrefix = "sd1."
 
 type discordCopy struct {
@@ -104,15 +104,15 @@ func discordActivityArtwork(status discordpresence.Activity, lang, developerImag
 		if !ok {
 			label = labels["en"]
 		}
-		status.SmallImage, status.SmallText = discordLobbyImage, label
+		status.LargeImage, status.LargeText = discordLobbyImage, label
 	case !inLauncher:
-		status.SmallImage, status.SmallText = discordMinecraftImage, "Minecraft: Java Edition"
+		status.LargeImage, status.LargeText = discordMinecraftImage, "Minecraft: Java Edition"
 	case developer:
 		copy, ok := discordDeveloperCopy[lang]
 		if !ok {
 			copy = discordDeveloperCopy["en"]
 		}
-		status.SmallImage, status.SmallText = developerImage, copy[1]
+		status.LargeImage, status.LargeText = developerImage, copy[1]
 		status.Details = copy[0]
 	}
 	return status
@@ -257,8 +257,8 @@ func (a *App) startDiscordPresence(ctx context.Context) {
 			lang = launcher.InterfaceLanguage(lang, launcher.SystemLanguage())
 			status := discordActivity(activity, lang, image, launcherStarted, lobby)
 			status = discordActivityArtwork(status, lang, developerImage, activity.Mode == "launcher", inLobby, developer)
-			if !artworkAvailable.Load() && strings.HasPrefix(status.SmallImage, discordArtworkBase) {
-				status.SmallImage, status.SmallText = "", ""
+			if !artworkAvailable.Load() && strings.HasPrefix(status.LargeImage, discordArtworkBase) {
+				status.LargeImage, status.LargeText = image, ""
 			}
 			return status, true
 		}, onJoin)
