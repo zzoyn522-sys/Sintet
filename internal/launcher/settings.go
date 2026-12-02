@@ -188,6 +188,7 @@ type LaunchOptions struct {
 	IdentityXUID             string
 	MinMemoryMB              int
 	MemoryMB                 int
+	AutoMemoryTotalMB        int
 	Width                    int
 	Height                   int
 	Fullscreen               bool
@@ -206,7 +207,11 @@ func (s Settings) LaunchOptions(total int) LaunchOptions {
 		}
 		backupInterval = time.Duration(minutes) * time.Minute
 	}
-	return LaunchOptions{WorldBackupInterval: backupInterval, MinMemoryMB: 512, MemoryMB: EffectiveMemory(s, total), Width: s.Width, Height: s.Height, Fullscreen: s.Fullscreen, JavaPath: s.JavaPath, JVMProfile: s.JVMProfile, InstanceMode: s.InstanceMode, GamePreferences: s.GamePreferences}
+	options := LaunchOptions{WorldBackupInterval: backupInterval, MinMemoryMB: 512, MemoryMB: EffectiveMemory(s, total), Width: s.Width, Height: s.Height, Fullscreen: s.Fullscreen, JavaPath: s.JavaPath, JVMProfile: s.JVMProfile, InstanceMode: s.InstanceMode, GamePreferences: s.GamePreferences}
+	if s.AutoMemory {
+		options.AutoMemoryTotalMB = total
+	}
+	return options
 }
 
 type JavaInfo struct {

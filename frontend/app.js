@@ -30,6 +30,21 @@ function page(id) {
 }
 reduceMotion.addEventListener('change',event=>{if(event.matches) pageTransition?.cancel()});
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>page(b.dataset.page));
+document.addEventListener('keydown', event => {
+ if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+ if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+ if (event.target instanceof HTMLElement && (event.target.isContentEditable ||
+  event.target.closest('input, textarea, select, [role="combobox"], [role="slider"], [role="tablist"], [role="listbox"], [role="menu"]'))) return;
+ if ($('dialog:modal, [popover]:popover-open:not(#toast)')) return;
+ const direction = event.key === 'ArrowRight' ? 1 : -1;
+ const current = navTabs.findIndex(button => button.classList.contains('active'));
+ const next = current < 0 ? navTabs.find(button => button.dataset.page === 'home') :
+  navTabs[(current + direction + navTabs.length) % navTabs.length];
+ if (!next) return;
+ event.preventDefault();
+ page(next.dataset.page);
+ if (navTabs.includes(document.activeElement)) next.focus({preventScroll:true});
+});
 $('#minimize').onclick=()=>{
  const app=window.go?.main?.App;
  if(app?.MinimizeLauncher)void app.MinimizeLauncher();else window.runtime?.WindowMinimise();
@@ -44,6 +59,19 @@ window.runtime?.EventsOn?.('sintet:tray-action',action=>{
  }
 });
 let toastTimer;
+function raiseToast(box) {
+ const dialogs = [...document.querySelectorAll('dialog:modal')];
+ const host = document.activeElement?.closest('dialog:modal') || dialogs.at(-1) || document.body;
+ if (box.matches(':popover-open')) box.hidePopover();
+ if (box.parentElement !== host) host.append(box);
+ box.showPopover();
+}
+document.addEventListener('toggle', event => {
+ const box = $('#toast');
+ if (box.classList.contains('visible') && event.target !== box && event.target.matches('dialog, [popover]')) {
+  raiseToast(box);
+ }
+}, true);
 function toast(text, action = null) {
  const box = $('#toast');
  const button = $('#toast-action');
@@ -52,6 +80,7 @@ function toast(text, action = null) {
  const dismiss = () => {
   clearTimeout(toastTimer);
   box.classList.remove('visible');
+  if (box.matches(':popover-open')) box.hidePopover();
   button.inert = true;
   button.onclick = null;
  };
@@ -61,6 +90,7 @@ function toast(text, action = null) {
  button.textContent = action?.label || '';
  button.onclick = action ? () => {dismiss();void action.run();} : null;
  box.classList.add('visible');
+ raiseToast(box);
  toastTimer = setTimeout(dismiss, action ? 6000 : 3500);
 }
 $('#nickname').value=storage.get('nickname','Player');

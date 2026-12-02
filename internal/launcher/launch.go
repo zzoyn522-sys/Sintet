@@ -71,6 +71,16 @@ func (s *Service) LaunchWithOptions(id, name string, options LaunchOptions) erro
 	if options.MinMemoryMB == 0 {
 		options.MinMemoryMB = 512
 	}
+	r, e := s.readReceipt(id)
+	if e != nil {
+		return fmt.Errorf("сначала установите выбранную версию")
+	}
+	var autoMemory *MemoryPlan
+	if options.AutoMemoryTotalMB > 0 {
+		plan := s.memoryForReceipt(r, options.InstanceMode, options.AutoMemoryTotalMB)
+		options.MemoryMB = plan.MemoryMB
+		autoMemory = &plan
+	}
 	if options.MinMemoryMB < 512 || options.MinMemoryMB > options.MemoryMB {
 		return fmt.Errorf("минимальная память должна быть не меньше 512 МБ и не превышать максимум")
 	}
@@ -85,10 +95,6 @@ func (s *Service) LaunchWithOptions(id, name string, options LaunchOptions) erro
 	if e := ValidateSettings(validation); e != nil {
 		return e
 	}
-	r, e := s.readReceipt(id)
-	if e != nil {
-		return fmt.Errorf("сначала установите выбранную версию")
-	}
 	s.mu.Lock()
 	if s.state.Busy || s.state.Running {
 		s.mu.Unlock()
@@ -96,7 +102,7 @@ func (s *Service) LaunchWithOptions(id, name string, options LaunchOptions) erro
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel = cancel
-	s.state = State{Busy: true, Profile: id, Stage: "Проверка файлов перед запуском"}
+	s.state = State{Busy: true, Profile: id, Stage: "Проверка файлов перед запуском", AutoMemory: autoMemory}
 	s.mu.Unlock()
 	go s.launch(ctx, cancel, r, name, options)
 	return nil

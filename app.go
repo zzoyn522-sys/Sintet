@@ -373,6 +373,7 @@ func (a *App) launchSharedInstance(id, name string, quickPlayPort int, openLobby
 				options.OverlayBuildPreset, options.OverlayBuildIcon = a.overlayBuildIcon(build.Icon)
 			}
 			if !build.UseGlobalSettings {
+				options.AutoMemoryTotalMB = 0
 				options.MinMemoryMB = build.MinMemoryMB
 				options.MemoryMB = build.MemoryMB
 				options.JavaPath = build.JavaPath
@@ -500,6 +501,16 @@ func (a *App) GetSettings() launcher.Configuration {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 	return a.configuration()
+}
+func (a *App) LaunchMemory(id, loader string) launcher.MemoryPlan {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	if strings.HasPrefix(id, "build-") {
+		if build, ok := a.workshopBuildByID(id); ok && !build.UseGlobalSettings {
+			return launcher.MemoryPlan{MemoryMB: build.MemoryMB}
+		}
+	}
+	return a.service.MemoryRecommendation(id, loader, a.settings.InstanceMode, systemMemoryMB())
 }
 func (a *App) SaveSettings(settings launcher.Settings, moveFiles bool) (launcher.Configuration, error) {
 	a.contentMu.Lock()

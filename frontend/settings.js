@@ -102,7 +102,41 @@
  localizeLanguageOptions(document.documentElement.lang||'en');
  window.addEventListener('sintet:settings',event=>localizeLanguageOptions(event.detail.config.interfaceLanguage||'en'));
  const maxMemory=()=>Math.max(1024,Math.min(131072,Math.floor((config?.systemMemoryMB||8192)/256)*256));
- function memory(){const auto=q('#auto-memory').checked;let value=Number(q('#memory-mb').value)||4096;if(auto)value=Math.max(1024,Math.min(4096,Math.floor((config?.systemMemoryMB||8192)/3/256)*256));q('#ram').disabled=auto;q('#memory-mb').disabled=auto;if(auto)q('#memory-mb').value=value;q('#ram').value=value;q('#ram-value').textContent=window.SintetLanguage.formatSize(value/1024,'gigabyte',value%1024?1:0,config?.interfaceLanguage)+(auto?' · '+window.SintetText.translate('Автоматически'):'')}
+ let memoryPlan;
+ const memorySize = value => window.SintetLanguage.formatSize(value / 1024, 'gigabyte', value % 1024 ? 1 : 0, config?.interfaceLanguage);
+ function memory() {
+  const auto = q('#auto-memory').checked;
+  const manual = q('#memory-mb');
+  const fallback = Math.max(1024, Math.min(4096, Math.floor((config?.systemMemoryMB || 8192) / 768) * 256));
+  const automaticValue = memoryPlan?.automatic ? memoryPlan.memoryMB : fallback;
+  const value = auto ? automaticValue : Number(manual.value) || 4096;
+  const t = window.SintetText;
+  q('#ram').disabled = manual.disabled = auto;
+  q('#ram').value = value;
+  q('#ram-value').textContent = memorySize(value) + (auto ? ' · ' + t.translate('Автоматически') : '');
+  const note = q('#memory-auto-note');
+  note.hidden = !auto || !memoryPlan;
+  if (note.hidden) return;
+  if (!memoryPlan.automatic) {
+   note.textContent = t.translate('Выбранная сборка использует свои настройки памяти.');
+  } else if (memoryPlan.memoryMB < memoryPlan.recommendedMB) {
+   note.textContent = t.format('Рекомендуется %s. Выделено %s, чтобы оставить память системе.', memorySize(memoryPlan.recommendedMB), memorySize(memoryPlan.memoryMB));
+  } else if (memoryPlan.mods > 0) {
+   note.textContent = t.format('Для сборки с %d модами выделено %s ОЗУ.', memoryPlan.mods, memorySize(value));
+  } else {
+   note.hidden = true;
+  }
+ }
+ function homeMemory() {
+  if (!config) return;
+  const value = memoryPlan && (!memoryPlan.automatic || config.settings.autoMemory) ? memoryPlan.memoryMB : config.effectiveMemoryMB;
+  q('#home-ram').textContent = memorySize(value);
+ }
+ window.addEventListener('sintet:launch-memory', event => {
+  memoryPlan = event.detail;
+  homeMemory();
+  memory();
+ });
  function javaMode(){const auto=q('#java-mode').value==='auto';q('#java-path').disabled=auto;q('#browse-java').disabled=auto;q('#check-java').disabled=auto;q('#java-info').textContent=auto?'Java загружается и выбирается по требованиям версии Minecraft':'Укажите java.exe подходящей версии. Проверка совместимости выполняется перед запуском.'}
  const backupInterval=q('#world-backup-minutes');
  const updateBackupControls=()=>{
@@ -116,7 +150,7 @@
  function fill(settings){q('#world-backup').checked=!!settings.worldBackup;backupInterval.value=String(settings.worldBackupMinutes||60);updateBackupControls();fillGamePreferences(settings.gamePreferences);q('#hide-overlay').checked=settings.overlayEnabled===false;q('#discord-presence').checked=settings.discordPresence!==false;for(const [field,id] of Object.entries(versionOptions))q('#'+id).checked=!!settings[field];q('#interface-language').value=settings.interfaceLanguage||'';window.SintetUI?.select.refresh(q('#interface-language'));q('#game-directory').value=settings.gameDirectory;q('#instance-mode').value=settings.instanceMode;q('#game-width').value=settings.width;q('#game-height').value=settings.height;q('#fullscreen').checked=settings.fullscreen;q('#java-mode').value=settings.javaPath?'custom':'auto';q('#java-path').value=settings.javaPath;q('#jvm-profile').value=settings.jvmProfile||'';window.SintetUI?.select.refresh(q('#jvm-profile'));q('#memory-mb').value=settings.memoryMB;q('#auto-memory').checked=settings.autoMemory;q('#game-start-action').value=settings.gameStartAction||'tray';q('#close-action').value=settings.closeAction||'quit';q('#minimize-to-tray').checked=!!settings.minimizeToTray;q('#start-with-windows').checked=!!settings.startWithWindows;q('#start-in-tray').checked=!!settings.startInTray;hotkey=settings.overlayHotkey||'Shift + Tab';q('#overlay-hotkey').value=hotkey;q('#apply-overlay-font').checked=settings.applyOverlayFont!==false;languageSelect.value=settings.workshopLanguage||'';q('#shader-language').value=settings.shaderLanguage||'';window.SintetUI?.select.refresh(q('#shader-language'));window.SintetUI?.select.refresh(languageSelect);behavior();q('#ram').max=maxMemory();q('#memory-mb').max=maxMemory();javaMode();memory();window.SintetUI?.select.refresh(q('#instance-mode'));window.SintetUI?.select.refresh(q('#java-mode'));window.SintetUI?.select.refresh(q('#game-start-action'));window.SintetUI?.select.refresh(q('#close-action'))}
  function behavior(){const enabled=q('#start-with-windows').checked;q('#start-in-tray').disabled=!enabled;q('#start-in-tray-label').classList.toggle('disabled',!enabled);q('#window-behavior-note').textContent=q('#game-start-action').value==='quit'?'Minecraft продолжит работать. Друзья и P2P отключатся после закрытия Sintet.':'Из трея можно открыть Sintet или завершить работу.'}
  function read(){return {worldBackup:q('#world-backup').checked,worldBackupMinutes:Number(backupInterval.value),gamePreferences:readGamePreferences(),interfaceLanguage:q('#interface-language').value,overlayEnabled:!q('#hide-overlay').checked,discordPresence:q('#discord-presence').checked,gameDirectory:q('#game-directory').value.trim(),instanceMode:q('#instance-mode').value,width:Number(q('#game-width').value),height:Number(q('#game-height').value),fullscreen:q('#fullscreen').checked,javaPath:q('#java-mode').value==='auto'?'':q('#java-path').value.trim(),jvmProfile:q('#jvm-profile').value,memoryMB:Number(q('#memory-mb').value),autoMemory:q('#auto-memory').checked,autoClose:false,gameStartAction:q('#game-start-action').value,closeAction:q('#close-action').value,minimizeToTray:q('#minimize-to-tray').checked,startWithWindows:q('#start-with-windows').checked,startInTray:q('#start-in-tray').checked,overlayHotkey:hotkey,applyOverlayFont:q('#apply-overlay-font').checked,workshopLanguage:languageSelect.value,shaderLanguage:q('#shader-language').value,...Object.fromEntries(Object.entries(versionOptions).map(([field,id])=>[field,q('#'+id).checked])),onlyInstalled:!!config.settings.onlyInstalled}}
- function publish(previous){window.SintetSettings.config=config;q('#home-ram').textContent=window.SintetLanguage.formatSize(config.effectiveMemoryMB/1024,'gigabyte',config.effectiveMemoryMB%1024?1:0,config.interfaceLanguage);window.dispatchEvent(new CustomEvent('sintet:settings',{detail:{config,rootChanged:previous!==undefined&&previous!==config.settings.gameDirectory}}));memory();q('#memory-system').textContent=window.SintetText.format('В системе %s',window.SintetLanguage.formatSize(config.systemMemoryMB/1024,'gigabyte',1))}
+ function publish(previous){window.SintetSettings.config=config;homeMemory();window.dispatchEvent(new CustomEvent('sintet:settings',{detail:{config,rootChanged:previous!==undefined&&previous!==config.settings.gameDirectory}}));memory();q('#memory-system').textContent=window.SintetText.format('В системе %s',window.SintetLanguage.formatSize(config.systemMemoryMB/1024,'gigabyte',1))}
  window.SintetSettings={config:null,ready:null};
  window.SintetSettings.ready=(async()=>{for(let i=0;i<100&&!window.go?.main?.App;i++)await new Promise(r=>setTimeout(r,100));api=window.go?.main?.App;if(!api){message('Запустите Sintet через Start.bat');return}try{config=await api.GetSettings();fill(config.settings);q('#save-settings').disabled=false;message(config.warning||'Настройки сохранены');publish();refreshCache()}catch(error){message(String(error))}})();
  fields.forEach(id=>q('#'+id).addEventListener('input',()=>{if(!saving)message('Есть несохранённые изменения')}));

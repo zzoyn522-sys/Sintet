@@ -18,29 +18,30 @@ import (
 )
 
 type State struct {
-	GameBridgeRun   string  `json:"-"`
-	GameVersion     string  `json:"-"`
-	GameLoader      string  `json:"-"`
-	GameBuild       string  `json:"-"`
-	GameStarted     int64   `json:"-"`
-	GameAccount     string  `json:"-"`
-	PID             int     `json:"pid,omitempty"`
-	Directory       string  `json:"directory,omitempty"`
-	Busy            bool    `json:"busy"`
-	Running         bool    `json:"running"`
-	Repairing       bool    `json:"-"`
-	RepairAvailable bool    `json:"repairAvailable,omitempty"`
-	Profile         string  `json:"profile"`
-	Stage           string  `json:"stage"`
-	Percent         float64 `json:"percent"`
-	Done            int64   `json:"done"`
-	Total           int64   `json:"total"`
-	Files           int64   `json:"files"`
-	FileCount       int64   `json:"fileCount"`
-	Error           string  `json:"error"`
-	LaunchWarning   string  `json:"launchWarning,omitempty"`
-	ErrorDetails    string  `json:"errorDetails,omitempty"`
-	Log             string  `json:"log"`
+	AutoMemory      *MemoryPlan `json:"autoMemory,omitempty"`
+	GameBridgeRun   string      `json:"-"`
+	GameVersion     string      `json:"-"`
+	GameLoader      string      `json:"-"`
+	GameBuild       string      `json:"-"`
+	GameStarted     int64       `json:"-"`
+	GameAccount     string      `json:"-"`
+	PID             int         `json:"pid,omitempty"`
+	Directory       string      `json:"directory,omitempty"`
+	Busy            bool        `json:"busy"`
+	Running         bool        `json:"running"`
+	Repairing       bool        `json:"-"`
+	RepairAvailable bool        `json:"repairAvailable,omitempty"`
+	Profile         string      `json:"profile"`
+	Stage           string      `json:"stage"`
+	Percent         float64     `json:"percent"`
+	Done            int64       `json:"done"`
+	Total           int64       `json:"total"`
+	Files           int64       `json:"files"`
+	FileCount       int64       `json:"fileCount"`
+	Error           string      `json:"error"`
+	LaunchWarning   string      `json:"launchWarning,omitempty"`
+	ErrorDetails    string      `json:"errorDetails,omitempty"`
+	Log             string      `json:"log"`
 }
 type Service struct {
 	Root          string

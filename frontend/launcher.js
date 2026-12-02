@@ -5,6 +5,16 @@
  try{selected=JSON.parse(localStorage.getItem('sintet.selectedProfile'))}catch{}
  const names={vanilla:'Vanilla',fabric:'Fabric',forge:'Forge',neoforge:'NeoForge'};
  const profileID=p=>p.id|| (p.loader==='vanilla'?p.base:`${p.loader}-${p.loaderVersion}-${p.base}`);
+ let memoryRequest = 0;
+ async function refreshMemory() {
+  const request = ++memoryRequest;
+  try {
+   const plan = selected && api?.LaunchMemory ? await api.LaunchMemory(profileID(selected), selected.loader) : null;
+   if (request === memoryRequest) window.dispatchEvent(new CustomEvent('sintet:launch-memory', {detail:plan}));
+  } catch (error) {
+   console.error(error);
+  }
+ }
  const isBuild=p=>p?.id?.startsWith('build-');
  const installed=p=>!!p&&installs.some(item=>item.id===profileID(p));
  const canDeleteVersion=()=>!!api&&installed(selected)&&!isBuild(selected)&&!busy&&!running&&!resolving&&!deletingVersion&&!window.Sintedot.active();
@@ -14,7 +24,7 @@
  function positionVersions(){if(!isOpen())return;const rect=q('#version').getBoundingClientRect(),gap=7;const width=Math.min(Math.max(rect.width,280),innerWidth-24);const height=Math.max(0,Math.min(350,innerHeight-rect.bottom-gap-12));popover.style.width=width+'px';popover.style.height=height+'px';popover.style.left=Math.max(12,Math.min(rect.right-width,innerWidth-width-12))+'px';popover.style.top=(rect.bottom+gap)+'px'}
  function updateButton(){const remove=q('#delete-version-home');remove.hidden=isBuild(selected);remove.disabled=!canDeleteVersion();q('#sintedot-home').disabled=!api||!selected||!installed(selected)||busy||running||resolving;q('#open-profile-folder').disabled=!api||!selected||!installed(selected)||resolving;q('#play').disabled=!selected||busy||running||resolving||window.Sintedot.active();q('#play').textContent=running?'Игра запущена':(busy||window.Sintedot.active())?'Подождите…':resolving?'Выбор версии…':selected?(installed(selected)?'Играть':'Установить'):'Выберите версию';window.SintetBuildIcon.render(q('#launch-game-icon'),isBuild(selected)?selected.icon||'grass':'minecraft');if(selected){q('#version-text').textContent=label(selected);const icon=q('#version-icon');icon.hidden=!isBuild(selected);window.SintetBuildIcon.render(icon,isBuild(selected)?selected.icon||'grass':'');q('#selected-version').textContent=selected.base;q('#version').classList.toggle('installed',installed(selected));q('.current-game>div>span').textContent=`${names[selected.loader]} · Java Edition`}}
  function seedVariants(){const keys=new Set();const list=[];for(const installedProfile of installs){const p=installedProfile.id?.startsWith('build-')?{...installedProfile}:{base:installedProfile.base,loader:installedProfile.loader,loaderVersion:installedProfile.loaderVersion};const key=p.id||p.base+'/'+p.loader;if(!keys.has(key)){keys.add(key);list.push(p)}}for(const p of [...variants,...catalog.map(v=>({base:v.id,loader:'vanilla',loaderVersion:''}))]){const key=p.base+'/'+p.loader;if(!keys.has(key)){keys.add(key);list.push(p)}}const order=new Map(catalog.map((v,i)=>[v.id,i])),rank={forge:0,fabric:1,neoforge:2,vanilla:3};list.sort((a,b)=>(order.get(a.base)??9999)-(order.get(b.base)??9999)||rank[a.loader]-rank[b.loader]||String(a.name||'').localeCompare(String(b.name||''),'ru'));variants=list}
- async function choose(entry){const request=++selectionRequest;closeVersions();resolving=true;updateButton();try{const value={...entry};if(value.loader!=='vanilla'&&!value.loaderVersion){const builds=await api.LoaderVersions(value.base,value.loader);if(!builds?.length)throw Error('Для этой версии загрузчик недоступен');value.loaderVersion=builds[0]}if(request!==selectionRequest)return;selected=value;try{localStorage.setItem('sintet.selectedProfile',JSON.stringify(selected))}catch{}q('#version').focus()}catch(e){if(request===selectionRequest)toast(String(e))}finally{if(request===selectionRequest){resolving=false;updateButton()}}}
+ async function choose(entry){const request=++selectionRequest;closeVersions();resolving=true;updateButton();try{const value={...entry};if(value.loader!=='vanilla'&&!value.loaderVersion){const builds=await api.LoaderVersions(value.base,value.loader);if(!builds?.length)throw Error('Для этой версии загрузчик недоступен');value.loaderVersion=builds[0]}if(request!==selectionRequest)return;selected=value;void refreshMemory();try{localStorage.setItem('sintet.selectedProfile',JSON.stringify(selected))}catch{}q('#version').focus()}catch(e){if(request===selectionRequest)toast(String(e))}finally{if(request===selectionRequest){resolving=false;updateButton()}}}
  function visibleVersion(version,type,settings){
   if(isBuild(version))return true;
   const id=version.base.toLowerCase();
@@ -108,10 +118,12 @@
    try{localStorage.setItem('sintet.selectedProfile',JSON.stringify(selected))}catch{}
   }
   seedVariants();updateButton();
+  void refreshMemory();
   if(isOpen())renderVersions();
  }
  window.addEventListener('sintet:builds',()=>{if(api)refreshInstalled().catch(e=>toast(String(e)))});
- window.addEventListener('sintet:p2p-profile',async event=>{if(!api)return;try{await refreshInstalled();const entry=installs.find(p=>p.id===event.detail.id);if(entry){selected=entry;localStorage.setItem('sintet.selectedProfile',JSON.stringify(selected));updateButton()}}catch(e){toast(String(e))}});
+ window.addEventListener('sintet:mods-changed', () => void refreshMemory());
+ window.addEventListener('sintet:p2p-profile',async event=>{if(!api)return;try{await refreshInstalled();const entry=installs.find(p=>p.id===event.detail.id);if(entry){selected=entry;localStorage.setItem('sintet.selectedProfile',JSON.stringify(selected));updateButton();void refreshMemory()}}catch(e){toast(String(e))}});
  async function install(profile=selected){
   if(window.SintetNetwork.offline){toast(window.SintetNetwork.message);return}
   busy=true;updateButton();
@@ -332,6 +344,11 @@
     toast('Установка завершена. Можно играть.');
    }
    if(state.stage!==previousStage&&state.error)toast(state.error);
+   if(state.running && !wasRunning && state.autoMemory?.mods > 50 && !state.launchWarning){
+    const {mods, memoryMB}=state.autoMemory;
+    const size=window.SintetLanguage.formatSize(memoryMB/1024,'gigabyte',memoryMB%1024?1:0);
+    toast(window.SintetText.format('Для сборки с %d модами выделено %s ОЗУ.', mods, size));
+   }
    if(state.running&&state.launchWarning&&state.launchWarning!==previousLaunchWarning)toast(state.launchWarning);
    previousLaunchWarning=state.running?state.launchWarning||'':'';
    if(logDialog.open&&(state.log||state.error)&&(busy||running||wasBusy||wasRunning||state.stage!==previousStage))await refreshGameLog();
@@ -342,7 +359,10 @@
   const data=await api.ListVersions();
   catalog=data.versions;
   seedVariants();
-  if(!selected&&data.latest)selected={base:data.latest,loader:'vanilla',loaderVersion:''};
+  if(!selected&&data.latest){
+   selected={base:data.latest,loader:'vanilla',loaderVersion:''};
+   void refreshMemory();
+  }
   updateButton();
   if(isOpen())renderVersions();
   if(!window.SintetNetwork.offline)void loadVariantCatalog();
@@ -355,6 +375,7 @@
   try{
    await refreshInstalled();
    if(!selected||!names[selected.loader]||!installed(selected)&&window.SintetNetwork.offline)selected=installs.find(p=>p.loader==='vanilla')||installs[0]||null;
+   void refreshMemory();
    updateButton();
    await poll();
    setInterval(poll,500);
@@ -371,6 +392,6 @@
  });
  document.addEventListener('pointerdown',event=>{if(isOpen()&&!popover.contains(event.target)&&!q('#version').contains(event.target))closeVersions()});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&isOpen()){event.preventDefault();closeVersions();q('#version').focus()}});q('#version').addEventListener('keydown',event=>{if(event.key==='ArrowDown'&&!isOpen()){event.preventDefault();q('#version').click()}});window.addEventListener('resize',positionVersions);document.addEventListener('scroll',event=>{if(isOpen()&&!popover.contains(event.target))positionVersions()},true);
  window.addEventListener('sintet:news-layout',closeVersions);
- window.addEventListener('sintet:settings',()=>{if(isOpen())renderVersions()});
+ window.addEventListener('sintet:settings',()=>{if(isOpen())renderVersions();if(api)void refreshMemory()});
  window.addEventListener('sintet:settings',async event=>{if(event.detail.rootChanged&&api){closeVersions();previousStage='';try{const data=await api.ListVersions();catalog=data.versions;variants=[];await refreshInstalled();await poll();loadVariantCatalog()}catch(e){toast(String(e))}}});init();
 })();

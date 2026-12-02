@@ -1,4 +1,7 @@
 window.SintetLanguageCatalog = {
+ "Выбранная сборка использует свои настройки памяти.": ["The selected modpack uses its own memory settings.", "Выбранная сборка использует свои настройки памяти.", "Вибрана збірка використовує власні налаштування пам’яті.", "O modpack selecionado usa suas próprias configurações de memória.", "El modpack seleccionado usa su propia configuración de memoria."],
+ "Рекомендуется %s. Выделено %s, чтобы оставить память системе.": ["%s recommended. Allocated %s to leave memory available for the system.", "Рекомендуется %s. Выделено %s, чтобы оставить память системе.", "Рекомендовано %s. Виділено %s, щоб залишити пам’ять системі.", "%s recomendado. %s alocado para deixar memória disponível para o sistema.", "Se recomiendan %s. Se asignaron %s para dejar memoria disponible para el sistema."],
+ "Для сборки с %d модами выделено %s ОЗУ.": ["Allocated RAM for %d mods: %s.", "Для сборки с %d модами выделено %s ОЗУ.", "Для збірки з %d модами виділено %s ОЗП.", "RAM alocada para %d mods: %s.", "RAM asignada para %d mods: %s."],
  "Любая платформа": ["Any platform", "Любая платформа", "Будь-яка платформа", "Qualquer plataforma", "Cualquier plataforma"],
  "Паркур": ["Parkour", "Паркур", "Паркур", "Parkour", "Parkour"],
  "Головоломки": ["Puzzles", "Головоломки", "Головоломки", "Puzzles", "Rompecabezas"],

@@ -21,11 +21,13 @@ html{font-size:15px;font-weight:500}.brand{font-size:22px;font-weight:700}.heade
 
 
 #toast {
- display:flex;align-items:center;gap:12px;z-index:40;
+ display:flex;align-items:center;gap:12px;inset:auto auto 45px 50%;margin:0;
  max-width:calc(100vw - 32px);white-space:normal;overflow-wrap:anywhere;
  color:var(--custom-text,#eee);background:var(--launcher-surface,#292929);
  border-radius:var(--launcher-radius,10px);
 }
+#toast:not(:popover-open) {display:none}
+#memory-auto-note[hidden] {display:none}
 #toast-action {
  flex:none;padding:5px 8px;border-radius:var(--button-radius,6px);color:inherit;font-size:12px;font-weight:650;
  background:color-mix(in srgb,currentColor 10%,transparent);
