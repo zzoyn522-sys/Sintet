@@ -22,6 +22,14 @@ type OptimizationPlan struct {
 	Rollback bool `json:"rollback"`
 }
 
+type OptimizationReport struct {
+	Installed int      `json:"installed"`
+	Skipped   []string `json:"skipped"`
+	Verified  bool     `json:"verified"`
+}
+
+type OptimizationCheck func(context.Context, Target, string, map[string]Installed, bool) error
+
 type optimizationMod struct {
 	id, name string
 }
@@ -35,17 +43,35 @@ var (
 	fabricAPI = optimizationMod{"P7dR8mSH", "Fabric API"}
 	modernFix = optimizationMod{"nmDcB62a", "ModernFix"}
 	immediate = optimizationMod{"5ZwdcRci", "ImmediatelyFast"}
+	lux       = optimizationMod{"Ps1zyz6x", "ScalableLux"}
 )
 
 func (m *Manager) PrepareOptimization(ctx context.Context, target Target, tuneJava bool) (Plan, error) {
+	return m.prepareOptimization(ctx, target, tuneJava, 0, "", nil)
+}
+
+func (m *Manager) PrepareSharedOptimization(ctx context.Context, target Target, version int, account string, blocked []string) (Plan, error) {
+	return m.prepareOptimization(ctx, target, false, version, account, blocked)
+}
+
+func (m *Manager) prepareOptimization(ctx context.Context, target Target, tuneJava bool, draftVersion int, owner string, blocked []string) (Plan, error) {
 	inventory, err := readOptimizationInventory(target.Directory)
 	if err != nil {
 		return Plan{}, err
 	}
 	p := Plan{Kind: "mods", Target: target, Entries: []PlanEntry{}, Warnings: []string{}, Created: time.Now(),
+		DraftVersion: draftVersion, optimizationOwner: owner,
 		optimizationSource: inventory.signature, Optimization: &OptimizationPlan{
 			Java: tuneJava && !OptimizationEnabled(target.Directory), Rollback: canRollbackOptimization(target.Directory),
 		}}
+	for _, id := range blocked {
+		inventory.mods[id] = true
+	}
+	if target.SharedID != "" {
+		p.Target.Directory = ""
+		p.Optimization.Rollback = false
+		p.Warnings = append(p.Warnings, "Изменения сохранятся в общем черновике. Настройки Java останутся локальными.")
+	}
 	if target.Loader == "" || target.Loader == "vanilla" {
 		p.Warnings = append(p.Warnings, "Для установки модов нужен загрузчик. Версия и загрузчик сборки сохранятся.")
 	} else if workshopLoader(target.Loader) != "" {
@@ -58,16 +84,26 @@ func (m *Manager) PrepareOptimization(ctx context.Context, target Target, tuneJa
 }
 
 func (m *Manager) ApplyOptimization(ctx context.Context, id string, target Target, tuneJava bool) error {
+	_, err := m.ApplyOptimizationChecked(ctx, id, target, tuneJava, 0, "", nil)
+	return err
+}
+
+func (m *Manager) ApplyOptimizationChecked(ctx context.Context, id string, target Target, tuneJava bool, draftVersion int, owner string, check OptimizationCheck) (OptimizationReport, error) {
+	var report OptimizationReport
+	expected := target
+	if target.SharedID != "" {
+		expected.Directory = ""
+	}
 	m.mu.Lock()
 	p, ok := m.plans[id]
 	if !ok || p.Optimization == nil || time.Since(p.Created) > 10*time.Minute ||
-		p.Target != target || p.Optimization.Java && !tuneJava {
+		p.Target != expected || p.DraftVersion != draftVersion || p.optimizationOwner != owner || p.Optimization.Java && !tuneJava {
 		m.mu.Unlock()
-		return errors.New("сборка изменилась; проверь план оптимизации ещё раз")
+		return report, errors.New("сборка изменилась; проверь план оптимизации ещё раз")
 	}
 	if m.state.Busy {
 		m.mu.Unlock()
-		return errors.New("дождись завершения текущей операции")
+		return report, errors.New("дождись завершения текущей операции")
 	}
 	delete(m.plans, id)
 	previous := m.state
@@ -78,7 +114,17 @@ func (m *Manager) ApplyOptimization(ctx context.Context, id string, target Targe
 		m.state = previous
 		m.mu.Unlock()
 	}()
-	return m.install(ctx, p)
+	p.Target = target
+	p.optimizationCheck, p.optimizationReport = check, &report
+	if target.SharedID != "" {
+		inventory, err := readOptimizationInventory(target.Directory)
+		if err != nil {
+			return report, err
+		}
+		p.optimizationSource = inventory.signature
+	}
+	err := m.install(ctx, p)
+	return report, err
 }
 
 func (m *Manager) selectOptimizationMods(ctx context.Context, p *Plan, inventory optimizationInventory) {
@@ -92,6 +138,10 @@ func (m *Manager) selectOptimizationMods(ctx context.Context, p *Plan, inventory
 		renderer = indium
 	}
 	choices := []optimizationMod{lithium, ferrite, modernFix}
+	if (p.Target.Loader == "fabric" || p.Target.Loader == "neoforge") &&
+		!containsAnyMod(inventory, "starlight", "phosphor", "c2me", "scalablelux") {
+		choices = append(choices, lux)
+	}
 	if !containsAnyMod(inventory, "optifine", "optifabric", "lunar", "lunarclient", "labymod", "vulkanmod", "canvas") {
 		choices = append(choices, immediate)
 	}
@@ -125,6 +175,14 @@ func (m *Manager) selectOptimizationMods(ctx context.Context, p *Plan, inventory
 			continue
 		case !mergeOptimizationEntries(p, entries):
 			p.Warnings = append(p.Warnings, fmt.Sprintf("%s пропущен из-за конфликта зависимостей.", mod.name))
+		default:
+			group := make([]string, 0, len(entries))
+			for _, entry := range entries {
+				if !entry.Installed {
+					group = append(group, key(entry.Project.Provider, entry.Version.Project))
+				}
+			}
+			p.optimizationGroups = append(p.optimizationGroups, group)
 		}
 	}
 }
@@ -234,7 +292,7 @@ type optimizationInventory struct {
 }
 
 func (i optimizationInventory) has(project, id string) bool {
-	if i.mods[id] {
+	if i.mods[id] || i.mods["modrinth:"+project] {
 		return true
 	}
 	record := i.records[key("modrinth", project)]

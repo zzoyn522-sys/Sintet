@@ -715,7 +715,7 @@
    <section id="ws-build-optimization-card" class="ws-build-wide ws-build-optimization-card" aria-labelledby="ws-build-optimization-heading" hidden>
     <div class="ws-build-optimization-copy">
      <span class="ws-optimization-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 9-12h-6l1-8Z"/></svg></span>
-     <div><h2 id="ws-build-optimization-heading">Оптимизация сборки</h2><p>Подбирает моды для рендера, загрузки и памяти под эту версию Minecraft.</p></div>
+     <div><h2 id="ws-build-optimization-heading">Оптимизация сборки</h2><p id="ws-build-optimization-description">Подбирает моды для рендера, загрузки и памяти под эту версию Minecraft.</p></div>
     </div>
     <button type="button" id="ws-build-optimize" class="soft-button"><span>Оптимизировать</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
    </section>
@@ -770,7 +770,8 @@
  </header>
  <div class="ws-optimization-body">
   <p class="ws-optimization-note">Ускоряет рендер и работу игры за счёт совместимых модов и настроек Java. Разрешение, дальность и графические настройки сохраняются.</p>
-  <p class="ws-optimization-warning">Новые моды могут конфликтовать с конкретной сборкой. Проверь запуск после установки. Изменения можно откатить.</p>
+  <p class="ws-optimization-warning">Моды проверяются на зависимости и известные конфликты. Для проверки запуска можно открыть временную копию Minecraft.</p>
+  <label class="ws-build-check"><input type="checkbox" id="ws-optimization-check-launch"> Проверить запуск Minecraft перед применением</label>
   <ul id="ws-optimization-changes" class="ws-optimization-changes" hidden></ul>
   <ul id="ws-optimization-warnings" class="ws-optimization-warnings" hidden></ul>
   <progress id="ws-optimization-progress" class="ws-optimization-progress" max="100" aria-label="Ход оптимизации" hidden></progress>

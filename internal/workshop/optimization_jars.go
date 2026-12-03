@@ -2,6 +2,7 @@ package workshop
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -9,6 +10,37 @@ import (
 	"sort"
 	"strings"
 )
+
+func selectVerifiedOptimization(ctx context.Context, plan Plan, stage string, additions map[string]Installed) (map[string]Installed, error) {
+	if err := validateOptimizationJars(ctx, plan.Target, stage, additions); err == nil {
+		return additions, nil
+	}
+	selected := map[string]Installed{}
+	for _, group := range plan.optimizationGroups {
+		trial := make(map[string]Installed, len(selected)+len(group))
+		for k, mod := range selected {
+			trial[k] = mod
+		}
+		for _, k := range group {
+			if mod, ok := additions[k]; ok {
+				trial[k] = mod
+			}
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if err := validateOptimizationJars(ctx, plan.Target, stage, trial); err != nil {
+			plan.optimizationReport.Skipped = append(plan.optimizationReport.Skipped, err.Error())
+			continue
+		}
+		selected = trial
+	}
+	if len(selected) == 0 && !plan.Optimization.Java {
+		return nil, fmt.Errorf("после проверки не осталось совместимых изменений: %w",
+			errors.New(strings.Join(plan.optimizationReport.Skipped, "; ")))
+	}
+	return selected, nil
+}
 
 func validateOptimizationJars(ctx context.Context, target Target, stage string, additions map[string]Installed) error {
 	if len(additions) == 0 {
@@ -21,6 +53,7 @@ func validateOptimizationJars(ctx context.Context, target Target, stage string, 
 	}
 	before := make(map[string]rangeMod, len(local))
 	provided, added := map[string][]string{}, map[string][]string{}
+	primary := map[string]string{}
 	for _, item := range local {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -33,6 +66,9 @@ func validateOptimizationJars(ctx context.Context, target Target, stage string, 
 			continue
 		}
 		before[item.Name()] = meta
+		for id := range meta.primary {
+			primary[id] = item.Name()
+		}
 		for id, versions := range meta.ids {
 			provided[id] = append(provided[id], versions...)
 		}
@@ -57,6 +93,12 @@ func validateOptimizationJars(ctx context.Context, target Target, stage string, 
 			return fmt.Errorf("не удалось проверить метаданные мода %s", file)
 		}
 		incoming[file] = metadata
+		for id := range metadata.primary {
+			if previous := primary[id]; previous != "" {
+				return fmt.Errorf("%s: мод %s уже есть в %s", file, id, previous)
+			}
+			primary[id] = file
+		}
 		for id, versions := range metadata.ids {
 			added[id] = append(added[id], versions...)
 			provided[id] = append(provided[id], versions...)
@@ -71,8 +113,9 @@ func validateOptimizationJars(ctx context.Context, target Target, stage string, 
 			return fmt.Errorf("%s: JAR не подходит для Minecraft %s", file, target.Game)
 		}
 		loaderID := map[string]string{"fabric": "fabricloader", "quilt": "quilt_loader", "forge": "forge", "neoforge": "neoforge"}[target.Loader]
-		if target.LoaderVersion != "" && !matchesAll(target.LoaderVersion, meta.runtime[loaderID]) {
-			return fmt.Errorf("%s: JAR не подходит для загрузчика %s", file, target.LoaderVersion)
+		version := strings.TrimSuffix(strings.TrimPrefix(target.LoaderVersion, target.Game+"-"), "-"+target.Game)
+		if version != "" && !matchesAll(version, meta.runtime[loaderID]) {
+			return fmt.Errorf("%s: JAR не подходит для загрузчика %s", file, version)
 		}
 		for id, rules := range meta.deps {
 			if !satisfiesVersions(provided[id], rules) {

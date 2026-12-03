@@ -78,7 +78,7 @@ func (a *App) runSharedSintedot(targetID, id, mode string, options workshop.Sint
 	target := workshop.Target{ID: targetID, Name: build.Name, Game: build.Game, Loader: build.Loader, Directory: workspace, SharedID: id}
 	return a.workshop.RunSintedotWithOptions(m.ctx, target, mode, notes, options, workshop.SintedotHooks{
 		Prepare: func(ctx context.Context, report func(string, float64)) error {
-			return m.prepareSharedSintedot(ctx, s, build, target, options.DryRun, report)
+			return m.prepareSharedSintedot(ctx, s, build, target, options.DryRun, true, report)
 		},
 		Commit: func(ctx context.Context, stage string) error {
 			active, err := m.session()
@@ -182,7 +182,7 @@ func sharedSintedotPatchPresent(current, mods []sharedBuildMod, disabled []strin
 	return true
 }
 
-func (m *sharedBuildManager) prepareSharedSintedot(ctx context.Context, s sharedBuildSession, build SharedBuild, target workshop.Target, preview bool, report func(string, float64)) error {
+func (m *sharedBuildManager) prepareSharedSintedot(ctx context.Context, s sharedBuildSession, build SharedBuild, target workshop.Target, preview, identifyVersions bool, report func(string, float64)) error {
 	enabled := make([]sharedBuildMod, 0, len(build.Mods))
 	for _, mod := range build.Mods {
 		if mod.Enabled {
@@ -229,6 +229,18 @@ func (m *sharedBuildManager) prepareSharedSintedot(ctx context.Context, s shared
 			continue
 		}
 		key := provider + ":" + project
+		if !identifyVersions {
+			entry := workshop.Installed{Provider: provider, Project: project, Filename: name, Name: mod.Metadata.Name,
+				Hash: mod.File.SHA256, SHA1: mod.File.SHA1, Icon: mod.Metadata.Icon}
+			for _, source := range mod.File.Sources {
+				if source.Provider == provider {
+					entry.URL = source.URL
+					break
+				}
+			}
+			records[key] = entry
+			continue
+		}
 		if _, ok := lists[key]; !ok {
 			rows, _ := m.app.workshop.Client.Versions(ctx, provider, project, target.Game, target.Loader)
 			lists[key] = rows

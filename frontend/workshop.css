@@ -1668,6 +1668,7 @@ html[data-launcher-accent] .ws-workshop-settings > footer .primary:not(:disabled
   background: linear-gradient(108deg, #5cc38c23, #5cc38c05 72%), var(--build-card, #222);
 }
 .ws-build-optimization-card[hidden] { display: none; }
+#ws-build-panel-mods > .ws-build-optimization-card { margin-bottom: 13px; }
 .ws-build-optimization-copy { display: flex; align-items: center; gap: 13px; flex: 1 1 270px; }
 .ws-build-optimization-copy h2 { margin: 0 0 4px; font-size: 15px; }
 .ws-build-optimization-copy p { margin: 0; color: var(--build-muted, #bcbcbc); font-size: 12px; line-height: 1.45; }

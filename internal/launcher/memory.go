@@ -39,10 +39,14 @@ func (s *Service) MemoryRecommendation(id, loader, mode string, total int) Memor
 }
 
 func (s *Service) memoryForReceipt(r Receipt, mode string, total int) MemoryPlan {
-	if r.Loader == "" || r.Loader == "vanilla" {
+	return planMemoryForDirectory(s.gameDirectory(r, mode), total, r.Loader)
+}
+
+func planMemoryForDirectory(directory string, total int, loader string) MemoryPlan {
+	if loader == "" || loader == "vanilla" {
 		return recommendMemory(total, 0, false)
 	}
-	entries, _ := os.ReadDir(filepath.Join(s.gameDirectory(r, mode), "mods"))
+	entries, _ := os.ReadDir(filepath.Join(directory, "mods"))
 	mods := 0
 	for _, entry := range entries {
 		if entry.Type().IsRegular() && strings.EqualFold(filepath.Ext(entry.Name()), ".jar") {

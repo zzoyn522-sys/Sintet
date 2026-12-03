@@ -1272,7 +1272,8 @@ async function refreshBuildList(request){
    const busy=!!latest.installing;
    q('#ws-build-save').disabled=busy;
    q('#ws-build-duplicate').disabled=busy||!latest.installed;
-   q('#ws-build-optimization-card').hidden=!!activeSintedotBuild||busy||!latest.installed;
+   q('#ws-build-optimization-card').hidden=!activeSintedotBuild&&(busy||!latest.installed);
+   q('#ws-build-optimize').disabled=!activeSintedotBuild&&(busy||!latest.installed);
    q('#ws-build-export-pack').disabled=exportingPack||busy||!latest.installed;
    q('#ws-build-delete').disabled=busy;
    q('#ws-build-apply-variant').disabled=busy;
@@ -1670,6 +1671,7 @@ const optimizationApply=q('#ws-optimization-apply');
 const optimizationRollback=q('#ws-optimization-rollback');
 const optimizationRetry=q('#ws-optimization-retry');
 const optimizationClose=q('#ws-optimization-close');
+const optimizationCheckLaunch=q('#ws-optimization-check-launch');
 let optimizationBuild=null, optimizationPlan=null, optimizationRequest=0, optimizationBusy=false;
 
 function optimizationRows(id, rows){
@@ -1681,6 +1683,8 @@ async function openOptimization(build){
  if(!build||optimizationBusy)return;
  const request=++optimizationRequest;
  optimizationBuild=build;
+ optimizationCheckLaunch.checked=false;
+ optimizationCheckLaunch.disabled=build.canVerify===false;
  optimizationPlan=null;
  optimizationApply.disabled=true;
  optimizationRollback.hidden=optimizationRetry.hidden=true;
@@ -1724,6 +1728,7 @@ async function changeOptimization(rollback){
  optimizationBusy=true;
  optimizationDialog.setAttribute('aria-busy','true');
  optimizationClose.disabled=optimizationApply.disabled=optimizationRollback.disabled=true;
+ optimizationCheckLaunch.disabled=true;
  optimizationStatus.textContent=rollback?'Восстанавливаю файлы сборки…':'Скачиваю проверенные файлы и применяю настройки…';
  const progress=q('#ws-optimization-progress');
  progress.hidden=rollback;
@@ -1737,14 +1742,18 @@ async function changeOptimization(rollback){
   }catch{}
  },240);
  try{
+  let report;
   if(rollback)await api.RollbackWorkshopOptimization(build.id);
-  else await api.ApplyWorkshopOptimization(build.id,optimizationPlan.id);
+  else report=await api.ApplyWorkshopOptimization(build.id,optimizationPlan.id,optimizationCheckLaunch.checked);
   window.dispatchEvent(new CustomEvent('sintet:mods-changed',{detail:{id:build.id}}));
   optimizationRows('#ws-optimization-changes',[]);
-  optimizationRows('#ws-optimization-warnings',[]);
-  optimizationStatus.textContent=rollback?'Оптимизация отменена.':'Оптимизация применена. Можно запускать сборку.';
+  optimizationRows('#ws-optimization-warnings',(report?.skipped||[]).map(reason=>node('li','',reason)));
+  const sharedStatus=optimizationPlan.target?.requiresApproval?'Моды отправлены лидеру на подтверждение.':'Изменения сохранены в общем черновике.';
+  const status=rollback?'Оптимизация отменена.':build.shared?sharedStatus:'Оптимизация применена. Можно запускать сборку.';
+  optimizationStatus.replaceChildren(document.createTextNode(status));
+  if(report?.verified)optimizationStatus.append(document.createElement('br'),document.createTextNode('Запуск до главного меню проверен.'));
   optimizationPlan=rollback?null:optimizationPlan;
-  optimizationRollback.hidden=rollback;
+  optimizationRollback.hidden=rollback||!!build.shared;
  }catch(e){
   optimizationStatus.textContent=error(e);
   optimizationRollback.hidden=true;
@@ -1763,7 +1772,10 @@ optimizationRetry.onclick=()=>openOptimization(optimizationBuild);
 optimizationClose.onclick=()=>optimizationDialog.close();
 optimizationDialog.oncancel=event=>{if(optimizationBusy)event.preventDefault()};
 optimizationDialog.onclose=()=>{optimizationRequest++};
-q('#ws-build-optimize').onclick=()=>openOptimization(activeBuild);
+q('#ws-build-optimize').onclick=()=>{
+ if(activeSintedotBuild)void openOptimization({id:'shared:'+activeSintedotBuild.id,name:activeSintedotBuild.name,shared:true,canVerify:!!activeBuild?.installed});
+ else void openOptimization(activeBuild);
+};
 
 function configureSharedBuildSettings(shared){
  const external=!!shared&&(!shared.origin_profile||activeBuild.id!==shared.origin_profile);
@@ -1772,7 +1784,14 @@ function configureSharedBuildSettings(shared){
  manageBuildDialog.classList.toggle('shared-build-linked',!!shared);
  manageBuildDialog.classList.toggle('shared-build-external',external);
  q('#ws-build-tab-performance').hidden=unprepared;
- q('#ws-build-optimization-card').hidden=!!shared||!activeBuild.installed||!!activeBuild.installing;
+ const optimizationCard=q('#ws-build-optimization-card');
+ if(unprepared)q('#ws-build-panel-mods').prepend(optimizationCard);
+ else q('#ws-build-sintedot').before(optimizationCard);
+ optimizationCard.hidden=!shared&&(!activeBuild.installed||!!activeBuild.installing);
+ q('#ws-build-optimize').disabled=!shared&&(!activeBuild.installed||!!activeBuild.installing);
+ q('#ws-build-optimization-description').textContent=unprepared
+  ?'Можно проверить и оптимизировать общий черновик. Проверка запуска доступна после подготовки сборки.'
+  :'Подбирает моды для рендера, загрузки и памяти под эту версию Minecraft.';
  q('#ws-build-tab-general').hidden=unprepared;
  activeSintedotBuild=shared;
  q('#ws-shared-sintedot').hidden=!shared;

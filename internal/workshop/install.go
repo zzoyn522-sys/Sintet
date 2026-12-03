@@ -45,6 +45,10 @@ type PlanEntry struct {
 type Plan struct {
 	maintenance        bool
 	optimizationSource string
+	optimizationOwner  string
+	optimizationGroups [][]string
+	optimizationReport *OptimizationReport
+	optimizationCheck  OptimizationCheck
 	world              string
 	Optimization       *OptimizationPlan `json:"optimization,omitempty"`
 	Destination        string            `json:"destination,omitempty"`
@@ -495,6 +499,29 @@ func (m *Manager) install(ctx context.Context, plan Plan) error {
 	if err := ctx.Err(); err != nil {
 		return errors.New("установка отменена")
 	}
+	if plan.Optimization != nil {
+		additions := make(map[string]Installed, len(files))
+		for _, file := range files {
+			v, p := file.entry.Version, file.entry.Project
+			additions[key(p.Provider, v.Project)] = Installed{Provider: p.Provider, Project: v.Project, Version: v.ID,
+				Filename: v.Filename, Name: p.Name, Hash: file.hash, Icon: p.Icon, URL: publicModSource(p.Provider, v.URL)}
+		}
+		m.maintenanceProgress("Проверяю зависимости в JAR-файлах…", 96)
+		additions, err = selectVerifiedOptimization(ctx, plan, stage, additions)
+		if err != nil {
+			return err
+		}
+		if plan.optimizationCheck != nil {
+			m.maintenanceProgress("Проверочный запуск Minecraft…", 97)
+			if err := plan.optimizationCheck(ctx, plan.Target, stage, additions, plan.Optimization.Java); err != nil {
+				return err
+			}
+			plan.optimizationReport.Verified = true
+		}
+		m.maintenanceProgress("Сохраняю резервную копию…", 98)
+		plan.optimizationReport.Installed = len(additions)
+		return commitOptimization(plan, stage, records, additions)
+	}
 	// Prevent duplicate Fabric/Forge IDs, including mods manually copied by the player.
 	replacing := map[string]bool{}
 	for i := range files {
@@ -540,20 +567,6 @@ func (m *Manager) install(ctx context.Context, plan Plan) error {
 			}
 			ids[id] = file.entry.Version.Filename
 		}
-	}
-	if plan.Optimization != nil {
-		additions := make(map[string]Installed, len(files))
-		for _, file := range files {
-			v, p := file.entry.Version, file.entry.Project
-			additions[key(p.Provider, v.Project)] = Installed{Provider: p.Provider, Project: v.Project, Version: v.ID,
-				Filename: v.Filename, Name: p.Name, Hash: file.hash, Icon: p.Icon, URL: publicModSource(p.Provider, v.URL)}
-		}
-		m.maintenanceProgress("Проверяю зависимости в JAR-файлах…", 96)
-		if err := validateOptimizationJars(ctx, plan.Target, stage, additions); err != nil {
-			return err
-		}
-		m.maintenanceProgress("Сохраняю резервную копию…", 98)
-		return commitOptimization(plan, stage, records, additions)
 	}
 	// Stage every file before touching the live mods directory. Roll back the complete batch on error.
 	type moved struct{ from, to string }
