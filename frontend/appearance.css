@@ -196,7 +196,7 @@ html[data-launcher-accent] :is(.badge,.mods-count,.news-counter) {
 }
 html[data-launcher-accent] .toggle.on {background-color: var(--launcher-accent)}
 html[data-custom-bar] {--launcher-bar: var(--custom-bar)}
-html[data-custom-muted] :is(.description,.preference-hint,.preference-card label:not(.check-label),.check-label,.current-game>div>span,.mod-info p,.top-navigation .nav:not(.active),.parameter-line,.news-card p,.app-footer,.settings-heading p,.appearance-editor-tabs button:not([aria-selected=true],:hover)) {
+html[data-custom-muted] :is(.description,.preference-hint,.preference-card label:not(.check-label),.check-label,.current-game>div>span,.mod-info p,.parameter-line,.news-card p,.app-footer,.settings-heading p,.appearance-editor-tabs button:not([aria-selected=true],:hover)) {
   color: var(--custom-muted) !important;
 }
 html[data-panel-shadow] :is(.minecraft-panel,.launch-settings,.rich-presence,.launchbar,.preference-card,.mod-card,.workshop-empty,.appearance-editor-tabs) {box-shadow: var(--panel-shadow)}
@@ -339,14 +339,16 @@ html[data-custom-nav] :is(.window-actions button,.community-button:not(.friends-
 }
 html[data-custom-nav] .window-actions button:hover {color:var(--nav-auto-ink)}
 html[data-custom-nav] .launcher-brand {filter:var(--nav-logo)}
-html[data-custom-nav] .top-navigation .nav {color:var(--nav-text,color-mix(in srgb,var(--nav-auto-ink) 78%,var(--nav-base)))}
-html[data-custom-nav] :is(.top-navigation .nav,#account-button):hover {
+html[data-custom-nav] .top-navigation .nav {
+  --nav-tab-idle-ink:var(--nav-text,color-mix(in srgb,var(--nav-auto-ink) 78%,var(--nav-base)));
+  --nav-tab-hover-ink:var(--nav-auto-ink);
+  --nav-tab-hover-fill:color-mix(in srgb,var(--nav-base) 87%,var(--nav-auto-ink));
+  --nav-tab-active-ink:var(--nav-selected-ink);
+  --nav-tab-active-fill:var(--nav-selected,color-mix(in srgb,var(--nav-base) 82%,var(--nav-auto-ink)));
+}
+html[data-custom-nav] #account-button:hover {
   color:var(--nav-auto-ink);
   background:color-mix(in srgb,var(--nav-base) 87%,var(--nav-auto-ink));
-}
-html[data-custom-nav] .top-navigation .nav.active {
-  color:var(--nav-selected-ink);
-  background:var(--nav-selected,color-mix(in srgb,var(--nav-base) 82%,var(--nav-auto-ink)));
 }
 .launcher-chrome {position:relative; isolation:isolate; background:#101010}
 .launcher-chrome :is(.titlebar,.top-navigation) {background:transparent; backdrop-filter:none}

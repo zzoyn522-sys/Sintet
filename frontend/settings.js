@@ -6,17 +6,19 @@
  const settingsNav=q('.launcher-settings-nav');
  const sections=[...settingsNav.querySelectorAll('a')].map(link=>({link,section:q(link.hash)}));
  const selectSection=selected=>{
-  for(const {link,section} of sections){
-   if(section===selected)link.setAttribute('aria-current','location');
-   else link.removeAttribute('aria-current');
-  }
+  const next=sections.find(({section})=>section===selected)?.link;
+  const current=settingsNav.querySelector('[aria-current]');
+  if(current===next)return;
+  current?.removeAttribute('aria-current');
+  next?.setAttribute('aria-current','location');
  };
- let sectionFrame=0;
+ let sectionFrame=0, scrollEndTimer;
+ let destination=null;
  function updateSection(){
   if(sectionFrame)return;
   sectionFrame=requestAnimationFrame(()=>{
    sectionFrame=0;
-   if(!settingsNav.getClientRects().length)return;
+   if(destination!==null||!settingsNav.getClientRects().length)return;
    const edge=settingsNav.getBoundingClientRect().top+6;
    let current=sections[0].section;
    for(const {section} of sections){
@@ -27,13 +29,35 @@
    selectSection(current);
   });
  }
+ function finishSectionScroll(){
+  clearTimeout(scrollEndTimer);
+  if(destination===null)return;
+  const reached=Math.abs(settingsScroll.scrollTop-destination)<2;
+  destination=null;
+  if(!reached)updateSection();
+ }
+ function handleSectionScroll(){
+  if(destination===null){updateSection();return}
+  // Keep the selected link while the viewport passes the intervening sections.
+  if(Math.abs(settingsScroll.scrollTop-destination)<2){finishSectionScroll();return}
+  clearTimeout(scrollEndTimer);
+  scrollEndTimer=setTimeout(finishSectionScroll,160);
+ }
  for(const {link,section} of sections)link.addEventListener('click',event=>{
   event.preventDefault();
   section.focus({preventScroll:true});
-  section.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   selectSection(section);
+  const margin=parseFloat(getComputedStyle(section).scrollMarginTop)||0;
+  const delta=section.getBoundingClientRect().top-settingsScroll.getBoundingClientRect().top-settingsScroll.clientTop-margin;
+  destination=Math.max(0,Math.min(settingsScroll.scrollHeight-settingsScroll.clientHeight,settingsScroll.scrollTop+delta));
+  clearTimeout(scrollEndTimer);
+  settingsScroll.scrollTo({top:destination,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  if(Math.abs(settingsScroll.scrollTop-destination)<2)finishSectionScroll();
+  else scrollEndTimer=setTimeout(finishSectionScroll,160);
  });
- settingsScroll.addEventListener('scroll',updateSection,{passive:true});
+ settingsScroll.addEventListener('scroll',handleSectionScroll,{passive:true});
+ settingsScroll.addEventListener('wheel',finishSectionScroll,{passive:true});
+ settingsScroll.addEventListener('touchstart',finishSectionScroll,{passive:true});
  window.addEventListener('resize',updateSection);
  q('#settings-nav').addEventListener('click',updateSection);
  q('#settings-tab-launcher').addEventListener('click',updateSection);

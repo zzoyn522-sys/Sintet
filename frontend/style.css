@@ -13,7 +13,23 @@ html{font-size:15px;font-weight:500}.brand{font-size:22px;font-weight:700}.heade
 
 /* Rounded top navigation buttons. */
 .top-navigation{align-items:center}
-.top-navigation .nav{height:39px;border-radius:11px;border-bottom:0}
+.top-navigation .nav {
+ position:relative; isolation:isolate; height:39px; border-radius:11px; border-bottom:0;
+ background:none; color:var(--nav-tab-idle-ink,var(--custom-muted,#8e8e8e));
+ transition:color .14s ease; --wails-draggable:no-drag;
+}
+.top-navigation .nav::before {
+ content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none;
+ background-color:var(--nav-tab-hover-fill,#151515); opacity:0;
+ transition:opacity .14s ease, background-color .14s ease;
+}
+.top-navigation .nav:hover {background:none;color:var(--nav-tab-hover-ink,#eee)}
+.top-navigation .nav.active {background:none;color:var(--nav-tab-active-ink,#fff)}
+.top-navigation .nav:is(:hover,.active)::before {opacity:1}
+.top-navigation .nav.active::before {background-color:var(--nav-tab-active-fill,#1c1c1c)}
+@media(prefers-reduced-motion:reduce) {
+ .top-navigation .nav,.top-navigation .nav::before {transition:none}
+}
 
 .account-handle{display:block;margin:5px auto 0;padding:3px 8px;background:transparent;border:0;color:var(--text-muted,#999);font:inherit;font-size:13px;cursor:pointer}.account-handle[hidden]{display:none}.account-handle:hover{color:var(--text,#eee)}.presence-handle,.friend-handle{color:var(--text-muted,#999);font-size:12px;font-weight:500;line-height:1.4}
 
