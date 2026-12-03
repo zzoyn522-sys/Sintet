@@ -1,0 +1,104 @@
+package workshop
+
+import (
+	"bytes"
+	"crypto/sha512"
+	"encoding/hex"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestOptimizationPlansAndRollsBackOnlyItsChanges(t *testing.T) {
+	for _, changeAfterInstall := range []bool{false, true} {
+		name := "rollback"
+		if changeAfterInstall {
+			name = "protect newer inventory"
+		}
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			mods := filepath.Join(root, "mods")
+			if err := os.Mkdir(mods, 0755); err != nil {
+				t.Fatal(err)
+			}
+			optifine := filepath.Join(mods, "OptiFine_1.21.4.jar")
+			if err := os.WriteFile(optifine, testJar(t, "optifine"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			options := filepath.Join(root, "options.txt")
+			originalOptions := []byte("fullscreen:true\nrenderDistance:20\n")
+			if err := os.WriteFile(options, originalOptions, 0644); err != nil {
+				t.Fatal(err)
+			}
+
+			jar := testJar(t, "lithium")
+			digest := sha512.Sum512(jar)
+			var server *httptest.Server
+			server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				version := map[string]any{"id": "lithium-stable", "project_id": lithium.id, "version_type": "release",
+					"name": "Lithium", "game_versions": []string{"1.21.4"}, "loaders": []string{"fabric"},
+					"files": []any{map[string]any{"filename": "lithium.jar", "url": server.URL + "/download", "size": len(jar),
+						"primary": true, "hashes": map[string]string{"sha512": hex.EncodeToString(digest[:])}}}}
+				switch r.URL.Path {
+				case "/project/" + lithium.id + "/version":
+					beta := map[string]any{"id": "lithium-beta", "project_id": lithium.id, "version_type": "beta"}
+					_ = json.NewEncoder(w).Encode([]any{beta, version})
+				case "/version/lithium-stable":
+					_ = json.NewEncoder(w).Encode(version)
+				case "/project/" + lithium.id:
+					_ = json.NewEncoder(w).Encode(map[string]string{"id": lithium.id, "title": "Lithium", "slug": "lithium"})
+				case "/project/" + ferrite.id + "/version":
+					_, _ = w.Write([]byte("[]"))
+				case "/download":
+					_, _ = w.Write(jar)
+				default:
+					t.Errorf("unexpected catalogue request %s", r.URL.Path)
+					http.NotFound(w, r)
+				}
+			}))
+			defer server.Close()
+			client := New("")
+			client.Modrinth = server.URL
+			manager := NewManager(client)
+			target := Target{ID: "build-test", Game: "1.21.4", Loader: "fabric", Directory: root}
+			plan, err := manager.PrepareOptimization(t.Context(), target, true)
+			if err != nil || plan.ID == "" || len(plan.Entries) != 1 || plan.Entries[0].Version.ID != "lithium-stable" || !plan.Optimization.Java {
+				t.Fatalf("unexpected plan: %+v, %v", plan, err)
+			}
+			installed := filepath.Join(mods, "lithium.jar")
+			if _, err := os.Stat(installed); !os.IsNotExist(err) || OptimizationEnabled(root) {
+				t.Fatal("preview modified the build")
+			}
+			if err := manager.ApplyOptimization(t.Context(), plan.ID, target, true); err != nil {
+				t.Fatal(err)
+			}
+			if data, err := os.ReadFile(installed); err != nil || !bytes.Equal(data, jar) || !OptimizationEnabled(root) {
+				t.Fatal("approved changes did not apply", err)
+			}
+			if data, err := os.ReadFile(options); err != nil || !bytes.Equal(data, originalOptions) {
+				t.Fatal("graphics settings changed", err)
+			}
+			if changeAfterInstall {
+				if err := os.WriteFile(filepath.Join(root, ".sintet-mods.json"), []byte("{}"), 0644); err != nil {
+					t.Fatal(err)
+				}
+				if err := RollbackOptimization(root); err == nil {
+					t.Fatal("rollback would overwrite a changed registry")
+				}
+				return
+			}
+			if err := RollbackOptimization(root); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(installed); !os.IsNotExist(err) || OptimizationEnabled(root) {
+				t.Fatal("optimization files survived rollback")
+			}
+			if _, err := os.Stat(optifine); err != nil {
+				t.Fatal("rollback removed an existing mod", err)
+			}
+		})
+	}
+}

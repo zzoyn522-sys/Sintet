@@ -42,16 +42,18 @@ type PlanEntry struct {
 	Installed bool    `json:"installed"`
 }
 type Plan struct {
-	maintenance  bool
-	world        string
-	Destination  string      `json:"destination,omitempty"`
-	Kind         string      `json:"kind"`
-	ID           string      `json:"id"`
-	Target       Target      `json:"target"`
-	Entries      []PlanEntry `json:"entries"`
-	Warnings     []string    `json:"warnings"`
-	Created      time.Time   `json:"-"`
-	DraftVersion int         `json:"-"`
+	maintenance        bool
+	optimizationSource string
+	world              string
+	Optimization       *OptimizationPlan `json:"optimization,omitempty"`
+	Destination        string            `json:"destination,omitempty"`
+	Kind               string            `json:"kind"`
+	ID                 string            `json:"id"`
+	Target             Target            `json:"target"`
+	Entries            []PlanEntry       `json:"entries"`
+	Warnings           []string          `json:"warnings"`
+	Created            time.Time         `json:"-"`
+	DraftVersion       int               `json:"-"`
 }
 type InstallState struct {
 	Maintenance bool    `json:"maintenance,omitempty"`
@@ -188,6 +190,14 @@ func (m *Manager) PrepareSharedMod(ctx context.Context, provider, project, versi
 }
 
 func (m *Manager) prepareMod(ctx context.Context, provider, project, version string, target Target, draftVersion int, installed func(string, string) Installed) (Plan, error) {
+	p, err := m.resolveMod(ctx, provider, project, version, target, draftVersion, installed)
+	if err != nil {
+		return p, err
+	}
+	return m.rememberPlan(p)
+}
+
+func (m *Manager) resolveMod(ctx context.Context, provider, project, version string, target Target, draftVersion int, installed func(string, string) Installed) (Plan, error) {
 	p := Plan{Kind: "mods", Target: target, Entries: []PlanEntry{}, Warnings: []string{}, Created: time.Now(), DraftVersion: draftVersion}
 	seen := map[string]string{}
 	var visit func(string, string, bool) error
@@ -269,6 +279,10 @@ func (m *Manager) prepareMod(ctx context.Context, provider, project, version str
 	if err := visit(project, version, true); err != nil {
 		return p, err
 	}
+	return p, nil
+}
+
+func (m *Manager) rememberPlan(p Plan) (Plan, error) {
 	var token [16]byte
 	if _, err := rand.Read(token[:]); err != nil {
 		return p, err
@@ -336,6 +350,9 @@ func (m *Manager) start(ctx context.Context, id string, withDependencies bool, c
 	plan, ok := m.plans[id]
 	if !ok || time.Since(plan.Created) > 10*time.Minute {
 		return errors.New("план установки устарел; выберите мод заново")
+	}
+	if plan.Optimization != nil {
+		return errors.New("подтверди план в окне оптимизации")
 	}
 	if (plan.Target.SharedID != "") != (commit != nil) {
 		return errors.New("папка сборки изменилась; выберите мод заново")
@@ -411,8 +428,15 @@ func (m *Manager) install(ctx context.Context, plan Plan) error {
 		return m.installResources(ctx, plan)
 	}
 	dir := plan.Target.Directory
-	if err := os.MkdirAll(filepath.Join(dir, "mods"), 0755); err != nil {
-		return err
+	if plan.Optimization != nil {
+		if err := checkOptimizationSource(plan); err != nil {
+			return err
+		}
+	}
+	if plan.Optimization == nil || len(plan.Entries) > 0 {
+		if err := os.MkdirAll(filepath.Join(dir, "mods"), 0755); err != nil {
+			return err
+		}
 	}
 	stage, err := os.MkdirTemp(dir, ".sintet-mod-stage-")
 	if err != nil {
@@ -515,6 +539,15 @@ func (m *Manager) install(ctx context.Context, plan Plan) error {
 			}
 			ids[id] = file.entry.Version.Filename
 		}
+	}
+	if plan.Optimization != nil {
+		additions := make(map[string]Installed, len(files))
+		for _, file := range files {
+			v, p := file.entry.Version, file.entry.Project
+			additions[key(p.Provider, v.Project)] = Installed{Provider: p.Provider, Project: v.Project, Version: v.ID,
+				Filename: v.Filename, Name: p.Name, Hash: file.hash, Icon: p.Icon, URL: publicModSource(p.Provider, v.URL)}
+		}
+		return commitOptimization(plan, stage, records, additions)
 	}
 	// Stage every file before touching the live mods directory. Roll back the complete batch on error.
 	type moved struct{ from, to string }

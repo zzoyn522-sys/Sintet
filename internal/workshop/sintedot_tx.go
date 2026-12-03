@@ -17,6 +17,8 @@ type sintedotTxFile struct {
 	Original    bool   `json:"original"`
 	Replacement bool   `json:"replacement"`
 	Expected    string `json:"-"`
+	NewOnly     bool   `json:"-"`
+	AppliedHash string `json:"appliedHash,omitempty"`
 }
 
 type sintedotTx struct {
@@ -62,7 +64,8 @@ func validateSintedotTx(tx *sintedotTx) bool {
 		if !filepath.IsLocal(rel) || filepath.Clean(rel) != rel || strings.Contains(rel, ":") || seen[strings.ToLower(rel)] {
 			return false
 		}
-		if rel != "mods" && rel != ".sintet-mods.json" {
+		if rel != "mods" && rel != ".sintet-mods.json" && rel != optimizationMarker &&
+			!(filepath.Dir(rel) == "mods" && safeFilename(filepath.Base(rel)) && !f.Original) {
 			ext := strings.ToLower(filepath.Ext(strings.TrimSuffix(rel, ".broken")))
 			if !strings.HasPrefix(rel, "config"+string(filepath.Separator)) || (ext != ".json" && ext != ".toml") {
 				return false
@@ -140,6 +143,15 @@ func restoreSintedotTx(root string, tx *sintedotTx) error {
 		if f.Original && savedErr != nil {
 			return savedErr
 		}
+		if !f.Original && f.AppliedHash != "" {
+			digest, err := fileHash(live)
+			if os.IsNotExist(err) || err == nil && digest != f.AppliedHash {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+		}
 		if err = moveTxFile(live, filepath.Join(discard, fmt.Sprint(i))); err != nil && !os.IsNotExist(err) {
 			return err
 		}
@@ -186,6 +198,16 @@ func RollbackSintedot(root string) error {
 	}
 	if tx.Status == "committed" {
 		for _, f := range tx.Files {
+			if f.AppliedHash != "" {
+				path, err := checkedTxPath(root, f.Path)
+				if err != nil {
+					return err
+				}
+				digest, err := fileHash(path)
+				if err != nil || digest != f.AppliedHash {
+					return errors.New("файлы сборки изменились после оптимизации; автоматический откат недоступен")
+				}
+			}
 			if !f.Original {
 				continue
 			}
@@ -234,6 +256,9 @@ func applySintedotTx(root, stage string, files []sintedotTxFile) (string, error)
 		_, err = os.Lstat(live)
 		if err != nil && !os.IsNotExist(err) {
 			return "", err
+		}
+		if err == nil && f.NewOnly {
+			return "", fmt.Errorf("файл %s уже существует", f.Path)
 		}
 		if err == nil && !f.Original && strings.HasSuffix(f.Path, ".broken") {
 			return "", fmt.Errorf("карантин уже занят: %s", f.Path)

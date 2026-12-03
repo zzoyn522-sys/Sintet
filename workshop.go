@@ -291,7 +291,7 @@ func (a *App) InstallMod(planID string, dependencies bool) error {
 	a.mu.RLock()
 	current, err := a.workshopTarget(target.ID)
 	a.mu.RUnlock()
-	if err != nil || !strings.EqualFold(current.Directory, target.Directory) {
+	if err != nil || current.Game != target.Game || current.Loader != target.Loader || !strings.EqualFold(current.Directory, target.Directory) {
 		return errors.New("папка сборки изменилась; выберите мод заново")
 	}
 	return a.workshop.Start(ctx, planID, dependencies)

@@ -438,6 +438,9 @@ func (a *App) launchSharedInstance(id, name string, quickPlayPort int, openLobby
 			a.mu.RUnlock()
 			return fmt.Errorf("не удалось восстановить сборку после прерванной операции Sintedot: %w", err)
 		}
+		if strings.HasPrefix(id, "build-") && automaticBuildJVM(options) && workshop.OptimizationEnabled(dir) {
+			options.JVMProfile = "g1gc"
+		}
 	}
 	err := service.LaunchWithOptions(id, name, options)
 	a.mu.RUnlock()

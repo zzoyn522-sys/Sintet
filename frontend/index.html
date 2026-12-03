@@ -713,6 +713,7 @@
     </div>
    </div>
    <div id="ws-build-sintedot" data-sintedot-launcher class="ws-build-actions ws-build-wide">
+    <button type="button" id="ws-build-optimize" class="ws-build-optimize"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 5 14h6l-1 8 9-12h-6l1-8Z"/></svg>Оптимизация</button>
     <button type="button" data-build-maintenance="update">Автоматически обновить все моды</button>
     <button type="button" data-build-maintenance="repair">Найти и устранить проблемы</button>
    </div>
@@ -754,6 +755,25 @@
    <button type="button" data-close-build-manage>Закрыть</button>
    <button type="button" id="ws-build-save" class="primary">Сохранить настройки</button>
   </div>
+ </footer>
+</dialog>
+<dialog id="ws-optimization-dialog" class="ws-dialog ws-build-dialog ws-optimization-dialog" aria-labelledby="ws-optimization-title">
+ <header class="ws-optimization-header">
+  <span class="ws-optimization-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 9-12h-6l1-8Z"/></svg></span>
+  <div><h2 id="ws-optimization-title">Оптимизация сборки</h2><p id="ws-optimization-build" data-no-translate></p></div>
+ </header>
+ <div class="ws-optimization-body">
+  <p class="ws-optimization-note">Ускоряет рендер и работу игры за счёт совместимых модов и настроек Java. Разрешение, дальность и графические настройки сохраняются.</p>
+  <p class="ws-optimization-warning">Новые моды могут конфликтовать с конкретной сборкой. Проверь запуск после установки. Изменения можно откатить.</p>
+  <ul id="ws-optimization-changes" class="ws-optimization-changes" hidden></ul>
+  <ul id="ws-optimization-warnings" class="ws-optimization-warnings" hidden></ul>
+  <p id="ws-optimization-status" class="ws-optimization-status" role="status"></p>
+ </div>
+ <footer class="ws-optimization-actions">
+  <button type="button" id="ws-optimization-rollback" class="soft-button" hidden>Отменить прошлую оптимизацию</button>
+  <button type="button" id="ws-optimization-retry" class="soft-button" hidden>Проверить ещё раз</button>
+  <button type="button" id="ws-optimization-close" class="soft-button" autofocus>Закрыть</button>
+  <button type="button" id="ws-optimization-apply" class="primary" disabled>Применить</button>
  </footer>
 </dialog>
 <dialog id="ws-build-delete-dialog" class="ws-dialog ws-build-delete-dialog"><h2>Удалить сборку?</h2><p>Будут удалены файлы этой сборки, включая моды, конфиги и миры. Это действие нельзя отменить.</p><footer><button type="button" data-close-build-delete>Отмена</button><button type="button" id="ws-build-delete-confirm" class="danger">Удалить</button></footer></dialog>

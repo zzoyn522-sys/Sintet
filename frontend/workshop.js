@@ -1200,6 +1200,13 @@ function buildCard(build,shared){
  const actions=node('div','ws-build-card-actions');
  if(build.installing){const progress=node('span','ws-build-progress','Подготовка файлов…');actions.append(progress)}
  else if(build.installed){
+  if(!shared){
+   const optimize=node('button','ws-action ws-build-optimize');
+   optimize.type='button';
+   optimize.append(q('#ws-build-optimize svg').cloneNode(true),node('span','','Оптимизация'));
+   optimize.onclick=()=>openOptimization(build);
+   actions.append(optimize);
+  }
   if(!shared&&canShareBuild(build)){
    const share=node('button','ws-action ws-share-build','Поделиться');
    share.type='button';
@@ -1272,6 +1279,7 @@ async function refreshBuildList(request){
    const busy=!!latest.installing;
    q('#ws-build-save').disabled=busy;
    q('#ws-build-duplicate').disabled=busy||!latest.installed;
+   q('#ws-build-optimize').hidden=!!activeSintedotBuild||busy||!latest.installed;
    q('#ws-build-export-pack').disabled=exportingPack||busy||!latest.installed;
    q('#ws-build-delete').disabled=busy;
    q('#ws-build-apply-variant').disabled=busy;
@@ -1663,6 +1671,94 @@ function setBuildIcon(value){
  buildArtwork.render(q('#ws-build-manage-icon'),buildManageIcon);
  buildArtwork.render(manageIconToggle.querySelector('.ws-manage-icon-preview'),buildManageIcon);
 }
+const optimizationDialog=q('#ws-optimization-dialog');
+const optimizationStatus=q('#ws-optimization-status');
+const optimizationApply=q('#ws-optimization-apply');
+const optimizationRollback=q('#ws-optimization-rollback');
+const optimizationRetry=q('#ws-optimization-retry');
+const optimizationClose=q('#ws-optimization-close');
+let optimizationBuild=null, optimizationPlan=null, optimizationRequest=0, optimizationBusy=false;
+
+function optimizationRows(id, rows){
+ const list=q(id);
+ list.replaceChildren(...rows);
+ list.hidden=!rows.length;
+}
+async function openOptimization(build){
+ if(!build||optimizationBusy)return;
+ const request=++optimizationRequest;
+ optimizationBuild=build;
+ optimizationPlan=null;
+ optimizationApply.disabled=true;
+ optimizationRollback.hidden=optimizationRetry.hidden=true;
+ optimizationRows('#ws-optimization-changes',[]);
+ optimizationRows('#ws-optimization-warnings',[]);
+ q('#ws-optimization-build').textContent=build.name;
+ optimizationStatus.textContent='Проверяю совместимость…';
+ if(!optimizationDialog.open)optimizationDialog.showModal();
+ try{
+  const plan=await api.PrepareWorkshopOptimization(build.id);
+  if(request!==optimizationRequest||!optimizationDialog.open)return;
+  optimizationPlan=plan;
+  const changes=plan.entries.filter(entry=>!entry.installed).map(entry=>{
+   const row=node('li','');
+   const name=node('strong','',entry.project.name);
+   const version=node('small','',entry.version.filename);
+   name.setAttribute('data-no-translate','');
+   version.setAttribute('data-no-translate','');
+   row.append(name,version);
+   return row;
+  });
+  if(plan.optimization.java){
+   const row=node('li','');
+   row.append(node('strong','','Java · G1GC'),node('small','','Если сборка использует автоматическую Java без своих параметров'));
+   changes.push(row);
+  }
+  optimizationRows('#ws-optimization-changes',changes);
+  optimizationRows('#ws-optimization-warnings',plan.warnings.map(warning=>node('li','',warning)));
+  optimizationApply.disabled=!plan.id;
+  optimizationRollback.hidden=!plan.optimization.rollback;
+  optimizationStatus.textContent=plan.id?'':'Подходящих изменений для этой сборки нет.';
+ }catch(e){
+  if(request!==optimizationRequest||!optimizationDialog.open)return;
+  optimizationStatus.textContent=error(e);
+  optimizationRetry.hidden=false;
+ }
+}
+async function changeOptimization(rollback){
+ if(optimizationBusy||!optimizationBuild||!optimizationPlan)return;
+ const build=optimizationBuild;
+ optimizationBusy=true;
+ optimizationDialog.setAttribute('aria-busy','true');
+ optimizationClose.disabled=optimizationApply.disabled=optimizationRollback.disabled=true;
+ optimizationStatus.textContent=rollback?'Восстанавливаю файлы сборки…':'Скачиваю проверенные файлы и применяю настройки…';
+ try{
+  if(rollback)await api.RollbackWorkshopOptimization(build.id);
+  else await api.ApplyWorkshopOptimization(build.id,optimizationPlan.id);
+  window.dispatchEvent(new CustomEvent('sintet:mods-changed',{detail:{id:build.id}}));
+  optimizationRows('#ws-optimization-changes',[]);
+  optimizationRows('#ws-optimization-warnings',[]);
+  optimizationStatus.textContent=rollback?'Оптимизация отменена.':'Оптимизация применена. Можно запускать сборку.';
+  optimizationPlan=rollback?null:optimizationPlan;
+  optimizationRollback.hidden=rollback;
+ }catch(e){
+  optimizationStatus.textContent=error(e);
+  optimizationRollback.hidden=true;
+  optimizationRetry.hidden=false;
+ }finally{
+  optimizationDialog.removeAttribute('aria-busy');
+  optimizationBusy=false;
+  optimizationClose.disabled=optimizationRollback.disabled=false;
+ }
+}
+optimizationApply.onclick=()=>changeOptimization(false);
+optimizationRollback.onclick=()=>changeOptimization(true);
+optimizationRetry.onclick=()=>openOptimization(optimizationBuild);
+optimizationClose.onclick=()=>optimizationDialog.close();
+optimizationDialog.oncancel=event=>{if(optimizationBusy)event.preventDefault()};
+optimizationDialog.onclose=()=>{optimizationRequest++};
+q('#ws-build-optimize').onclick=()=>openOptimization(activeBuild);
+
 function configureSharedBuildSettings(shared){
  const external=!!shared&&(!shared.origin_profile||activeBuild.id!==shared.origin_profile);
  const unprepared=external&&!shared.localProfile;
@@ -1670,6 +1766,7 @@ function configureSharedBuildSettings(shared){
  manageBuildDialog.classList.toggle('shared-build-linked',!!shared);
  manageBuildDialog.classList.toggle('shared-build-external',external);
  q('#ws-build-tab-performance').hidden=unprepared;
+ q('#ws-build-optimize').hidden=!!shared||!activeBuild.installed||!!activeBuild.installing;
  q('#ws-build-tab-general').hidden=unprepared;
  activeSintedotBuild=shared;
  q('#ws-shared-sintedot').hidden=!shared;
