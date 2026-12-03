@@ -48,7 +48,6 @@ type Plan struct {
 	optimizationOwner  string
 	optimizationGroups [][]string
 	optimizationReport *OptimizationReport
-	optimizationCheck  OptimizationCheck
 	world              string
 	Optimization       *OptimizationPlan `json:"optimization,omitempty"`
 	Destination        string            `json:"destination,omitempty"`
@@ -70,13 +69,14 @@ type InstallState struct {
 	Total       int     `json:"total"`
 }
 type Manager struct {
-	Client    *Client
-	mu        sync.Mutex
-	plans     map[string]Plan
-	packPlans map[string]PackPlan
-	state     InstallState
-	cancel    context.CancelFunc
-	sintedot  SintedotState
+	Client               *Client
+	OptimizationCacheDir string
+	mu                   sync.Mutex
+	plans                map[string]Plan
+	packPlans            map[string]PackPlan
+	state                InstallState
+	cancel               context.CancelFunc
+	sintedot             SintedotState
 }
 
 func NewManager(c *Client) *Manager {
@@ -195,14 +195,14 @@ func (m *Manager) PrepareSharedMod(ctx context.Context, provider, project, versi
 }
 
 func (m *Manager) prepareMod(ctx context.Context, provider, project, version string, target Target, draftVersion int, installed func(string, string) Installed) (Plan, error) {
-	p, err := m.resolveMod(ctx, provider, project, version, target, draftVersion, installed)
+	p, err := m.resolveMod(ctx, provider, project, version, target, draftVersion, installed, false)
 	if err != nil {
 		return p, err
 	}
 	return m.rememberPlan(p)
 }
 
-func (m *Manager) resolveMod(ctx context.Context, provider, project, version string, target Target, draftVersion int, installed func(string, string) Installed) (Plan, error) {
+func (m *Manager) resolveMod(ctx context.Context, provider, project, version string, target Target, draftVersion int, installed func(string, string) Installed, stableDependencies bool) (Plan, error) {
 	p := Plan{Kind: "mods", Target: target, Entries: []PlanEntry{}, Warnings: []string{}, Created: time.Now(), DraftVersion: draftVersion}
 	seen := map[string]string{}
 	var visit func(string, string, bool) error
@@ -226,10 +226,23 @@ func (m *Manager) resolveMod(ctx context.Context, provider, project, version str
 			var versions []Version
 			versions, err = m.Client.Versions(ctx, provider, id, target.Game, target.Loader)
 			if err == nil {
+				var preferred string
+				if stableDependencies && !root {
+					preferred = installed(provider, id).Version
+				}
 				for _, candidate := range versions {
-					if candidate.Compatible(target.Game, target.Loader) {
+					if !candidate.Compatible(target.Game, target.Loader) {
+						continue
+					}
+					if preferred != "" && candidate.ID == preferred {
 						v = candidate
 						break
+					}
+					if v.ID == "" && (!stableDependencies || root || candidate.Release == "release" && candidate.Hash != "") {
+						v = candidate
+						if preferred == "" {
+							break
+						}
 					}
 				}
 				if v.ID == "" {
@@ -460,6 +473,10 @@ func (m *Manager) install(ctx context.Context, plan Plan) error {
 	}
 	files := []pending{}
 	names := map[string]bool{}
+	download := m.download
+	if plan.Optimization != nil {
+		download = m.downloadOptimization
+	}
 	for i, entry := range plan.Entries {
 		v := entry.Version
 		if !safeFilename(v.Filename) || names[strings.ToLower(v.Filename)] {
@@ -476,7 +493,7 @@ func (m *Manager) install(ctx context.Context, plan Plan) error {
 		}
 		m.mu.Unlock()
 		path := filepath.Join(stage, v.Filename)
-		digest, err := m.download(ctx, v, path, func(done, total int64) {
+		digest, err := download(ctx, v, path, func(done, total int64) {
 			m.mu.Lock()
 			defer m.mu.Unlock()
 			fraction := 0.0
@@ -510,13 +527,6 @@ func (m *Manager) install(ctx context.Context, plan Plan) error {
 		additions, err = selectVerifiedOptimization(ctx, plan, stage, additions)
 		if err != nil {
 			return err
-		}
-		if plan.optimizationCheck != nil {
-			m.maintenanceProgress("Проверочный запуск Minecraft…", 97)
-			if err := plan.optimizationCheck(ctx, plan.Target, stage, additions, plan.Optimization.Java); err != nil {
-				return err
-			}
-			plan.optimizationReport.Verified = true
 		}
 		m.maintenanceProgress("Сохраняю резервную копию…", 98)
 		plan.optimizationReport.Installed = len(additions)
@@ -668,7 +678,7 @@ func downloadURLPolicy(v Version) func(string) bool {
 	return allowedDownload
 }
 
-func (m *Manager) download(ctx context.Context, v Version, path string, progress func(int64, int64)) (string, error) {
+func downloadSources(v Version) []string {
 	allowed := downloadURLPolicy(v)
 	urls, seen := []string{}, map[string]bool{}
 	for _, u := range append([]string{v.URL}, v.URLs...) {
@@ -676,6 +686,11 @@ func (m *Manager) download(ctx context.Context, v Version, path string, progress
 			urls, seen[u] = append(urls, u), true
 		}
 	}
+	return urls
+}
+
+func (m *Manager) download(ctx context.Context, v Version, path string, progress func(int64, int64)) (string, error) {
+	urls := downloadSources(v)
 	if len(urls) == 0 {
 		return "", errors.New("нет разрешённого источника скачивания")
 	}

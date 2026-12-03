@@ -1671,7 +1671,6 @@ const optimizationApply=q('#ws-optimization-apply');
 const optimizationRollback=q('#ws-optimization-rollback');
 const optimizationRetry=q('#ws-optimization-retry');
 const optimizationClose=q('#ws-optimization-close');
-const optimizationCheckLaunch=q('#ws-optimization-check-launch');
 let optimizationBuild=null, optimizationPlan=null, optimizationRequest=0, optimizationBusy=false;
 
 function optimizationRows(id, rows){
@@ -1683,14 +1682,14 @@ async function openOptimization(build){
  if(!build||optimizationBusy)return;
  const request=++optimizationRequest;
  optimizationBuild=build;
- optimizationCheckLaunch.checked=false;
- optimizationCheckLaunch.disabled=build.canVerify===false;
  optimizationPlan=null;
  optimizationApply.disabled=true;
+ optimizationApply.hidden=true;
  optimizationRollback.hidden=optimizationRetry.hidden=true;
  optimizationRows('#ws-optimization-changes',[]);
  optimizationRows('#ws-optimization-warnings',[]);
  q('#ws-optimization-build').textContent=build.name;
+ optimizationStatus.classList.remove('is-empty-plan');
  optimizationStatus.textContent='Проверяю совместимость…';
  if(!optimizationDialog.open)optimizationDialog.showModal();
  try{
@@ -1714,8 +1713,10 @@ async function openOptimization(build){
   optimizationRows('#ws-optimization-changes',changes);
   optimizationRows('#ws-optimization-warnings',plan.warnings.map(warning=>node('li','',warning)));
   optimizationApply.disabled=!plan.id;
+  optimizationApply.hidden=!plan.id;
   optimizationRollback.hidden=!plan.optimization.rollback;
-  optimizationStatus.textContent=plan.id?'':'Подходящих изменений для этой сборки нет.';
+  optimizationStatus.classList.toggle('is-empty-plan',!plan.id);
+  optimizationStatus.textContent=plan.id?'':'Оптимизировать нечего.';
  }catch(e){
   if(request!==optimizationRequest||!optimizationDialog.open)return;
   optimizationStatus.textContent=error(e);
@@ -1728,8 +1729,8 @@ async function changeOptimization(rollback){
  optimizationBusy=true;
  optimizationDialog.setAttribute('aria-busy','true');
  optimizationClose.disabled=optimizationApply.disabled=optimizationRollback.disabled=true;
- optimizationCheckLaunch.disabled=true;
- optimizationStatus.textContent=rollback?'Восстанавливаю файлы сборки…':'Скачиваю проверенные файлы и применяю настройки…';
+ optimizationStatus.classList.remove('is-empty-plan');
+ optimizationStatus.textContent=rollback?'Восстанавливаю файлы сборки…':'Подготавливаю файлы и применяю настройки…';
  const progress=q('#ws-optimization-progress');
  progress.hidden=rollback;
  progress.removeAttribute('value');
@@ -1744,18 +1745,19 @@ async function changeOptimization(rollback){
  try{
   let report;
   if(rollback)await api.RollbackWorkshopOptimization(build.id);
-  else report=await api.ApplyWorkshopOptimization(build.id,optimizationPlan.id,optimizationCheckLaunch.checked);
+  else report=await api.ApplyWorkshopOptimization(build.id,optimizationPlan.id);
   window.dispatchEvent(new CustomEvent('sintet:mods-changed',{detail:{id:build.id}}));
   optimizationRows('#ws-optimization-changes',[]);
   optimizationRows('#ws-optimization-warnings',(report?.skipped||[]).map(reason=>node('li','',reason)));
   const sharedStatus=optimizationPlan.target?.requiresApproval?'Моды отправлены лидеру на подтверждение.':'Изменения сохранены в общем черновике.';
   const status=rollback?'Оптимизация отменена.':build.shared?sharedStatus:'Оптимизация применена. Можно запускать сборку.';
-  optimizationStatus.replaceChildren(document.createTextNode(status));
-  if(report?.verified)optimizationStatus.append(document.createElement('br'),document.createTextNode('Запуск до главного меню проверен.'));
+  optimizationStatus.textContent=status;
+  optimizationApply.hidden=true;
   optimizationPlan=rollback?null:optimizationPlan;
   optimizationRollback.hidden=rollback||!!build.shared;
  }catch(e){
   optimizationStatus.textContent=error(e);
+  optimizationApply.hidden=true;
   optimizationRollback.hidden=true;
   optimizationRetry.hidden=false;
  }finally{
@@ -1773,7 +1775,7 @@ optimizationClose.onclick=()=>optimizationDialog.close();
 optimizationDialog.oncancel=event=>{if(optimizationBusy)event.preventDefault()};
 optimizationDialog.onclose=()=>{optimizationRequest++};
 q('#ws-build-optimize').onclick=()=>{
- if(activeSintedotBuild)void openOptimization({id:'shared:'+activeSintedotBuild.id,name:activeSintedotBuild.name,shared:true,canVerify:!!activeBuild?.installed});
+ if(activeSintedotBuild)void openOptimization({id:'shared:'+activeSintedotBuild.id,name:activeSintedotBuild.name,shared:true});
  else void openOptimization(activeBuild);
 };
 
@@ -1790,7 +1792,7 @@ function configureSharedBuildSettings(shared){
  optimizationCard.hidden=!shared&&(!activeBuild.installed||!!activeBuild.installing);
  q('#ws-build-optimize').disabled=!shared&&(!activeBuild.installed||!!activeBuild.installing);
  q('#ws-build-optimization-description').textContent=unprepared
-  ?'Можно проверить и оптимизировать общий черновик. Проверка запуска доступна после подготовки сборки.'
+  ?'Можно проверить и оптимизировать общий черновик.'
   :'Подбирает моды для рендера, загрузки и памяти под эту версию Minecraft.';
  q('#ws-build-tab-general').hidden=unprepared;
  activeSintedotBuild=shared;

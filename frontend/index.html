@@ -770,8 +770,10 @@
  </header>
  <div class="ws-optimization-body">
   <p class="ws-optimization-note">Ускоряет рендер и работу игры за счёт совместимых модов и настроек Java. Разрешение, дальность и графические настройки сохраняются.</p>
-  <p class="ws-optimization-warning">Моды проверяются на зависимости и известные конфликты. Для проверки запуска можно открыть временную копию Minecraft.</p>
-  <label class="ws-build-check"><input type="checkbox" id="ws-optimization-check-launch"> Проверить запуск Minecraft перед применением</label>
+  <div class="ws-optimization-warning">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>
+   <p>Перед установкой Sintet проверит зависимости и известные конфликты модов.</p>
+  </div>
   <ul id="ws-optimization-changes" class="ws-optimization-changes" hidden></ul>
   <ul id="ws-optimization-warnings" class="ws-optimization-warnings" hidden></ul>
   <progress id="ws-optimization-progress" class="ws-optimization-progress" max="100" aria-label="Ход оптимизации" hidden></progress>
@@ -781,7 +783,7 @@
   <button type="button" id="ws-optimization-rollback" class="soft-button" hidden>Отменить прошлую оптимизацию</button>
   <button type="button" id="ws-optimization-retry" class="soft-button" hidden>Проверить ещё раз</button>
   <button type="button" id="ws-optimization-close" class="soft-button" autofocus>Закрыть</button>
-  <button type="button" id="ws-optimization-apply" class="primary" disabled>Применить</button>
+  <button type="button" id="ws-optimization-apply" class="primary" disabled hidden>Применить</button>
  </footer>
 </dialog>
 <dialog id="ws-build-delete-dialog" class="ws-dialog ws-build-delete-dialog"><h2>Удалить сборку?</h2><p>Будут удалены файлы этой сборки, включая моды, конфиги и миры. Это действие нельзя отменить.</p><footer><button type="button" data-close-build-delete>Отмена</button><button type="button" id="ws-build-delete-confirm" class="danger">Удалить</button></footer></dialog>

@@ -9,7 +9,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.ProtectionDomain;
 import java.util.Arrays;
@@ -50,7 +49,6 @@ public final class SintetBridge {
  private static Object publishedReceivedWorld;
  private static final AtomicBoolean worldProbePending = new AtomicBoolean();
  private static volatile boolean worldProbeDisabled, joinReady;
- private static volatile String startupProbeScreen;
  private static volatile boolean mixedLobbyReady;
  private static volatile int lobbyCapacity=8;
  private static volatile LegacyCapacity legacyCapacity;
@@ -143,13 +141,6 @@ public final class SintetBridge {
     observedLocalWorld=null;permittedLocalWorld=null;
     activity=new Activity("menu",null,null);
     Object screen=screenField==null?null:screenField.get(game);
-    if(startupProbeScreen!=null&&screen!=null){
-     String name=screen.getClass().getName();
-     if(!name.equals(startupProbeScreen)){
-      startupProbeScreen=name;
-      System.out.println("[Sintet startup check] Screen: "+name);
-     }
-    }
     for(Class<?> type=screen==null?null:screen.getClass();type!=null;type=type.getSuperclass()){
      String name=type.getName();
      if(matches(name,TITLE,"net.minecraft.class_442")||name.equals("net.minecraft.client.gui.GuiMainMenu")){
@@ -290,15 +281,6 @@ public final class SintetBridge {
  private static final java.util.concurrent.atomic.AtomicReference<String> acknowledgement=new java.util.concurrent.atomic.AtomicReference<>();
  public static void premain(String options, Instrumentation inst) {
   instrumentation=inst;
-  String probe=System.getenv("SINTET_STARTUP_PROBE");
-  if(probe!=null&&!probe.isEmpty()){
-   startupProbeScreen="";
-   loadMappings();
-   Thread thread=new Thread(()->probeStartup(Paths.get(probe)),"Sintet startup check");
-   thread.setDaemon(true);
-   thread.start();
-   return;
-  }
   endpoint=System.getenv("SINTET_OVERLAY_IPC"); secret=System.getenv("SINTET_OVERLAY_IPC_SECRET");
   if(endpoint==null||!endpoint.matches("127\\.0\\.0\\.1:[0-9]{1,5}")||secret==null||!secret.matches("[a-f0-9]{64}"))return;
   loadMappings();
@@ -315,29 +297,6 @@ public final class SintetBridge {
    }
   });
   Thread thread=new Thread(SintetBridge::poll,"Sintet game bridge"); thread.setDaemon(true);thread.start();
- }
- private static void probeStartup(Path result) {
-  long readyAt=0;
-  while(!Thread.currentThread().isInterrupted()){
-   try{
-    Class<?> mc=minecraft();
-    if(mc!=null){
-     Thread.currentThread().setContextClassLoader(mc.getClassLoader());
-     Object game=instance(mc);
-     if(game!=null){
-      Executor executor=gameExecutor(game,mc);
-      if(executor!=null)queueWorldProbe(executor,game);
-     }
-    }
-    if(!joinReady)readyAt=0;
-    else if(readyAt==0)readyAt=System.nanoTime();
-    else if(System.nanoTime()-readyAt>=2_000_000_000L){
-     Files.createFile(result);
-     return;
-    }
-   }catch(Exception|LinkageError ignored){}
-   try{Thread.sleep(250);}catch(InterruptedException ignored){return;}
-  }
  }
  private static String request(String path,String body) throws Exception {
   HttpURLConnection c=(HttpURLConnection)new URL("http://"+endpoint+path).openConnection(java.net.Proxy.NO_PROXY);

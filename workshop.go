@@ -27,7 +27,9 @@ func newWorkshop(root string) *workshop.Manager {
 	if identity.ThemePortalIsLocal() && os.Getenv("SINTET_ID_URL") == "" {
 		client.Sintet = "http://127.0.0.1:3033/api/catalog"
 	}
-	return workshop.NewManager(client)
+	manager := workshop.NewManager(client)
+	manager.OptimizationCacheDir = filepath.Join(root, "OptimizationCache")
+	return manager
 }
 func (a *App) SearchMods(provider, query string, offset int) (workshop.SearchResult, error) {
 	return a.workshop.Client.Search(context.Background(), provider, query, offset)

@@ -202,7 +202,6 @@ type LaunchOptions struct {
 	JVMArgs                  []string
 	JVMArguments             string
 	customJVMArgs            []string
-	gameDirectoryOverride    string
 	InstanceMode             string
 }
 

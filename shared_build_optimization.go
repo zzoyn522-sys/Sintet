@@ -65,15 +65,11 @@ func (a *App) prepareSharedOptimization(ctx context.Context, id string) (worksho
 	return plan, err
 }
 
-func (a *App) applySharedOptimization(ctx context.Context, id, planID string, verifyLaunch bool) (workshop.OptimizationReport, error) {
+func (a *App) applySharedOptimization(ctx context.Context, id, planID string) (workshop.OptimizationReport, error) {
 	var report workshop.OptimizationReport
 	err := a.withSharedOptimization(ctx, id, false, func(s sharedBuildSession, build SharedBuild, target workshop.Target) error {
-		var check workshop.OptimizationCheck
-		if verifyLaunch {
-			check = a.optimizationLaunchCheck(a.sharedBuilds.localProfileID(s, build))
-		}
 		var err error
-		report, err = a.workshop.ApplyOptimizationChecked(ctx, planID, target, false, build.DraftVersion, s.account, check)
+		report, err = a.workshop.ApplyOptimization(ctx, planID, target, false, build.DraftVersion, s.account)
 		if err != nil {
 			return err
 		}

@@ -121,9 +121,6 @@ type launchSpec struct {
 
 func (s *Service) buildLaunch(r Receipt, name string, options LaunchOptions) (launchSpec, error) {
 	gameDir := s.gameDirectory(r, options.InstanceMode)
-	if options.gameDirectoryOverride != "" {
-		gameDir = options.gameDirectoryOverride
-	}
 	java := options.JavaPath
 	if java == "" {
 		java = r.Java

@@ -49,7 +49,7 @@ func safeCacheFile(root, path string) bool {
 }
 func cacheInventory(appRoot, gameRoot, currentLog string, now time.Time) ([]cacheFile, CacheReport, error) {
 	var files []cacheFile
-	report := CacheReport{Groups: []CacheGroup{{Name: "Временные файлы P2P"}, {Name: "Старые журналы"}, {Name: "Кэш скинов и аватарок"}}}
+	report := CacheReport{Groups: []CacheGroup{{Name: "Временные файлы P2P"}, {Name: "Старые журналы"}, {Name: "Кэш скинов и аватарок"}, {Name: "Кэш модов оптимизации"}}}
 	roots := []string{appRoot, gameRoot}
 	for i, root := range roots {
 		resolved, err := filepath.EvalSymlinks(root)
@@ -73,6 +73,7 @@ func cacheInventory(appRoot, gameRoot, currentLog string, now time.Time) ([]cach
 		{gameRoot, filepath.Join(gameRoot, ".sintet", "logs"), 1, true, false},
 		{appRoot, filepath.Join(appRoot, "Avatars"), 2, false, true},
 		{gameRoot, filepath.Join(gameRoot, "assets", "skins"), 2, false, false},
+		{appRoot, filepath.Join(appRoot, "OptimizationCache"), 3, false, false},
 	}
 	seen := map[string]bool{}
 	for _, spec := range specs {

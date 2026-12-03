@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -25,10 +26,7 @@ type OptimizationPlan struct {
 type OptimizationReport struct {
 	Installed int      `json:"installed"`
 	Skipped   []string `json:"skipped"`
-	Verified  bool     `json:"verified"`
 }
-
-type OptimizationCheck func(context.Context, Target, string, map[string]Installed, bool) error
 
 type optimizationMod struct {
 	id, name string
@@ -77,18 +75,13 @@ func (m *Manager) prepareOptimization(ctx context.Context, target Target, tuneJa
 	} else if workshopLoader(target.Loader) != "" {
 		m.selectOptimizationMods(ctx, &p, inventory)
 	}
-	if len(p.Entries) == 0 && !p.Optimization.Java {
+	if !slices.ContainsFunc(p.Entries, func(entry PlanEntry) bool { return !entry.Installed }) && !p.Optimization.Java {
 		return p, nil
 	}
 	return m.rememberPlan(p)
 }
 
-func (m *Manager) ApplyOptimization(ctx context.Context, id string, target Target, tuneJava bool) error {
-	_, err := m.ApplyOptimizationChecked(ctx, id, target, tuneJava, 0, "", nil)
-	return err
-}
-
-func (m *Manager) ApplyOptimizationChecked(ctx context.Context, id string, target Target, tuneJava bool, draftVersion int, owner string, check OptimizationCheck) (OptimizationReport, error) {
+func (m *Manager) ApplyOptimization(ctx context.Context, id string, target Target, tuneJava bool, draftVersion int, owner string) (OptimizationReport, error) {
 	var report OptimizationReport
 	expected := target
 	if target.SharedID != "" {
@@ -115,7 +108,7 @@ func (m *Manager) ApplyOptimizationChecked(ctx context.Context, id string, targe
 		m.mu.Unlock()
 	}()
 	p.Target = target
-	p.optimizationCheck, p.optimizationReport = check, &report
+	p.optimizationReport = &report
 	if target.SharedID != "" {
 		inventory, err := readOptimizationInventory(target.Directory)
 		if err != nil {
@@ -239,7 +232,7 @@ func (m *Manager) optimizationEntries(ctx context.Context, target Target, mod op
 				return record
 			}
 			return Installed{}
-		})
+		}, true)
 		if err != nil {
 			return nil, err
 		}
