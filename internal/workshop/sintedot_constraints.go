@@ -34,6 +34,8 @@ type rangeMod struct {
 	ids     map[string][]string
 	primary map[string]string
 	deps    map[string][]modRequirement
+	runtime map[string][]modRequirement
+	breaks  map[string][]modRequirement
 	game    []modRequirement
 }
 type rangeGraph struct {
@@ -224,7 +226,10 @@ func (m *Manager) rangeCatalogueVersion(ctx context.Context, stage string, targe
 }
 
 func rangeMetadata(path, loader string) (rangeMod, error) {
-	mod := rangeMod{map[string][]string{}, map[string]string{}, map[string][]modRequirement{}, nil}
+	mod := rangeMod{
+		ids: map[string][]string{}, primary: map[string]string{}, deps: map[string][]modRequirement{},
+		runtime: map[string][]modRequirement{}, breaks: map[string][]modRequirement{},
+	}
 	jar, err := zip.OpenReader(path)
 	if err != nil {
 		return mod, err
@@ -249,6 +254,7 @@ func rangeArchive(jar *zip.Reader, file, loader string, mod *rangeMod, budget *u
 			ID, Version, Environment string
 			Provides                 []string
 			Depends                  map[string]json.RawMessage
+			Breaks                   map[string]json.RawMessage
 			Jars                     []struct{ File string }
 		}
 		if err = json.Unmarshal(raw, &f); err != nil {
@@ -279,6 +285,9 @@ func rangeArchive(jar *zip.Reader, file, loader string, mod *rangeMod, budget *u
 				continue
 			}
 			if runtimeRequirement(id) {
+				if match, err := parseFabricRange(spec); err == nil {
+					mod.runtime[id] = append(mod.runtime[id], modRequirement{SintedotRequirement{f.ID, file, string(spec)}, match})
+				}
 				continue
 			}
 			match, err := parseFabricRange(spec)
@@ -290,6 +299,11 @@ func rangeArchive(jar *zip.Reader, file, loader string, mod *rangeMod, budget *u
 				raw = string(spec)
 			}
 			mod.deps[id] = append(mod.deps[id], modRequirement{SintedotRequirement{f.ID, file, raw}, match})
+		}
+		for id, spec := range f.Breaks {
+			if match, err := parseFabricRange(spec); err == nil {
+				mod.breaks[id] = append(mod.breaks[id], modRequirement{SintedotRequirement{f.ID, file, string(spec)}, match})
+			}
 		}
 		for _, child := range f.Jars {
 			paths = append(paths, child.File)
@@ -383,6 +397,12 @@ func forgeRangeMetadata(jar *zip.Reader, file, loader string, mod *rangeMod, dep
 		}
 		for owner, deps := range f.Dependencies {
 			for _, dep := range deps {
+				if !strings.EqualFold(dep.Side, "server") && dep.Type == "incompatible" {
+					if match, err := parseMavenRange(dep.Range); err == nil {
+						mod.breaks[dep.ID] = append(mod.breaks[dep.ID], modRequirement{SintedotRequirement{owner, file, dep.Range}, match})
+					}
+					continue
+				}
 				if strings.EqualFold(dep.Side, "server") || dep.Type != "" && dep.Type != "required" || dep.Mandatory != nil && !*dep.Mandatory {
 					continue
 				}
@@ -395,6 +415,7 @@ func forgeRangeMetadata(jar *zip.Reader, file, loader string, mod *rangeMod, dep
 					continue
 				}
 				if runtimeRequirement(dep.ID) {
+					mod.runtime[dep.ID] = append(mod.runtime[dep.ID], modRequirement{SintedotRequirement{owner, file, dep.Range}, match})
 					continue
 				}
 				mod.deps[dep.ID] = append(mod.deps[dep.ID], modRequirement{SintedotRequirement{owner, file, dep.Range}, match})

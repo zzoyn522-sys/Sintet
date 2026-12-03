@@ -50,7 +50,7 @@ func TestOptimizationPlansAndRollsBackOnlyItsChanges(t *testing.T) {
 					_ = json.NewEncoder(w).Encode(version)
 				case "/project/" + lithium.id:
 					_ = json.NewEncoder(w).Encode(map[string]string{"id": lithium.id, "title": "Lithium", "slug": "lithium"})
-				case "/project/" + ferrite.id + "/version":
+				case "/project/" + ferrite.id + "/version", "/project/" + modernFix.id + "/version":
 					_, _ = w.Write([]byte("[]"))
 				case "/download":
 					_, _ = w.Write(jar)
@@ -100,5 +100,37 @@ func TestOptimizationPlansAndRollsBackOnlyItsChanges(t *testing.T) {
 				t.Fatal("rollback removed an existing mod", err)
 			}
 		})
+	}
+}
+
+func TestOptimizationRejectsUnresolvedJarDependency(t *testing.T) {
+	root, stage := t.TempDir(), t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "mods"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	target := Target{Directory: root, Game: "1.21.4", Loader: "fabric", LoaderVersion: "0.14.0"}
+	file := "optimize.jar"
+	if err := os.WriteFile(filepath.Join(stage, file), sintedotTestMod(t, "fabric", "optimize", "1.0.0", "fabricloader", `">=0.16"`), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mods := map[string]Installed{"optimize": {Filename: file}}
+	if err := validateOptimizationJars(t.Context(), target, stage, mods); err == nil {
+		t.Fatal("accepted a mod requiring a newer loader")
+	}
+	target.LoaderVersion = "0.16.0"
+	if err := validateOptimizationJars(t.Context(), target, stage, mods); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(stage, file), sintedotTestMod(t, "fabric", "optimize", "1.0.0", "requiredmod", `">=2"`), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateOptimizationJars(t.Context(), target, stage, mods); err == nil {
+		t.Fatal("accepted a missing dependency")
+	}
+	if err := os.WriteFile(filepath.Join(root, "mods", "dependency.jar"), sintedotTestMod(t, "fabric", "requiredmod", "2.1.0", "", ""), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateOptimizationJars(t.Context(), target, stage, mods); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -712,8 +712,14 @@
      <button type="button" id="ws-build-apply-variant" class="ws-build-secondary">Переустановить основу сборки</button>
     </div>
    </div>
+   <section id="ws-build-optimization-card" class="ws-build-wide ws-build-optimization-card" aria-labelledby="ws-build-optimization-heading" hidden>
+    <div class="ws-build-optimization-copy">
+     <span class="ws-optimization-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 9-12h-6l1-8Z"/></svg></span>
+     <div><h2 id="ws-build-optimization-heading">Оптимизация сборки</h2><p>Подбирает моды для рендера, загрузки и памяти под эту версию Minecraft.</p></div>
+    </div>
+    <button type="button" id="ws-build-optimize" class="soft-button"><span>Оптимизировать</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+   </section>
    <div id="ws-build-sintedot" data-sintedot-launcher class="ws-build-actions ws-build-wide">
-    <button type="button" id="ws-build-optimize" class="ws-build-optimize"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 5 14h6l-1 8 9-12h-6l1-8Z"/></svg>Оптимизация</button>
     <button type="button" data-build-maintenance="update">Автоматически обновить все моды</button>
     <button type="button" data-build-maintenance="repair">Найти и устранить проблемы</button>
    </div>
@@ -767,6 +773,7 @@
   <p class="ws-optimization-warning">Новые моды могут конфликтовать с конкретной сборкой. Проверь запуск после установки. Изменения можно откатить.</p>
   <ul id="ws-optimization-changes" class="ws-optimization-changes" hidden></ul>
   <ul id="ws-optimization-warnings" class="ws-optimization-warnings" hidden></ul>
+  <progress id="ws-optimization-progress" class="ws-optimization-progress" max="100" aria-label="Ход оптимизации" hidden></progress>
   <p id="ws-optimization-status" class="ws-optimization-status" role="status"></p>
  </div>
  <footer class="ws-optimization-actions">

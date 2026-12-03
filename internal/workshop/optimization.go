@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -32,6 +33,8 @@ var (
 	lithium   = optimizationMod{"gvQqBUqZ", "Lithium"}
 	ferrite   = optimizationMod{"uXXizFIs", "FerriteCore"}
 	fabricAPI = optimizationMod{"P7dR8mSH", "Fabric API"}
+	modernFix = optimizationMod{"nmDcB62a", "ModernFix"}
+	immediate = optimizationMod{"5ZwdcRci", "ImmediatelyFast"}
 )
 
 func (m *Manager) PrepareOptimization(ctx context.Context, target Target, tuneJava bool) (Plan, error) {
@@ -88,30 +91,33 @@ func (m *Manager) selectOptimizationMods(ctx context.Context, p *Plan, inventory
 	if renderer == sodium && legacyFabric {
 		renderer = indium
 	}
-	choices := []optimizationMod{lithium, ferrite}
+	choices := []optimizationMod{lithium, ferrite, modernFix}
+	if !containsAnyMod(inventory, "optifine", "optifabric", "lunar", "lunarclient", "labymod", "vulkanmod", "canvas") {
+		choices = append(choices, immediate)
+	}
 	if containsAnyMod(inventory, "sodium", "embeddium", "rubidium", "magnesium", "optifine", "optifabric",
 		"vulkanmod", "canvas", "angelica", "oculus", "iris", "indium") {
 		p.Warnings = append(p.Warnings, "Текущий рендерер и поддержка шейдеров сохранятся.")
 	} else {
 		choices = append([]optimizationMod{renderer}, choices...)
 	}
-	for _, mod := range choices {
+	type candidate struct {
+		entries []PlanEntry
+		err     error
+	}
+	results := make([]candidate, len(choices))
+	var lookups sync.WaitGroup
+	for i, mod := range choices {
 		if inventory.has(mod.id, strings.ToLower(mod.name)) || mod == ferrite && inventory.mods["hydrogen"] {
 			continue
 		}
-		entries, err := m.optimizationEntries(ctx, p.Target, mod, inventory)
-		if mod == indium && len(entries) > 0 && !inventory.enabled["fabric-api"] && !inventory.enabled["quilted_fabric_api"] {
-			if p.Target.Loader != "fabric" || inventory.has(fabricAPI.id, "fabric-api") {
-				err = errors.New("нужен включённый Fabric API")
-			} else {
-				required, lookupErr := m.optimizationEntries(ctx, p.Target, fabricAPI, inventory)
-				if lookupErr != nil || len(required) == 0 {
-					err = errors.New("не удалось подобрать Fabric API для Indium")
-				} else {
-					entries = append(entries, required...)
-				}
-			}
-		}
+		lookups.Go(func() {
+			results[i].entries, results[i].err = m.resolveOptimizationCandidate(ctx, p.Target, mod, inventory)
+		})
+	}
+	lookups.Wait()
+	for i, mod := range choices {
+		entries, err := results[i].entries, results[i].err
 		switch {
 		case err != nil:
 			p.Warnings = append(p.Warnings, fmt.Sprintf("Не удалось безопасно подобрать %s.", mod.name))
@@ -121,6 +127,24 @@ func (m *Manager) selectOptimizationMods(ctx context.Context, p *Plan, inventory
 			p.Warnings = append(p.Warnings, fmt.Sprintf("%s пропущен из-за конфликта зависимостей.", mod.name))
 		}
 	}
+}
+
+func (m *Manager) resolveOptimizationCandidate(ctx context.Context, target Target, mod optimizationMod, inventory optimizationInventory) ([]PlanEntry, error) {
+	entries, err := m.optimizationEntries(ctx, target, mod, inventory)
+	if err != nil || mod != indium || len(entries) == 0 || inventory.enabled["fabric-api"] || inventory.enabled["quilted_fabric_api"] {
+		return entries, err
+	}
+	if target.Loader != "fabric" || inventory.has(fabricAPI.id, "fabric-api") {
+		return nil, errors.New("нужен включённый Fabric API")
+	}
+	required, err := m.optimizationEntries(ctx, target, fabricAPI, inventory)
+	if err != nil {
+		return nil, err
+	}
+	if len(required) == 0 {
+		return nil, errors.New("не удалось подобрать Fabric API для Indium")
+	}
+	return append(entries, required...), nil
 }
 
 func oldFabricRenderer(game string) bool {

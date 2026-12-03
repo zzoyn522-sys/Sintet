@@ -240,7 +240,7 @@ func (a *App) workshopTarget(id string) (workshop.Target, error) {
 	for _, profile := range a.service.Installations() {
 		if profile.ID == id {
 			dir, err := a.service.ProfileDirectory(id, a.settings.InstanceMode)
-			return workshop.Target{ID: id, Name: names[id], Game: profile.Base, Loader: profile.Loader, Directory: dir}, err
+			return workshop.Target{ID: id, Name: names[id], Game: profile.Base, Loader: profile.Loader, LoaderVersion: profile.LoaderVersion, Directory: dir}, err
 		}
 	}
 	return workshop.Target{}, errors.New("сборка не установлена")

@@ -31,6 +31,7 @@ type Target struct {
 	Name             string `json:"name,omitempty"`
 	Game             string `json:"game"`
 	Loader           string `json:"loader"`
+	LoaderVersion    string `json:"loaderVersion,omitempty"`
 	Directory        string `json:"directory"`
 	SharedID         string `json:"sharedId,omitempty"`
 	ReadOnly         string `json:"readOnly,omitempty"`
@@ -479,7 +480,7 @@ func (m *Manager) install(ctx context.Context, plan Plan) error {
 				fraction = float64(done) / float64(total)
 			}
 			progress := (float64(i) + fraction) / float64(len(plan.Entries))
-			if m.state.Maintenance {
+			if m.state.Maintenance && plan.Optimization == nil {
 				m.state.Percent = max(m.state.Percent, 50+progress*45)
 			} else {
 				m.state.Percent = progress * 95
@@ -547,6 +548,11 @@ func (m *Manager) install(ctx context.Context, plan Plan) error {
 			additions[key(p.Provider, v.Project)] = Installed{Provider: p.Provider, Project: v.Project, Version: v.ID,
 				Filename: v.Filename, Name: p.Name, Hash: file.hash, Icon: p.Icon, URL: publicModSource(p.Provider, v.URL)}
 		}
+		m.maintenanceProgress("Проверяю зависимости в JAR-файлах…", 96)
+		if err := validateOptimizationJars(ctx, plan.Target, stage, additions); err != nil {
+			return err
+		}
+		m.maintenanceProgress("Сохраняю резервную копию…", 98)
 		return commitOptimization(plan, stage, records, additions)
 	}
 	// Stage every file before touching the live mods directory. Roll back the complete batch on error.

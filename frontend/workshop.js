@@ -1200,13 +1200,6 @@ function buildCard(build,shared){
  const actions=node('div','ws-build-card-actions');
  if(build.installing){const progress=node('span','ws-build-progress','Подготовка файлов…');actions.append(progress)}
  else if(build.installed){
-  if(!shared){
-   const optimize=node('button','ws-action ws-build-optimize');
-   optimize.type='button';
-   optimize.append(q('#ws-build-optimize svg').cloneNode(true),node('span','','Оптимизация'));
-   optimize.onclick=()=>openOptimization(build);
-   actions.append(optimize);
-  }
   if(!shared&&canShareBuild(build)){
    const share=node('button','ws-action ws-share-build','Поделиться');
    share.type='button';
@@ -1279,7 +1272,7 @@ async function refreshBuildList(request){
    const busy=!!latest.installing;
    q('#ws-build-save').disabled=busy;
    q('#ws-build-duplicate').disabled=busy||!latest.installed;
-   q('#ws-build-optimize').hidden=!!activeSintedotBuild||busy||!latest.installed;
+   q('#ws-build-optimization-card').hidden=!!activeSintedotBuild||busy||!latest.installed;
    q('#ws-build-export-pack').disabled=exportingPack||busy||!latest.installed;
    q('#ws-build-delete').disabled=busy;
    q('#ws-build-apply-variant').disabled=busy;
@@ -1732,6 +1725,17 @@ async function changeOptimization(rollback){
  optimizationDialog.setAttribute('aria-busy','true');
  optimizationClose.disabled=optimizationApply.disabled=optimizationRollback.disabled=true;
  optimizationStatus.textContent=rollback?'Восстанавливаю файлы сборки…':'Скачиваю проверенные файлы и применяю настройки…';
+ const progress=q('#ws-optimization-progress');
+ progress.hidden=rollback;
+ progress.removeAttribute('value');
+ const timer=rollback?null:setInterval(async()=>{
+  try{
+   const state=await api.ModInstallState();
+   if(!optimizationBusy||!state.maintenance||!state.busy)return;
+   if(state.stage)optimizationStatus.textContent=state.stage;
+   if(state.percent>0)progress.value=state.percent;
+  }catch{}
+ },240);
  try{
   if(rollback)await api.RollbackWorkshopOptimization(build.id);
   else await api.ApplyWorkshopOptimization(build.id,optimizationPlan.id);
@@ -1746,6 +1750,8 @@ async function changeOptimization(rollback){
   optimizationRollback.hidden=true;
   optimizationRetry.hidden=false;
  }finally{
+  clearInterval(timer);
+  progress.hidden=true;
   optimizationDialog.removeAttribute('aria-busy');
   optimizationBusy=false;
   optimizationClose.disabled=optimizationRollback.disabled=false;
@@ -1766,7 +1772,7 @@ function configureSharedBuildSettings(shared){
  manageBuildDialog.classList.toggle('shared-build-linked',!!shared);
  manageBuildDialog.classList.toggle('shared-build-external',external);
  q('#ws-build-tab-performance').hidden=unprepared;
- q('#ws-build-optimize').hidden=!!shared||!activeBuild.installed||!!activeBuild.installing;
+ q('#ws-build-optimization-card').hidden=!!shared||!activeBuild.installed||!!activeBuild.installing;
  q('#ws-build-tab-general').hidden=unprepared;
  activeSintedotBuild=shared;
  q('#ws-shared-sintedot').hidden=!shared;
