@@ -93,12 +93,13 @@ func (c *Client) wardrobeAssetURL(path string) string {
 }
 
 var (
-	wardrobeSkinURL = regexp.MustCompile(`^/api/textures/skin/([a-f0-9-]{36})/[a-f0-9]{64}\.png$`)
-	wardrobeCapeURL = regexp.MustCompile(`^/api/account/capes\?texture=[a-f0-9]{64}$`)
+	wardrobeSkinURL        = regexp.MustCompile(`^/api/textures/skin/([a-f0-9-]{36})/[a-f0-9]{64}\.png$`)
+	wardrobeCapeURL        = regexp.MustCompile(`^/api/account/capes\?texture=[a-f0-9]{64}$`)
+	wardrobeDefaultSkinURL = regexp.MustCompile(`^/skins/default\.png(?:\?v=[a-f0-9]{64})?$`)
 )
 
 func validWardrobeTexture(path string) bool {
-	return path == "/skins/default.png" || wardrobeSkinURL.MatchString(path) || wardrobeCapeURL.MatchString(path)
+	return wardrobeDefaultSkinURL.MatchString(path) || wardrobeSkinURL.MatchString(path) || wardrobeCapeURL.MatchString(path)
 }
 
 func (c *Client) WardrobeTexture(ctx context.Context, id, address string) (string, error) {
