@@ -250,9 +250,10 @@ html[data-panel-shadow] #workshop :is(.ws-sidebar,.ws-toolbar,.ws-filters,.ws-re
   padding: 16px;
   border: 0;
   border-radius: 20px;
-  background: color-mix(in srgb,var(--build-surface) 94%,var(--build-ink) 6%);
+  background: var(--select-menu,#1c1c1c);
   color: var(--build-ink);
-  box-shadow: 0 20px 54px #000b,0 1px 0 #ffffff0a inset;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 15px 50px #0009,0 4px 12px #0006;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -265,7 +266,7 @@ html[data-panel-shadow] #workshop :is(.ws-sidebar,.ws-toolbar,.ws-filters,.ws-re
 .ws-icon-picker-heading > div { display: grid; gap: 3px; min-width: 0; }
 .ws-icon-picker-heading strong { color: var(--build-ink); font-size: 14px; font-weight: 700; letter-spacing: -.15px; }
 .ws-icon-picker-heading > div > span { color: var(--build-muted); font-size: 11px; }
-.ws-icon-picker-count { display: grid; place-items: center; min-width: 25px; height: 25px; padding: 0 7px; border-radius: 9px; background: var(--build-inset); color: var(--build-muted); font-size: 10px; font-weight: 700; }
+.ws-icon-picker-count { display: grid; place-items: center; min-width: 25px; height: 25px; padding: 0 7px; border-radius: 9px; background: #303030; color: #929292; font-size: 10px; font-weight: 700; }
 .ws-icon-picker-modes {
   display: flex; align-items: center; gap: 20px; padding: 0 4px 8px; margin: 0 0 10px;
   background: transparent; border-bottom: 1px solid var(--build-line); border-radius: 0;
@@ -279,35 +280,36 @@ html[data-panel-shadow] #workshop :is(.ws-sidebar,.ws-toolbar,.ws-filters,.ws-re
 }
 #ws-create-build-icon-picker .ws-icon-picker-modes [data-icon-picker-mode][aria-pressed=true]::after {
   content: ''; position: absolute; right: 1px; bottom: -9px; left: 1px; height: 2px; border-radius: 2px;
-  background: var(--build-accent);
+  background: #dddddd;
 }
 .ws-create-build-presets { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 #ws-create-build-icon-picker .ws-create-build-presets button {
   position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 54px; padding: 7px 10px;
-  border-color: transparent; border-radius: 15px; background: var(--build-control);
+  border-color: transparent; border-radius: 15px; background: transparent; color: #bdbdbd;
   font-size: 12px; font-weight: 600; line-height: 1.3; text-align: left; overflow-wrap: anywhere;
-  transition: background .16s ease,transform .16s ease,border-color .16s ease;
+  transition: background .14s ease,color .14s ease;
 }
 .ws-create-build-preset-art { display: block; width: 40px; height: 40px; flex: none; overflow: hidden; border-radius: 12px; box-shadow: 0 3px 10px #0002; }
 #ws-create-build-icon-picker [data-icon-preset][aria-pressed=true]::after {
   content: '✓';
   position: absolute; top: 50%; right: 10px; display: grid; place-items: center;
-  width: 17px; height: 17px; border-radius: 50%; background: color-mix(in srgb,var(--build-accent) 20%,var(--build-control)); color: var(--build-ink);
+  width: 17px; height: 17px; border-radius: 50%; background: #dddddd; color: #171717;
   font-size: 10px; line-height: 1; transform: translateY(-50%);
 }
-#ws-create-build-icon-picker .ws-create-build-presets button:hover { background: var(--build-hover); transform: translateY(-1px); }
+#ws-create-build-icon-picker .ws-create-build-presets button:hover { background: var(--select-hover,#303030); color: #ffffff; }
 #ws-create-build-icon-picker [data-icon-preset][aria-pressed=true] {
-  border-color: color-mix(in srgb,var(--build-accent) 28%,transparent);
-  background: color-mix(in srgb,var(--build-highlight) 88%,var(--build-control));
+  border-color: transparent;
+  background: #303030;
+  color: #ffffff;
 }
-#ws-create-build-icon-picker #ws-create-build-icon-upload:hover, #ws-create-build-icon-picker #ws-icon-gradient-reset:hover, #ws-create-build-icon-toggle:hover { background: var(--build-hover); }
-#ws-create-build-icon-toggle[aria-expanded=true] { background: var(--build-highlight); }
+#ws-create-build-icon-picker #ws-create-build-icon-upload:hover, #ws-create-build-icon-picker #ws-icon-gradient-reset:hover, #ws-create-build-icon-toggle:hover { background: #303030; }
+#ws-create-build-icon-toggle[aria-expanded=true] { background: #303030; }
 #ws-create-build-icon-picker button:focus-visible, #ws-create-build-icon-toggle:focus-visible { outline: 2px solid var(--build-accent); outline-offset: -2px; }
 #ws-create-build-icon-upload {
   display: flex; align-items: center; justify-content: center; gap: 8px;
   width: 100%; min-height: 40px; margin-top: 11px; padding: 0 12px;
-  border-color: transparent; border-radius: 12px; background: color-mix(in srgb,var(--build-control) 78%,transparent);
-  color: var(--build-muted); font-size: 12px; font-weight: 650; text-align: center;
+  border-color: transparent; border-radius: 12px; background: #252525;
+  color: #bdbdbd; font-size: 12px; font-weight: 650; text-align: center;
 }
 #ws-create-build-icon-upload svg { width: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 #ws-icon-picker-gradient:not([hidden]) {
