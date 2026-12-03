@@ -615,13 +615,14 @@
  <div class="ws-build-dialog-header"><span>МАСТЕРСКАЯ · НОВАЯ СБОРКА</span><h1 id="ws-create-build-title">Своя сборка Minecraft</h1><p>Выбери версию и загрузчик – папки и основу лаунчер подготовит сам.</p></div>
  <form id="ws-create-build-form" class="ws-build-form">
   <div class="ws-create-build-name-row">
-   <button type="button" id="ws-create-build-icon-toggle" aria-label="Иконка сборки" title="Иконка сборки" popovertarget="ws-create-build-icon-picker" aria-controls="ws-create-build-icon-picker" aria-expanded="false">
+   <button type="button" id="ws-create-build-icon-toggle" aria-label="Иконка сборки" title="Иконка сборки" aria-controls="ws-create-build-icon-picker" aria-expanded="false">
     <span class="ws-create-build-icon-preview" aria-hidden="true"></span>
     <svg class="ws-create-build-icon-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
    </button>
    <label>Название<input id="ws-build-name" maxlength="40" minlength="2" required placeholder="Например, Cozy Survival" autocomplete="off" autofocus></label>
   </div>
-  <div id="ws-create-build-icon-picker" popover="auto" role="group" aria-label="Иконка сборки">
+  <div id="ws-create-build-icon-picker" popover="manual" role="group" aria-label="Иконка сборки">
+   <div class="ws-icon-picker-heading"><div><strong>Иконка сборки</strong><span>Выбери стиль для своей сборки</span></div><span class="ws-icon-picker-count">6</span></div>
    <div class="ws-icon-picker-modes" role="group" aria-label="Иконка сборки">
     <button type="button" data-icon-picker-mode="presets" aria-pressed="true">Иконки</button>
     <button type="button" data-icon-picker-mode="gradient" aria-pressed="false">Градиент</button>
@@ -688,7 +689,7 @@
    <div class="ws-build-section ws-build-control-card">
     <div class="ws-build-section-title"><h2>Профиль сборки</h2></div>
     <label>Название<input id="ws-build-name-input" maxlength="40" minlength="2" required></label>
-    <button type="button" id="ws-build-manage-icon-toggle" class="ws-action" popovertarget="ws-create-build-icon-picker" aria-controls="ws-create-build-icon-picker" aria-expanded="false">
+    <button type="button" id="ws-build-manage-icon-toggle" class="ws-action" aria-controls="ws-create-build-icon-picker" aria-expanded="false">
      <span class="ws-manage-icon-preview" aria-hidden="true"></span><span>Иконка сборки</span>
     </button>
    </div>

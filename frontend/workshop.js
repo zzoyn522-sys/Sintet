@@ -1432,7 +1432,8 @@ function positionCreateIconPicker(){
  const up=below<createIconPicker.scrollHeight+2&&above>below;
  createIconPicker.style.maxHeight=`${Math.max(0,up?above:below)}px`;
  createIconPicker.style.left=`${Math.max(margin,Math.min(rect.left,innerWidth-createIconPicker.offsetWidth-margin))}px`;
- createIconPicker.style.top=`${up?rect.top-gap-createIconPicker.offsetHeight:rect.bottom+gap}px`;
+ const top=up?rect.top-gap-createIconPicker.offsetHeight:rect.bottom+gap;
+ createIconPicker.style.top=`${Math.max(margin,Math.min(top,innerHeight-createIconPicker.offsetHeight-margin))}px`;
 }
 function applyPickerIcon(icon){
  if(iconPickerTrigger===createIconToggle)setCreateBuildIcon(icon);
@@ -1448,20 +1449,51 @@ createIconPicker.addEventListener('toggle',()=>{
  (createIconButtons.find(button=>button.getAttribute('aria-pressed')==='true')||createIconUpload).focus({preventScroll:true});
 });
 window.addEventListener('resize',positionCreateIconPicker);
+document.addEventListener('pointerdown',event=>{
+ if(!createIconPicker.matches(':popover-open')||createIconPicker.contains(event.target))return;
+ if(event.target.closest?.('#ws-create-build-icon-toggle,#ws-build-manage-icon-toggle'))return;
+ createIconPicker.hidePopover();
+ iconPickerTrigger.setAttribute('aria-expanded','false');
+},true);
+window.addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||!createIconPicker.matches(':popover-open'))return;
+ event.preventDefault();event.stopPropagation();
+ createIconPicker.hidePopover();
+ iconPickerTrigger.setAttribute('aria-expanded','false');
+ iconPickerTrigger.focus({preventScroll:true});
+},true);
 for(const [trigger,dialog] of [[createIconToggle,createBuildDialog],[manageIconToggle,manageBuildDialog]]){
  trigger.addEventListener('click',()=>{
-  if(createIconPicker.matches(':popover-open'))return;
+  const wasOpen=createIconPicker.matches(':popover-open');
+  if(wasOpen&&iconPickerTrigger===trigger){createIconPicker.hidePopover();trigger.setAttribute('aria-expanded','false');return}
+  if(wasOpen)iconPickerTrigger.setAttribute('aria-expanded','false');
   iconPickerTrigger=trigger;
+  if(wasOpen&&createIconPicker.parentElement!==dialog)createIconPicker.hidePopover();
   if(createIconPicker.parentElement!==dialog)dialog.append(createIconPicker);
   createIconStatus.textContent='';
   selectIconMode('presets');
   refreshIconPicker();
+  if(createIconPicker.matches(':popover-open')){
+   createIconPicker.style.visibility='hidden';
+   positionCreateIconPicker();
+   createIconPicker.style.visibility='';
+   trigger.setAttribute('aria-expanded','true');
+  }else{
+   createIconPicker.style.visibility='hidden';
+   createIconPicker.showPopover();
+   positionCreateIconPicker();
+   createIconPicker.style.visibility='';
+   trigger.setAttribute('aria-expanded','true');
+  }
  });
  dialog.addEventListener('scroll',event=>{
   if(!createIconPicker.contains(event.target))positionCreateIconPicker();
  },{capture:true,passive:true});
  dialog.addEventListener('close',()=>{
-  if(!dialog.open&&createIconPicker.parentElement===dialog&&createIconPicker.matches(':popover-open'))createIconPicker.hidePopover();
+  if(!dialog.open&&createIconPicker.parentElement===dialog&&createIconPicker.matches(':popover-open')){
+   createIconPicker.hidePopover();
+   iconPickerTrigger.setAttribute('aria-expanded','false');
+  }
  });
 }
 for(const button of createIconButtons){
@@ -1487,7 +1519,10 @@ createIconUpload.onclick=async()=>{
   const icon=await api.ChooseWorkshopBuildIcon();
   if(icon&&current()){
    applyPickerIcon(icon);
-   if(createIconPicker.matches(':popover-open'))createIconPicker.hidePopover();
+   if(createIconPicker.matches(':popover-open')){
+    createIconPicker.hidePopover();
+    trigger.setAttribute('aria-expanded','false');
+   }
    trigger.focus({preventScroll:true});
   }
  }catch(e){
