@@ -1,8 +1,8 @@
 (() => {
  const languages = [
   ['', '', ['System language','Язык системы','Мова системи','Idioma do sistema','Idioma del sistema']],
-  ['en','GB','English'], ['ru','RU','Русский'], ['uk','UA','Українська'],
-  ['pt','PT','Português'], ['es','ES','Español'],
+  ['en','gb','English'], ['ru','ru','Русский'], ['uk','ua','Українська'],
+  ['pt','pt','Português'], ['es','es','Español'],
  ];
  const label=['Interface language','Язык интерфейса','Мова інтерфейсу','Idioma da interface','Idioma de la interfaz'];
  const formatters=new Map();
@@ -38,8 +38,19 @@
   heading.textContent=label[index];
   select.replaceChildren(...languages.map(([code,flag,name])=>{
    const text=Array.isArray(name)?name[index]:name;
-   const symbol=flag?String.fromCodePoint(...[...flag].map(letter=>127397+letter.charCodeAt(0)))+'  ':'';
-   return new Option(symbol+text,code);
+   const option=new Option(text,code);
+   option.sintetRenderLabel=target=>{
+    target.classList.add('interface-language-choice');
+    target.textContent=text;
+    if (!flag) return;
+    const image=document.createElement('img');
+    image.className='interface-language-flag';
+    image.src='./assets/flags/'+flag+'.svg';
+    image.alt='';
+    image.draggable=false;
+    target.prepend(image);
+   };
+   return option;
   }));
   select.value=config.settings.interfaceLanguage||'';
   window.SintetUI?.select.refresh(select);

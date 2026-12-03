@@ -81,3 +81,17 @@ html[data-compact-layout] .launcher-settings-nav a {min-height:32px; padding-blo
 .settings-actions > .primary {
   font-size: calc(12px * var(--text-scale, 1));
 }
+.interface-language-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.interface-language-flag {
+  display: block;
+  width: 21px;
+  height: 14px;
+  flex: none;
+  border-radius: 3px;
+}
