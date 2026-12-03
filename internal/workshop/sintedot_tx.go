@@ -65,7 +65,7 @@ func validateSintedotTx(tx *sintedotTx) bool {
 			return false
 		}
 		if rel != "mods" && rel != ".sintet-mods.json" && rel != optimizationMarker &&
-			!(filepath.Dir(rel) == "mods" && safeFilename(filepath.Base(rel)) && !f.Original) {
+			!(filepath.Dir(rel) == "mods" && safeFilename(filepath.Base(rel))) {
 			ext := strings.ToLower(filepath.Ext(strings.TrimSuffix(rel, ".broken")))
 			if !strings.HasPrefix(rel, "config"+string(filepath.Separator)) || (ext != ".json" && ext != ".toml") {
 				return false

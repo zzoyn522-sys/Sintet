@@ -374,9 +374,16 @@ func checkOptimizationSource(p Plan) error {
 func commitOptimization(plan Plan, stage string, records, additions map[string]Installed) error {
 	root := plan.Target.Directory
 	txFiles := make([]sintedotTxFile, 0, len(additions)+2)
+	replacements := make(map[string]bool, len(plan.optimizationRemovals))
+	for _, filename := range plan.optimizationRemovals {
+		replacements[strings.ToLower(filename)] = true
+	}
 	for key, mod := range additions {
 		if old := records[key]; safeFilename(old.Filename) {
 			for _, name := range []string{old.Filename, old.Filename + disabledSuffix} {
+				if replacements[strings.ToLower(old.Filename)] && strings.EqualFold(name, old.Filename) {
+					continue
+				}
 				if err := localNameAvailable(filepath.Join(root, "mods", name)); err != nil {
 					return err
 				}
@@ -392,8 +399,14 @@ func commitOptimization(plan Plan, stage string, records, additions map[string]I
 		if err := os.Rename(filepath.Join(stage, mod.Filename), filepath.Join(stage, rel)); err != nil {
 			return err
 		}
-		txFiles = append(txFiles, sintedotTxFile{Path: rel, Replacement: true, NewOnly: true, AppliedHash: mod.Hash})
+		txFiles = append(txFiles, sintedotTxFile{Path: rel, Replacement: true, NewOnly: !replacements[strings.ToLower(mod.Filename)], AppliedHash: mod.Hash})
 		records[key] = mod
+	}
+	for _, filename := range plan.optimizationRemovals {
+		if hasInstalledFilename(additions, filename) {
+			continue
+		}
+		txFiles = append(txFiles, sintedotTxFile{Path: filepath.Join("mods", filename)})
 	}
 	if len(additions) != 0 {
 		data, err := json.MarshalIndent(records, "", "  ")
@@ -422,6 +435,15 @@ func commitOptimization(plan Plan, stage string, records, additions map[string]I
 	}
 	_, err := applySintedotTx(root, stage, txFiles)
 	return err
+}
+
+func hasInstalledFilename(additions map[string]Installed, filename string) bool {
+	for _, mod := range additions {
+		if strings.EqualFold(mod.Filename, filename) {
+			return true
+		}
+	}
+	return false
 }
 
 func OptimizationEnabled(root string) bool {

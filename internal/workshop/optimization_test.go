@@ -35,11 +35,17 @@ func TestOptimizationPlansAndRollsBackOnlyItsChanges(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			jar := sintedotTestMod(t, "fabric", "lithium", "1.0.0", "fabric-api", `">=2"`)
+			jar := sintedotTestMod(t, "fabric", "lithium", "1.0.0", "mixinextras", `">=0.4"`)
 			digest := sha512.Sum512(jar)
 			dependency := sintedotTestMod(t, "fabric", "fabric-api", "2.0.0", "", "")
 			depDigest := sha512.Sum512(dependency)
-			var downloads, dependencyDownloads atomic.Int32
+			mixinextras := sintedotTestMod(t, "fabric", "mixinextras", "0.5.0", "", "")
+			mixinDigest := sha512.Sum512(mixinextras)
+			mixinextrasOld := sintedotTestMod(t, "fabric", "mixinextras", "0.3.0", "", "")
+			if err := os.WriteFile(filepath.Join(mods, "mixinextras-legacy.jar"), mixinextrasOld, 0644); err != nil {
+				t.Fatal(err)
+			}
+			var downloads, dependencyDownloads, mixinDownloads atomic.Int32
 			var server *httptest.Server
 			server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				version := map[string]any{"id": "lithium-stable", "project_id": lithium.id, "version_type": "release",
@@ -65,6 +71,22 @@ func TestOptimizationPlansAndRollsBackOnlyItsChanges(t *testing.T) {
 					_ = json.NewEncoder(w).Encode([]any{beta, release})
 				case "/project/" + fabricAPI.id:
 					_ = json.NewEncoder(w).Encode(map[string]string{"id": fabricAPI.id, "title": "Fabric API", "slug": "fabric-api"})
+				case "/search":
+					_ = json.NewEncoder(w).Encode(map[string]any{"total_hits": 1, "hits": []any{map[string]any{
+						"project_id": "mixinextras-project", "title": "MixinExtras", "slug": "mixinextras", "categories": []string{"fabric"},
+					}}})
+				case "/project/mixinextras-project/version":
+					_ = json.NewEncoder(w).Encode([]any{map[string]any{"id": "mixinextras-stable", "project_id": "mixinextras-project",
+						"version_type": "release", "name": "MixinExtras", "game_versions": []string{"1.21.4"}, "loaders": []string{"fabric"},
+						"files": []any{map[string]any{"filename": "mixinextras.jar", "url": server.URL + "/mixinextras",
+							"size": len(mixinextras), "primary": true, "hashes": map[string]string{"sha512": hex.EncodeToString(mixinDigest[:])}}}}})
+				case "/project/mixinextras-project":
+					_ = json.NewEncoder(w).Encode(map[string]string{"id": "mixinextras-project", "title": "MixinExtras", "slug": "mixinextras"})
+				case "/version/mixinextras-stable":
+					_ = json.NewEncoder(w).Encode(map[string]any{"id": "mixinextras-stable", "project_id": "mixinextras-project",
+						"version_type": "release", "name": "MixinExtras", "game_versions": []string{"1.21.4"}, "loaders": []string{"fabric"},
+						"files": []any{map[string]any{"filename": "mixinextras.jar", "url": server.URL + "/mixinextras",
+							"size": len(mixinextras), "primary": true, "hashes": map[string]string{"sha512": hex.EncodeToString(mixinDigest[:])}}}})
 				case "/project/" + ferrite.id + "/version", "/project/" + modernFix.id + "/version", "/project/" + lux.id + "/version":
 					_, _ = w.Write([]byte("[]"))
 				case "/download":
@@ -73,6 +95,9 @@ func TestOptimizationPlansAndRollsBackOnlyItsChanges(t *testing.T) {
 				case "/dependency":
 					dependencyDownloads.Add(1)
 					_, _ = w.Write(dependency)
+				case "/mixinextras":
+					mixinDownloads.Add(1)
+					_, _ = w.Write(mixinextras)
 				default:
 					t.Errorf("unexpected catalogue request %s", r.URL.Path)
 					http.NotFound(w, r)
@@ -102,6 +127,9 @@ func TestOptimizationPlansAndRollsBackOnlyItsChanges(t *testing.T) {
 			if data, err := os.ReadFile(filepath.Join(mods, "fabric-api.jar")); err != nil || !bytes.Equal(data, dependency) {
 				t.Fatal("required dependency did not install", err)
 			}
+			if data, err := os.ReadFile(filepath.Join(mods, "mixinextras.jar")); err != nil || !bytes.Equal(data, mixinextras) {
+				t.Fatal("JAR-declared dependency was not resolved", err)
+			}
 			emptyPlan, err := manager.PrepareOptimization(t.Context(), target, true)
 			if err != nil || emptyPlan.ID != "" || !emptyPlan.Optimization.Rollback {
 				t.Fatalf("optimization should be up to date: %+v, %v", emptyPlan, err)
@@ -124,6 +152,9 @@ func TestOptimizationPlansAndRollsBackOnlyItsChanges(t *testing.T) {
 			if _, err := os.Stat(installed); !os.IsNotExist(err) || OptimizationEnabled(root) {
 				t.Fatal("optimization files survived rollback")
 			}
+			if data, err := os.ReadFile(filepath.Join(mods, "mixinextras-legacy.jar")); err != nil || !bytes.Equal(data, mixinextrasOld) {
+				t.Fatal("rollback did not restore the replaced dependency", err)
+			}
 			if _, err := os.Stat(optifine); err != nil {
 				t.Fatal("rollback removed an existing mod", err)
 			}
@@ -139,8 +170,8 @@ func TestOptimizationPlansAndRollsBackOnlyItsChanges(t *testing.T) {
 			if _, err := manager.ApplyOptimization(t.Context(), plan.ID, target, true, 0, ""); err != nil {
 				t.Fatal(err)
 			}
-			if downloads.Load() != 1 || dependencyDownloads.Load() != 2 {
-				t.Fatalf("unexpected network requests: mod=%d dependency=%d", downloads.Load(), dependencyDownloads.Load())
+			if downloads.Load() != 1 || dependencyDownloads.Load() != 2 || mixinDownloads.Load() != 1 {
+				t.Fatalf("unexpected network requests: mod=%d catalog-dependency=%d JAR-dependency=%d", downloads.Load(), dependencyDownloads.Load(), mixinDownloads.Load())
 			}
 			if data, err := os.ReadFile(depCache); err != nil || !bytes.Equal(data, dependency) {
 				t.Fatal("invalid cache entry was not replaced", err)
@@ -199,7 +230,17 @@ func TestOptimizationKeepsVerifiedGroups(t *testing.T) {
 	report := &OptimizationReport{}
 	plan := Plan{Target: target, Optimization: &OptimizationPlan{}, optimizationReport: report,
 		optimizationGroups: [][]string{{"bad"}, {"good"}}}
-	accepted, err := selectVerifiedOptimization(t.Context(), plan, stage, map[string]Installed{
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/search" {
+			_, _ = w.Write([]byte(`{"total_hits":0,"hits":[]}`))
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer server.Close()
+	manager := NewManager(New(""))
+	manager.Client.Modrinth = server.URL
+	accepted, _, err := manager.selectVerifiedOptimization(t.Context(), plan, stage, map[string]Installed{
 		"good": {Filename: "good.jar"}, "bad": {Filename: "bad.jar"},
 	})
 	if err != nil || len(accepted) != 1 || accepted["good"].Filename == "" || len(report.Skipped) != 1 {

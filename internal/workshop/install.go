@@ -43,21 +43,22 @@ type PlanEntry struct {
 	Installed bool    `json:"installed"`
 }
 type Plan struct {
-	maintenance        bool
-	optimizationSource string
-	optimizationOwner  string
-	optimizationGroups [][]string
-	optimizationReport *OptimizationReport
-	world              string
-	Optimization       *OptimizationPlan `json:"optimization,omitempty"`
-	Destination        string            `json:"destination,omitempty"`
-	Kind               string            `json:"kind"`
-	ID                 string            `json:"id"`
-	Target             Target            `json:"target"`
-	Entries            []PlanEntry       `json:"entries"`
-	Warnings           []string          `json:"warnings"`
-	Created            time.Time         `json:"-"`
-	DraftVersion       int               `json:"-"`
+	maintenance          bool
+	optimizationSource   string
+	optimizationOwner    string
+	optimizationGroups   [][]string
+	optimizationReport   *OptimizationReport
+	optimizationRemovals []string
+	world                string
+	Optimization         *OptimizationPlan `json:"optimization,omitempty"`
+	Destination          string            `json:"destination,omitempty"`
+	Kind                 string            `json:"kind"`
+	ID                   string            `json:"id"`
+	Target               Target            `json:"target"`
+	Entries              []PlanEntry       `json:"entries"`
+	Warnings             []string          `json:"warnings"`
+	Created              time.Time         `json:"-"`
+	DraftVersion         int               `json:"-"`
 }
 type InstallState struct {
 	Maintenance bool    `json:"maintenance,omitempty"`
@@ -524,10 +525,12 @@ func (m *Manager) install(ctx context.Context, plan Plan) error {
 				Filename: v.Filename, Name: p.Name, Hash: file.hash, Icon: p.Icon, URL: publicModSource(p.Provider, v.URL)}
 		}
 		m.maintenanceProgress("Проверяю зависимости в JAR-файлах…", 96)
-		additions, err = selectVerifiedOptimization(ctx, plan, stage, additions)
+		var removals []string
+		additions, removals, err = m.selectVerifiedOptimization(ctx, plan, stage, additions)
 		if err != nil {
 			return err
 		}
+		plan.optimizationRemovals = removals
 		m.maintenanceProgress("Сохраняю резервную копию…", 98)
 		plan.optimizationReport.Installed = len(additions)
 		return commitOptimization(plan, stage, records, additions)
