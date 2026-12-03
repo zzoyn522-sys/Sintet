@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -30,57 +31,109 @@ type sharedTransfer struct {
 }
 
 func (m *sharedBuildManager) pollTransfers() {
-	go m.pollHost()
-	ticker := time.NewTicker(5 * time.Second)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-m.ctx.Done():
-			return
-		case <-ticker.C:
-			if !m.app.internetOffline.Load() {
-				m.receiveTransfers()
-			}
-		}
-	}
-}
-
-func (m *sharedBuildManager) pollHost() {
 	ticker := time.NewTicker(7 * time.Second)
 	defer ticker.Stop()
-	m.refreshHost()
+	m.pollSharedTransfers()
 	for {
 		select {
 		case <-m.ctx.Done():
 			return
 		case <-ticker.C:
-			m.refreshHost()
+		case <-m.hostWake:
 		}
+		m.pollSharedTransfers()
 	}
 }
 
-func (m *sharedBuildManager) refreshHost() {
+func (m *sharedBuildManager) wakeTransferPoll() {
+	select {
+	case m.hostWake <- struct{}{}:
+	default:
+	}
+}
+
+func (m *sharedBuildManager) sharedTransferWork(s sharedBuildSession) (hosting, seeding bool) {
+	hasObjects := func(id string) bool {
+		dir, err := os.Open(m.cache(s, id))
+		if err != nil {
+			return false
+		}
+		defer dir.Close()
+		_, err = dir.Readdirnames(1)
+		return err == nil
+	}
+	var builds []SharedBuild
+	data, err := os.ReadFile(filepath.Join(m.buildRoot(s), "builds.json"))
+	if err != nil || json.Unmarshal(data, &builds) != nil {
+		// Previously downloaded objects can still be shared when the list has not
+		// been loaded on this device yet. The transfer API checks access.
+		dirs, _ := os.ReadDir(m.buildRoot(s))
+		return false, slices.ContainsFunc(dirs, func(dir os.DirEntry) bool {
+			return dir.IsDir() && sharedUUID(dir.Name()) && hasObjects(dir.Name())
+		})
+	}
+	for _, build := range builds {
+		if !build.AccessOpen || !sharedUUID(build.ID) || build.Role != "owner" && build.Role != "editor" {
+			continue
+		}
+		hosting = hosting || build.Role == "owner" && build.OwnerID == s.account
+		seeding = seeding || hasObjects(build.ID)
+	}
+	return hosting, seeding
+}
+
+func (m *sharedBuildManager) pollSharedTransfers() {
+	if m.app.internetOffline.Load() || m.ctx.Err() != nil {
+		return
+	}
 	session, err := m.session()
+	var hosting, seeding bool
+	if err == nil {
+		hosting, seeding = m.sharedTransferWork(session)
+	}
+	offers, polled := m.updateHostLease(session, hosting, seeding)
+	if polled {
+		m.handleSharedOffers(session, offers)
+	} else if seeding {
+		m.receiveTransfers(session)
+	}
+}
+
+func (m *sharedBuildManager) updateHostLease(session sharedBuildSession, hosting, seeding bool) ([]sharedTransfer, bool) {
 	m.hostMu.Lock()
 	defer m.hostMu.Unlock()
-	if m.hostEnded || m.app.internetOffline.Load() {
-		return
+	if m.hostEnded {
+		return nil, true
 	}
 	ctx, cancel := context.WithTimeout(m.ctx, 3*time.Second)
 	defer cancel()
 	fields := map[string]any{"session": m.hostID}
-	if m.host.account != "" && m.host.account != session.account {
+	if m.host.account != "" && (!hosting || m.host.account != session.account) {
 		_ = m.host.request(ctx, "host-offline", "", fields, nil)
 		m.host = sharedBuildSession{}
+		m.hostNext = time.Time{}
 	}
-	if err != nil {
-		return
-	}
-	if _, err := os.Stat(m.buildRoot(session)); err != nil {
-		return
+	if !hosting || time.Now().Before(m.hostNext) {
+		return nil, false
 	}
 	m.host = session
-	_ = session.request(ctx, "host-online", "", fields, nil)
+	if seeding && !m.hostPollLegacy {
+		var offers []sharedTransfer
+		err := session.request(ctx, "host-poll", "", fields, &offers)
+		if err == nil {
+			m.hostNext = time.Now().Add(12 * time.Second)
+			return offers, true
+		}
+		if err.Error() != "Некорректный запрос общей сборки" {
+			return nil, true
+		}
+		m.hostPollLegacy = true
+	}
+	if err := session.request(ctx, "host-online", "", fields, nil); err == nil {
+		// The server's lease lasts 24 seconds. Renew on every second normal tick.
+		m.hostNext = time.Now().Add(12 * time.Second)
+	}
+	return nil, false
 }
 
 func (m *sharedBuildManager) closeHost() {
@@ -95,20 +148,15 @@ func (m *sharedBuildManager) closeHost() {
 	_ = m.host.request(ctx, "host-offline", "", map[string]any{"session": m.hostID}, nil)
 }
 
-func (m *sharedBuildManager) receiveTransfers() {
-	session, err := m.session()
-	if err != nil {
-		return
-	}
-	// Accounts with no local build data have nothing to seed.
-	cacheRoot := filepath.Join(m.app.profiles.root, "SharedBuilds", session.account)
-	if files, err := os.ReadDir(cacheRoot); err != nil || len(files) == 0 {
-		return
-	}
+func (m *sharedBuildManager) receiveTransfers(session sharedBuildSession) {
 	var offers []sharedTransfer
 	if err := session.request(m.ctx, "incoming", "", nil, &offers); err != nil {
 		return
 	}
+	m.handleSharedOffers(session, offers)
+}
+
+func (m *sharedBuildManager) handleSharedOffers(session sharedBuildSession, offers []sharedTransfer) {
 	for _, offer := range offers {
 		if !sharedUUID(offer.ID) || !sharedUUID(offer.Build) || len(offer.Hashes) == 0 {
 			continue

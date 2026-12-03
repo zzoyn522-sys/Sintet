@@ -76,21 +76,23 @@ type worldHandoff struct {
 	savedFor string
 	saved    []savedLobbyWorld
 
-	current     *worldTransfer
-	source      hostedWorldSource
-	local       transferredWorld
-	cancel      context.CancelFunc
-	stage       string
-	failure     string
-	attempt     string
-	available   bool
-	serviceRoom string
-	openWorld   string
-	openProfile string
-	openRoom    string
-	openEpoch   int64
-	openUntil   time.Time
-	checkedOpen time.Time
+	current      *worldTransfer
+	source       hostedWorldSource
+	local        transferredWorld
+	cancel       context.CancelFunc
+	stage        string
+	failure      string
+	attempt      string
+	available    bool
+	serviceRoom  string
+	openWorld    string
+	openProfile  string
+	openRoom     string
+	openEpoch    int64
+	openUntil    time.Time
+	checkedOpen  time.Time
+	lastPollRoom string
+	lastPollAt   time.Time
 }
 
 func (m *socialManager) worldTransferViewLocked() worldTransferView {
@@ -142,10 +144,22 @@ func worldAdvance(ctx context.Context, client *identity.Client, row worldTransfe
 	return worldControl(ctx, client, row.Room, map[string]any{"action": action, "id": row.ID, "digest": digest})
 }
 
-func (m *socialManager) pollWorldTransfer(room *socialRoom, client *identity.Client, account string) {
+func (m *socialManager) pollWorldTransfer(room *socialRoom, client *identity.Client, account string, force bool) {
 	if room == nil || client == nil {
 		return
 	}
+	m.mu.Lock()
+	w := &m.worldHandoff
+	interval := 10 * time.Second
+	if w.current != nil && w.current.Phase != "cancelled" && w.current.Phase != "committed" {
+		interval = 3 * time.Second
+	}
+	if !force && w.lastPollRoom == room.Code && time.Since(w.lastPollAt) < interval {
+		m.mu.Unlock()
+		return
+	}
+	w.lastPollRoom, w.lastPollAt = room.Code, time.Now()
+	m.mu.Unlock()
 	ctx, cancel := context.WithTimeout(m.ctx, 4*time.Second)
 	defer cancel()
 	row, err := worldControl(ctx, client, room.Code, nil)
@@ -154,7 +168,7 @@ func (m *socialManager) pollWorldTransfer(room *socialRoom, client *identity.Cli
 	if m.state.Room == nil || m.state.Room.Code != room.Code || m.client != client || m.account != account {
 		return
 	}
-	w := &m.worldHandoff
+	w = &m.worldHandoff
 	w.serviceRoom, w.available = room.Code, err == nil
 	if err != nil {
 		return // Short service failures must not reset a transfer in progress.

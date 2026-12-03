@@ -222,7 +222,7 @@
   updateTurnMeter(turnSettings,null,'Считаем расход…');
   refresh();
  });
- setInterval(refreshSettingsTurn,15000);
+ setInterval(refreshSettingsTurn,60000);
  updateTurnMeter(turnSettings,null,'Считаем расход…');
  function position(){const anchor=toggle.getBoundingClientRect(),top=anchor.bottom+10;panel.style.left=Math.max(12,Math.min(anchor.left,innerWidth-410))+'px';panel.style.top=top+'px';panel.style.maxHeight=Math.max(160,innerHeight-top-12)+'px'}
  panel.addEventListener('beforetoggle',event=>{if(event.newState==='open'){position();refresh()}});
@@ -1433,6 +1433,7 @@
   if(state)render();
  });
  let lobbyProfileSnapshot='';
+ let sharedInviteSnapshot='';
  let discordJoinNotice=0;
  window.addEventListener('sintet:badge-assignments',()=>void refresh(true));
  async function refresh(badges=false){
@@ -1456,6 +1457,12 @@
     lobbyProfileSnapshot=profileKey;
     window.SintetLobbyProfile=next.lobbyProfile||null;
     window.dispatchEvent(new CustomEvent('sintet:lobby-profile',{detail:window.SintetLobbyProfile}));
+   }
+   const sharedInvites={account:next.self?.id||next.lobbyProfile?.id||'',items:next.sharedInvites??null};
+   const inviteKey=JSON.stringify(sharedInvites);
+   if(inviteKey!==sharedInviteSnapshot){
+    sharedInviteSnapshot=inviteKey;
+    window.dispatchEvent(new CustomEvent('sintet:shared-invites',{detail:sharedInvites}));
    }
    renderTurn(state);
    if(enabledChanged)refreshSettingsTurn();

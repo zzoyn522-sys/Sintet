@@ -306,6 +306,41 @@ func TestSharedBuildTransfersJarAcrossSeparateWebRTCPeers(t *testing.T) {
 	}
 }
 
+func TestSharedTransferPollingNeedsOpenAccessOrUnindexedObjects(t *testing.T) {
+	root := t.TempDir()
+	manager := newSharedBuildManager(&App{profiles: &profileRoster{root: root}}, t.Context())
+	session := sharedBuildSession{account: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"}
+	index := filepath.Join(manager.buildRoot(session), "builds.json")
+	build := SharedBuild{ID: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", Role: "owner", OwnerID: session.account}
+	assertWork := func(host, seed bool) {
+		t.Helper()
+		if hosting, seeding := manager.sharedTransferWork(session); hosting != host || seeding != seed {
+			t.Fatalf("got host=%v seed=%v; want host=%v seed=%v", hosting, seeding, host, seed)
+		}
+	}
+	saveSharedSnapshot(index, []SharedBuild{})
+	assertWork(false, false)
+	cache := manager.cache(session, build.ID)
+	if err := os.MkdirAll(cache, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(cache, strings.Repeat("a", 64)), []byte("cached"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	saveSharedSnapshot(index, []SharedBuild{build})
+	assertWork(false, false)
+	build.AccessOpen = true
+	saveSharedSnapshot(index, []SharedBuild{build})
+	assertWork(true, true)
+	build.Role = "editor"
+	saveSharedSnapshot(index, []SharedBuild{build})
+	assertWork(false, true)
+	if err := os.Remove(index); err != nil {
+		t.Fatal(err)
+	}
+	assertWork(false, true)
+}
+
 func TestSharedSintedotAuditsAndAppliesCachedDraft(t *testing.T) {
 	const id = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
 	const account = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -14,6 +15,7 @@ type serviceError struct {
 	message, method, route string
 	cause                  error
 	temporary              bool
+	retryAt                time.Time
 }
 
 func (e *serviceError) Error() string { return e.message }
@@ -22,6 +24,31 @@ func (e *serviceError) Unwrap() error { return e.cause }
 func TemporaryServiceError(err error) bool {
 	var service *serviceError
 	return errors.As(err, &service) && service.temporary
+}
+
+func serviceRetryTime(response *http.Response, now time.Time) time.Time {
+	if response.StatusCode != http.StatusTooManyRequests && response.StatusCode != http.StatusServiceUnavailable {
+		return time.Time{}
+	}
+	header := response.Header.Get("Retry-After")
+	if seconds, err := strconv.ParseInt(header, 10, 32); err == nil && seconds > 0 {
+		return now.Add(time.Duration(seconds) * time.Second)
+	}
+	if date, err := http.ParseTime(header); err == nil && date.After(now) {
+		return date
+	}
+	if response.StatusCode == http.StatusTooManyRequests {
+		return now.Add(time.Minute)
+	}
+	return time.Time{}
+}
+
+func ServiceRetryAt(err error) time.Time {
+	var service *serviceError
+	if errors.As(err, &service) {
+		return service.retryAt
+	}
+	return time.Time{}
 }
 
 // Keep request tokens and query parameters out of diagnostic files.
@@ -64,7 +91,7 @@ func (c *Client) request(ctx context.Context, method, path, token string, body a
 		}
 		err := c.requestOnce(call, method, path, token, body, out)
 		cancel()
-		if err == nil || !retry || attempt == 1 || !TemporaryServiceError(err) {
+		if err == nil || !retry || attempt == 1 || !TemporaryServiceError(err) || !ServiceRetryAt(err).IsZero() {
 			return err
 		}
 		timer := time.NewTimer(300 * time.Millisecond)

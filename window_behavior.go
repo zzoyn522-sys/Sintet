@@ -43,13 +43,16 @@ func (a *App) ShowLauncher() {
 	a.gameHidWindow.Store(false)
 	runtime.WindowShow(a.ctx)
 	runtime.WindowUnminimise(a.ctx)
-	a.windowHidden.Store(false)
+	if a.windowHidden.Swap(false) {
+		runtime.EventsEmit(a.ctx, "sintet:window-hidden", false)
+	}
 }
 func (a *App) hideToTray() bool {
 	if a.ctx == nil || a.tray == nil || !a.tray.available() {
 		return false
 	}
 	a.windowHidden.Store(true)
+	runtime.EventsEmit(a.ctx, "sintet:window-hidden", true)
 	runtime.WindowHide(a.ctx)
 	return true
 }

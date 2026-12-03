@@ -17,6 +17,11 @@ let activeTab='mods';
 let view='build',detailRequest=0,liveReading=false,modsQuery='',memberQuery='';
 let settingsDialog, settingsBuild, settingsArea, openSettings, openWorkshopCatalog, inviteControl;
 let inviteView='', invitePending='', inviteError='';
+let liveInvites=null;
+let windowHidden=false;
+const answeredInvites=new Set();
+const buildsVisible=()=>!windowHidden&&!document.hidden&&!document.querySelector('#workshop').classList.contains('hidden')&&
+ !document.querySelector('#ws-build-file-actions').hidden;
 const invitation=el('aside','launcher-invitation');
 invitation.setAttribute('aria-label','Приглашение в сборку');
 invitation.hidden=true;
@@ -203,7 +208,7 @@ function clearFooterActions(){
 }
 
 function renderInvitation(){
- const build=builds.find(item=>item.role==='invited'&&!item.offlineReason);
+ const build=(liveInvites??builds).find(item=>item.role==='invited'&&!item.offlineReason&&!answeredInvites.has(item.id));
  if(!build||window.SintetNetwork.offline){
   invitation.hidden=true;
   inviteView='';
@@ -240,7 +245,7 @@ export async function answerSharedBuild(id,action){
  const identity=account;
  await api().SharedBuildChange(id,action,'',0,false);
  if(identity!==account)return;
- fetching=null;
+ answeredInvites.add(id);
  lastRefresh=0;
  builds=action==='accept'
   ?builds.map(build=>build.id===id?{...build,role:'editor'}:build)
@@ -251,14 +256,14 @@ export async function answerSharedBuild(id,action){
 }
 
 export function refreshSharedBuilds(){
- fetching=null;
  lastRefresh=0;
  return refreshBuilds();
 }
 
 function refreshBuilds(){
- if(!account||!api()?.SharedBuilds||window.SintetNetwork.offline||Date.now()-lastRefresh<5000)return;
+ if(!account||!api()?.SharedBuilds||window.SintetNetwork.offline)return;
  if(fetching)return fetching;
+ if(Date.now()-lastRefresh<(buildsVisible()?20_000:60_000))return;
  const identity=account;
  lastRefresh=Date.now();
  const task=api().SharedBuilds().then(result=>{
@@ -279,6 +284,8 @@ function setAccount(state) {
  if(account===id)return;
  account=id;
  builds=[];
+ liveInvites=null;
+ answeredInvites.clear();
  lastRefresh=0;
  fetching=null;
  invitePending=inviteError='';
@@ -289,6 +296,14 @@ function setAccount(state) {
 }
 window.addEventListener('sintet:identity',event=>setAccount(event.detail));
 window.addEventListener('sintet:lobby-profile',()=>setAccount(window.SintetIdentity?.current()));
+window.addEventListener('sintet:shared-invites',event=>{
+ if(event.detail.account!==account)return;
+ liveInvites=event.detail.items;
+ if(liveInvites){
+  for(const id of answeredInvites)if(!liveInvites.some(build=>build.id===id))answeredInvites.delete(id);
+ }
+ renderInvitation();
+});
 setAccount(window.SintetIdentity?.current());
 
 export function canShareBuild(build) {
@@ -462,7 +477,7 @@ async function detail(id) {
  renderBuild(build);
 }
 async function refreshOpenBuild() {
- if(liveReading||busy||!opened()||!current||current.role==='invited'||document.hidden)return;
+ if(liveReading||busy||!opened()||!current||current.role==='invited'||document.hidden||windowHidden)return;
  const previous=current,generation=detailRequest,identity=account;
  liveReading=true;
  try{
@@ -492,14 +507,19 @@ async function refreshOpenBuild() {
   if(!busy&&opened()&&current?.id===previous.id&&generation===detailRequest&&identity===account)showDetailFailure(error);
  }finally{liveReading=false}
 }
-setInterval(()=>void refreshOpenBuild(),2500);
-window.addEventListener('focus',()=>{void refreshOpenBuild();void refreshBuilds()});
+setInterval(()=>void refreshOpenBuild(),8500);
+const refreshVisibleBuilds=()=>{if(buildsVisible()||liveInvites===null)void refreshBuilds()};
+window.runtime?.EventsOn?.('sintet:window-hidden',hidden=>{
+ windowHidden=!!hidden;
+ if(!windowHidden){refreshVisibleBuilds();void refreshOpenBuild()}
+});
+window.addEventListener('focus',()=>{void refreshOpenBuild();refreshVisibleBuilds()});
 window.addEventListener('sintet:network',()=>{
  renderInvitation();
- void refreshBuilds();
+ refreshVisibleBuilds();
  if(current&&opened()){renderBuild(current);void refreshOpenBuild()}
 });
-setInterval(()=>void refreshBuilds(),5500);
+setInterval(refreshVisibleBuilds,20_000);
 function change(action,key='',enabled=false,close=false) {
  const build=current;
  if(!build)return;

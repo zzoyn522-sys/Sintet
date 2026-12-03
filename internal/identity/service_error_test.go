@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestServiceRetriesReadsAndPresenceButNotInvitations(t *testing.T) {
@@ -51,6 +52,26 @@ func TestServiceDoesNotRetryExpiredSession(t *testing.T) {
 	err := New(server.URL, "").request(context.Background(), "GET", "/api/social", "private-token", nil, nil)
 	if err == nil || TemporaryServiceError(err) || calls.Load() != 1 {
 		t.Fatal("revoked session treated as a network interruption", err, calls.Load())
+	}
+}
+
+func TestRetryAfterPausesOtherBackgroundRoutes(t *testing.T) {
+	for _, status := range []int{http.StatusTooManyRequests, http.StatusServiceUnavailable} {
+		var calls atomic.Int32
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			calls.Add(1)
+			w.Header().Set("Retry-After", "45")
+			w.WriteHeader(status)
+		}))
+		client := New(server.URL, "")
+		first := client.request(t.Context(), http.MethodGet, "/api/social", "fixture", nil, nil)
+		second := client.requestOnce(t.Context(), http.MethodPost, "/api/shared-builds", "fixture", nil, nil)
+		server.Close()
+		if !TemporaryServiceError(first) || !TemporaryServiceError(second) ||
+			time.Until(ServiceRetryAt(first)) < 40*time.Second ||
+			!ServiceRetryAt(first).Equal(ServiceRetryAt(second)) || calls.Load() != 1 {
+			t.Fatalf("status %d ignored shared retry window: %v %v (%d requests)", status, first, second, calls.Load())
+		}
 	}
 }
 

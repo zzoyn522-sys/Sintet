@@ -17,6 +17,8 @@ import (
 	"unicode"
 
 	"github.com/google/uuid"
+
+	"sintet/internal/identity"
 )
 
 type socialActivity struct {
@@ -68,6 +70,7 @@ func (m *socialManager) publishPresence(activity socialActivity, status, version
 	client, epoch, account := m.client, m.epoch, m.account
 	privacy, uploaded := m.state.Privacy, m.sharedMusicCover
 	last, revision := m.lastPresence, m.privacyRevision
+	retryAt := m.presenceRetryAt
 	var room string
 	if m.state.Room != nil {
 		room = m.state.Room.Code
@@ -75,6 +78,9 @@ func (m *socialManager) publishPresence(activity socialActivity, status, version
 	m.mu.Unlock()
 	if client == nil {
 		m.app.presenceMedia(false)
+		return nil
+	}
+	if time.Now().Before(retryAt) {
 		return nil
 	}
 	if privacy.Invisible {
@@ -108,16 +114,19 @@ func (m *socialManager) publishPresence(activity socialActivity, status, version
 	err := client.SocialRequest(ctx, "POST", "/api/social", map[string]any{
 		"action": "presence", "status": status, "version": version, "activity": activity,
 	}, nil)
-	if err == nil {
-		m.mu.Lock()
-		if m.client == client && m.epoch == epoch && m.state.Privacy == privacy && m.privacyRevision == revision {
+	m.mu.Lock()
+	if m.client == client && m.epoch == epoch && m.state.Privacy == privacy && m.privacyRevision == revision {
+		if err == nil {
+			m.presenceRetryAt = time.Time{}
 			m.lastPresence = presencePublication{snapshot: snapshot, sentAt: now}
 			if uploadKey != "" {
 				m.sharedMusicCover = uploadKey
 			}
+		} else if identity.TemporaryServiceError(err) {
+			m.presenceRetryAt = time.Now().Add(max(15*time.Second, time.Until(identity.ServiceRetryAt(err))))
 		}
-		m.mu.Unlock()
 	}
+	m.mu.Unlock()
 	return err
 }
 

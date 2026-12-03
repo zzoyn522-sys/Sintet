@@ -103,6 +103,8 @@ type socialMember struct {
 	Percent       int      `json:"percent,omitempty"`
 }
 type socialRemote struct {
+	LobbyOnly              bool            `json:"lobbyOnly,omitempty"`
+	SharedInvites          *[]SharedBuild  `json:"sharedInvites,omitempty"`
 	FriendLobbiesAvailable bool            `json:"friendLobbiesAvailable,omitempty"`
 	Self                   *socialAccount  `json:"self,omitempty"`
 	ResumeLobby            bool            `json:"resumeLobby,omitempty"`
@@ -233,8 +235,12 @@ type socialManager struct {
 	gameJoinUntil                     time.Time
 	server                            *http.Server
 	syncFailures                      int
+	socialRetryAt                     time.Time
+	lastSocialDirectory               time.Time
+	lastSharedInvites                 time.Time
 	sharedMusicCover                  string
 	lastPresence                      presencePublication
+	presenceRetryAt                   time.Time
 	privacyRevision                   uint64
 	lastBadgeRefresh                  time.Time
 	overlayBadges                     overlayBadgeCatalog
@@ -455,6 +461,9 @@ func (m *socialManager) syncFailure(epoch uint64, err error) {
 		return
 	}
 	m.syncFailures++
+	if retryAt := identity.ServiceRetryAt(err); retryAt.After(m.socialRetryAt) {
+		m.socialRetryAt = retryAt
+	}
 	count := m.syncFailures
 	m.state.Reconnecting = true
 	if count >= 3 {
@@ -580,6 +589,10 @@ func (m *socialManager) refreshLobbyIdentity() {
 		m.state = socialState{socialRemote: socialRemote{Friends: []socialFriend{}, Invites: []socialInvite{}}}
 		m.account = id
 		m.syncFailures = 0
+		m.socialRetryAt = time.Time{}
+		m.lastSocialDirectory = time.Time{}
+		m.lastSharedInvites = time.Time{}
+		m.presenceRetryAt = time.Time{}
 		m.externalRetry = time.Time{}
 		m.mu.Unlock()
 	}
@@ -745,14 +758,26 @@ func (m *socialManager) wakeSocialPoll() {
 func (m *socialManager) socialPollDelay() time.Duration {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.state.Room != nil && m.state.Room.Host == m.account {
-		return 2 * time.Second
-	}
+	delay := 35 * time.Second
 	panelVisible := m.friendsPanelOpen && (m.app == nil || !m.app.windowHidden.Load())
-	if m.state.Room != nil || m.state.Busy || m.lobbyConnectBusy || panelVisible {
-		return 5 * time.Second
+	switch {
+	case m.state.Busy || m.lobbyConnectBusy:
+		delay = 2 * time.Second
+	case m.state.Room != nil:
+		delay = 6 * time.Second
+		for _, peer := range m.peers {
+			if peer == nil || !peer.Connected() {
+				delay = 2 * time.Second
+				break
+			}
+		}
+	case panelVisible:
+		delay = 8 * time.Second
 	}
-	return 25 * time.Second
+	if m.syncFailures >= 2 {
+		delay = max(delay, time.Duration(5<<min(m.syncFailures-1, 4))*time.Second)
+	}
+	return max(delay, time.Until(m.socialRetryAt))
 }
 
 // Signaling and state reads run independently of presence uploads.
@@ -760,11 +785,13 @@ func (m *socialManager) pollSocial() {
 	timer := time.NewTimer(0)
 	defer timer.Stop()
 	for {
+		forceFull := false
 		select {
 		case <-m.ctx.Done():
 			return
 		case <-timer.C:
 		case <-m.socialPollWake:
+			forceFull = true
 		}
 		if m.ctx.Err() != nil {
 			return
@@ -773,13 +800,17 @@ func (m *socialManager) pollSocial() {
 		enabled := m.client != nil
 		m.mu.Unlock()
 		if enabled {
-			m.refresh()
+			m.refreshSocial(forceFull)
 		}
 		timer.Reset(m.socialPollDelay())
 	}
 }
 
 func (m *socialManager) refresh() {
+	m.refreshSocial(true)
+}
+
+func (m *socialManager) refreshSocial(forceFull bool) {
 	m.refreshMu.Lock()
 	defer m.refreshMu.Unlock()
 	m.mu.Lock()
@@ -787,11 +818,17 @@ func (m *socialManager) refresh() {
 	epoch := m.epoch
 	privacyRevision := m.privacyRevision
 	guestAtRequest, portAtRequest := m.guest, m.guestPort
+	path := identity.SocialStatePath
+	if !forceFull && m.state.Room != nil && time.Since(m.lastSocialDirectory) < 28*time.Second {
+		path = identity.SocialLobbyStatePath
+	} else if time.Since(m.lastSharedInvites) >= 34*time.Second {
+		path = identity.SocialStateWithSharedInvitesPath
+	}
 	m.mu.Unlock()
 	var remote socialRemote
 	ctx, cancel := context.WithTimeout(m.ctx, 6*time.Second)
 	defer cancel()
-	if err := m.request(ctx, http.MethodGet, identity.SocialStatePath, nil, &remote); err != nil {
+	if err := m.request(ctx, http.MethodGet, path, nil, &remote); err != nil {
 		m.syncFailure(epoch, err)
 		return
 	}
@@ -860,6 +897,20 @@ func (m *socialManager) refresh() {
 	if privacyRevision != m.privacyRevision {
 		remote.Privacy = m.state.Privacy
 	}
+	if remote.LobbyOnly {
+		remote.Self = m.state.Self
+		remote.Friends = m.state.Friends
+		remote.Invites = m.state.Invites
+		remote.Privacy = m.state.Privacy
+	} else {
+		m.lastSocialDirectory = time.Now()
+	}
+	if remote.SharedInvites == nil {
+		remote.SharedInvites = m.state.SharedInvites
+	} else {
+		m.lastSharedInvites = time.Now()
+	}
+	remote.LobbyOnly = false
 	if remote.Privacy != m.state.Privacy {
 		m.sharedMusicCover = ""
 	}
@@ -901,6 +952,7 @@ func (m *socialManager) refresh() {
 	}
 	m.state.Reconnecting = false
 	m.syncFailures = 0
+	m.socialRetryAt = time.Time{}
 	port := m.state.LANPort
 	known := make(map[string]bool)
 	for _, peer := range remote.Peers {
@@ -930,18 +982,17 @@ func (m *socialManager) refresh() {
 	}
 	m.mu.Unlock()
 	m.notifyNewInvites(previousInvites, remote.Invites)
-	if transferSupported && remote.Room != nil {
-		m.pollWorldTransfer(remote.Room, client, account)
-	}
-	if hostChanged {
-		m.resumeAfterHostChanged(remote.Room, account)
-	}
-
 	for _, peer := range removed {
 		peer.Close()
 	}
 	for _, peer := range incoming {
 		go m.answer(peer, port, epoch)
+	}
+	if transferSupported && remote.Room != nil {
+		m.pollWorldTransfer(remote.Room, client, account, hostChanged)
+	}
+	if hostChanged {
+		m.resumeAfterHostChanged(remote.Room, account)
 	}
 }
 func (m *socialManager) answer(remote socialPeer, port int, epoch uint64) {
@@ -1046,6 +1097,7 @@ func (m *socialManager) disconnect() uint64 {
 	if m.worldHandoff.cancel != nil {
 		m.worldHandoff.cancel()
 	}
+	m.worldHandoff.lastPollRoom = ""
 	m.voice.stop()
 	m.voice.users = nil
 	m.voice.flat = false

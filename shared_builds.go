@@ -108,19 +108,22 @@ type SharedBuildProgress struct {
 }
 
 type sharedBuildManager struct {
-	app       *App
-	ctx       context.Context
-	operation sync.Mutex
-	indexMu   sync.Mutex
-	mu        sync.Mutex
-	progress  map[string]SharedBuildProgress
-	uploads   map[string]struct{}
-	streams   chan struct{}
-	metadata  map[string]sharedModMetadata
-	hostID    string
-	host      sharedBuildSession
-	hostMu    sync.Mutex
-	hostEnded bool
+	app            *App
+	ctx            context.Context
+	operation      sync.Mutex
+	indexMu        sync.Mutex
+	mu             sync.Mutex
+	progress       map[string]SharedBuildProgress
+	uploads        map[string]struct{}
+	streams        chan struct{}
+	metadata       map[string]sharedModMetadata
+	hostID         string
+	host           sharedBuildSession
+	hostMu         sync.Mutex
+	hostEnded      bool
+	hostNext       time.Time
+	hostWake       chan struct{}
+	hostPollLegacy bool
 }
 
 type sharedBuildSession struct {
@@ -130,7 +133,7 @@ type sharedBuildSession struct {
 }
 
 func newSharedBuildManager(app *App, ctx context.Context) *sharedBuildManager {
-	return &sharedBuildManager{app: app, ctx: ctx, progress: make(map[string]SharedBuildProgress), uploads: make(map[string]struct{}), streams: make(chan struct{}, 2), metadata: make(map[string]sharedModMetadata), hostID: uuid.NewString()}
+	return &sharedBuildManager{app: app, ctx: ctx, progress: make(map[string]SharedBuildProgress), uploads: make(map[string]struct{}), streams: make(chan struct{}, 2), metadata: make(map[string]sharedModMetadata), hostID: uuid.NewString(), hostWake: make(chan struct{}, 1)}
 }
 
 func (m *sharedBuildManager) session() (sharedBuildSession, error) {
@@ -433,8 +436,9 @@ func (a *App) SharedBuildChange(id, action, key string, version int, enabled boo
 	if err == nil && (action == "leave" || action == "decline") {
 		m.forgetSharedBuild(s, id)
 	}
-	if err == nil && action == "access" && enabled {
-		m.refreshHost()
+	if err == nil && action == "access" {
+		m.updateCachedSharedAccess(s, id, enabled)
+		m.wakeTransferPoll()
 	}
 	return err
 }
@@ -471,6 +475,7 @@ func (a *App) DeleteSharedWorkshopBuild(id string) error {
 	}
 	if removed {
 		m.forgetSharedBuild(s, id)
+		m.wakeTransferPoll()
 		if err != nil {
 			return fmt.Errorf("общая сборка удалена, но не удалось удалить локальные файлы: %w", err)
 		}
@@ -490,6 +495,25 @@ func (m *sharedBuildManager) forgetSharedBuild(s sharedBuildSession, id string) 
 		builds = slices.DeleteFunc(builds, func(build SharedBuild) bool { return build.ID == id })
 		saveSharedSnapshot(index, builds)
 	}
+}
+
+func (m *sharedBuildManager) updateCachedSharedAccess(s sharedBuildSession, id string, enabled bool) {
+	index := filepath.Join(m.buildRoot(s), "builds.json")
+	m.indexMu.Lock()
+	data, err := os.ReadFile(index)
+	var builds []SharedBuild
+	if err == nil && json.Unmarshal(data, &builds) == nil {
+		for i := range builds {
+			if builds[i].ID == id {
+				builds[i].AccessOpen = enabled
+				saveSharedSnapshot(index, builds)
+				m.indexMu.Unlock()
+				return
+			}
+		}
+	}
+	m.indexMu.Unlock()
+	_, _ = m.app.SharedBuilds()
 }
 
 func (a *App) SharedBuildBind(id, localID string) error {
@@ -557,7 +581,7 @@ func (a *App) SharedBuildCreate(localID, name string) (string, error) {
 	}
 	_ = os.MkdirAll(m.buildRoot(s), 0700)
 	_, _ = a.SharedBuilds()
-	go m.refreshHost()
+	m.wakeTransferPoll()
 	return id, nil
 }
 

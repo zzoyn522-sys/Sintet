@@ -139,12 +139,12 @@ func TestSocialPollIntervals(t *testing.T) {
 		panel, hidden, busy bool
 		want                time.Duration
 	}{
-		{name: "idle", want: 25 * time.Second},
-		{name: "friends panel open", panel: true, want: 5 * time.Second},
-		{name: "launcher hidden to tray", panel: true, hidden: true, want: 25 * time.Second},
-		{name: "starting lobby", busy: true, want: 5 * time.Second},
-		{name: "guest lobby", room: &socialRoom{Host: "other"}, want: 5 * time.Second},
-		{name: "hosting in tray", room: &socialRoom{Host: "self"}, hidden: true, want: 2 * time.Second},
+		{name: "idle", want: 35 * time.Second},
+		{name: "friends panel open", panel: true, want: 8 * time.Second},
+		{name: "launcher hidden to tray", panel: true, hidden: true, want: 35 * time.Second},
+		{name: "starting lobby", busy: true, want: 2 * time.Second},
+		{name: "guest lobby", room: &socialRoom{Host: "other"}, want: 6 * time.Second},
+		{name: "hosting in tray", room: &socialRoom{Host: "self"}, hidden: true, want: 6 * time.Second},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			app := &App{}
@@ -203,7 +203,46 @@ func TestOpeningFriendsPanelWakesIdleSocialPoll(t *testing.T) {
 	app.SetFriendsPanelOpen(true)
 	next("opening the friends panel")
 	app.SetFriendsPanelOpen(false)
-	if delay := app.social.socialPollDelay(); delay != 25*time.Second {
+	if delay := app.social.socialPollDelay(); delay != 35*time.Second {
 		t.Fatalf("closing the panel left the fast poll active: %v", delay)
+	}
+}
+
+func TestFastLobbyPollKeepsTheLastDirectoryAndInvites(t *testing.T) {
+	const id = "ba815a63-4176-45db-8e70-12e3801c1207"
+	paths := make(chan string, 3)
+	room := &socialRoom{Code: "123456", Host: id}
+	shared := []SharedBuild{{ID: "shared-invite", Role: "invited"}}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/launcher/token" {
+			json.NewEncoder(w).Encode(map[string]any{"account": identity.Account{ID: id, Username: "Fixture"}, "token": strings.Repeat("t", 43), "expires": time.Now().Add(time.Hour)})
+			return
+		}
+		paths <- r.URL.RequestURI()
+		switch r.URL.RequestURI() {
+		case identity.SocialStateWithSharedInvitesPath:
+			json.NewEncoder(w).Encode(socialRemote{Room: room, Friends: []socialFriend{{ID: "friendship"}}, SharedInvites: &shared})
+		case identity.SocialLobbyStatePath:
+			json.NewEncoder(w).Encode(socialRemote{LobbyOnly: true, Room: room, Members: []socialMember{{ID: id, Leader: true}}})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	client := identity.New(server.URL, filepath.Join(t.TempDir(), "session.dpapi"))
+	address, err := client.Start()
+	if err != nil {
+		t.Fatal(err)
+	}
+	authorizeFixture(t, address, strings.Repeat("c", 43))
+	m := newSocialManager(&App{}, t.Context())
+	m.client, m.account = client, id
+	m.refreshSocial(false)
+	m.refreshSocial(false)
+	if len(paths) != 2 || <-paths != identity.SocialStateWithSharedInvitesPath || <-paths != identity.SocialLobbyStatePath {
+		t.Fatal("expected one full poll and one room-only poll")
+	}
+	if len(m.state.Members) != 1 || len(m.state.Friends) != 1 || m.state.SharedInvites == nil || len(*m.state.SharedInvites) != 1 {
+		t.Fatalf("fast poll discarded the directory or pending invites: %+v", m.state.socialRemote)
 	}
 }

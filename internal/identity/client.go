@@ -60,6 +60,8 @@ type credential struct {
 type Client struct {
 	mu            sync.Mutex
 	verifyMu      sync.Mutex
+	serviceMu     sync.Mutex
+	servicePause  map[string]time.Time
 	base, path    string
 	state         State
 	credential    *credential
@@ -150,6 +152,13 @@ func (c *Client) requestOnce(ctx context.Context, method, path, token string, bo
 	if (useSessionService || (path == "/api/launcher/update" || path == "/api/launcher/update?channel=dev") || path == "/api/shared-builds" || strings.HasPrefix(path, "/api/social")) && c.ServiceBase != "" {
 		base = strings.TrimRight(c.ServiceBase, "/")
 	}
+	now := time.Now()
+	c.serviceMu.Lock()
+	blockedUntil := c.servicePause[base]
+	c.serviceMu.Unlock()
+	if now.Before(blockedUntil) {
+		return &serviceError{message: "сервис Sintet ID временно недоступен", method: method, route: path, cause: errors.New("service is waiting before retrying"), temporary: true, retryAt: blockedUntil}
+	}
 	r, e := http.NewRequestWithContext(ctx, method, base+path, data)
 	if e != nil {
 		return e
@@ -177,7 +186,19 @@ func (c *Client) requestOnce(ctx context.Context, method, path, token string, bo
 	}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		if response.StatusCode == 408 || response.StatusCode == 429 || response.StatusCode >= 500 {
-			return &serviceError{message: "сервис Sintet ID временно недоступен", method: method, route: path, cause: fmt.Errorf("HTTP %d", response.StatusCode), temporary: true}
+			retryAt := serviceRetryTime(response, time.Now())
+			if !retryAt.IsZero() {
+				c.serviceMu.Lock()
+				if c.servicePause == nil {
+					c.servicePause = make(map[string]time.Time)
+				}
+				if existing := c.servicePause[base]; existing.After(retryAt) {
+					retryAt = existing
+				}
+				c.servicePause[base] = retryAt
+				c.serviceMu.Unlock()
+			}
+			return &serviceError{message: "сервис Sintet ID временно недоступен", method: method, route: path, cause: fmt.Errorf("HTTP %d", response.StatusCode), temporary: true, retryAt: retryAt}
 		}
 		if strings.HasPrefix(path, "/api/social") || path == "/api/shared-builds" {
 			var problem struct {
@@ -271,13 +292,16 @@ func (c *Client) updateOfferDetails(ctx context.Context, route string) (Launcher
 }
 
 const SocialStatePath = "/api/social?profileBadges=1&friendLobbies=1"
+const SocialStateWithSharedInvitesPath = SocialStatePath + "&sharedInvites=1"
+const SocialLobbyStatePath = "/api/social?profileBadges=1&view=lobby"
 
 // SocialRequest uses the encrypted desktop credential without exposing it to UI or DLL.
 func (c *Client) SocialRequest(ctx context.Context, method, path string, body, out any) error {
 	coverRequest := method == http.MethodGet && strings.HasPrefix(path, "/api/social/music-cover?")
 	traceRequest := method == http.MethodPost && path == "/api/social/ice-trace"
 	usageRequest := method == http.MethodGet && (path == "/api/social/turn-usage" || strings.HasPrefix(path, "/api/social/turn-usage?room="))
-	stateRequest := method == http.MethodGet && (path == SocialStatePath || path == "/api/social?profileBadges=1")
+	stateRequest := method == http.MethodGet && (path == SocialStatePath || path == SocialStateWithSharedInvitesPath ||
+		path == SocialLobbyStatePath || path == "/api/social?profileBadges=1")
 	if path != "/api/social" && !stateRequest && !strings.HasPrefix(path, "/api/social/search?") && !coverRequest && !traceRequest && !usageRequest {
 		return errors.New("invalid social route")
 	}

@@ -157,9 +157,9 @@ func (a *App) startup(ctx context.Context) {
 	go a.watchOverlay(syncCtx)
 	go func() {
 		a.syncSavedProfiles(syncCtx, true)
-		ticker := time.NewTicker(15 * time.Second)
+		ticker := time.NewTicker(3 * time.Minute)
 		defer ticker.Stop()
-		savedTicker := time.NewTicker(2 * time.Minute)
+		savedTicker := time.NewTicker(15 * time.Minute)
 		defer savedTicker.Stop()
 		for {
 			select {

@@ -394,6 +394,6 @@
  window.addEventListener('sintet:profile-badges',syncProfile);
  window.addEventListener('sintet:badge-catalog',()=>void refreshBadges(true));
  refreshBadges();
- setInterval(refreshBadges,60000);
+ setInterval(()=>{if(!document.hidden)void refreshBadges()},5*60*1000);
  window.SintetAccount={renderAvatar,renderName,close,setAccount(value,source='sintet',error=''){account=value;provider=source;accountError=error;syncProfile()}};syncProfile();
 })();
