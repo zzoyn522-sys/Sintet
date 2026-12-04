@@ -302,3 +302,26 @@
 :is(#social-lobby-page, #lobby-members, #social-lobby-settings)::-webkit-scrollbar {width:4px}
 :is(#social-lobby-page, #lobby-members, #social-lobby-settings)::-webkit-scrollbar-thumb {background:#8887;border-radius:4px}
 :is(#social-lobby-page, #lobby-members, #social-lobby-settings)::-webkit-scrollbar-track {background:transparent}
+.friends-panel,#notification-center{
+ --social-heading-weight:650;
+ --social-control-weight:600;
+ --social-body-weight:500;
+ font-family:inherit;
+ font-weight:var(--social-body-weight)
+}
+html[data-text-weight] :is(.friends-panel,#notification-center){
+ --social-heading-weight:var(--text-weight);
+ --social-control-weight:var(--text-weight);
+ --social-body-weight:var(--text-weight)
+}
+:is(.friends-panel,.notification-heading) h2{
+ font-size:calc(16px * var(--text-scale,1));
+ font-weight:var(--social-heading-weight)
+}
+.friends-panel .social-tabs button{
+ font-size:calc(14px * var(--text-scale,1));
+ font-weight:var(--social-control-weight)
+}
+html[data-text-weight] .friends-panel :is(.friend-details strong,.lobby-settings-heading h3){
+ font-weight:var(--social-heading-weight)
+}
