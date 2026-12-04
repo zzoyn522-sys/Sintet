@@ -25,7 +25,7 @@ func TestOverlayBadgeCatalog(t *testing.T) {
 			{"id": "INVALID", "label": label, "png": validPNG},
 			{"id": "tester", "label": label, "png": "not a PNG"},
 		}})
-		catalog, err := decodeOverlayBadges(bytes.NewReader(raw))
+		catalog, err := decodeOverlayBadges(bytes.NewReader(raw), nil)
 		if err != nil {
 			t.Fatal(err)
 		}

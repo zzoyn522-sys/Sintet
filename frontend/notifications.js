@@ -12,6 +12,34 @@
  const t = value => window.SintetText?.translate(value) ?? value;
  const refreshEvery = 15 * 60_000;
 
+ const iconPaths = {
+  bell: 'M18 9a6 6 0 0 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8M10 21h4',
+  settings: 'M4 7h5m6 0h5M4 17h9m6 0h1M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm4 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+  close: 'm6 6 12 12M18 6 6 18',
+  system: 'M4 11h4l3-5 3 12 3-7h3',
+  friends: 'M12 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm-9 12v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2',
+  sintet: 'M12 3v12m-4-4 4 4 4-4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',
+  minecraft: 'm12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9',
+  news: 'M7 4h13v16H6a2 2 0 0 1-2-2V8h3m0-4v14a2 2 0 0 1-2 2m6-12h5m-5 4h5m-5 4h3',
+  pin: 'm14 3 7 7-4 1-3 5-3-1-4-4-1-3 5-3 3-2ZM9 15l-5 5',
+  arrow: 'M7 17 17 7M8 7h9v9',
+  check: 'm6 12 4 4 8-8',
+ };
+ function icon(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'notification-icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', iconPaths[name]);
+  svg.append(path);
+  return svg;
+ }
+ for (const node of center.querySelectorAll('[data-notification-icon]')) {
+  node.append(icon(node.dataset.notificationIcon));
+ }
+
  let section = 'system';
  let identity = '';
  let accountGeneration = 0;
@@ -106,41 +134,66 @@
   }, 350);
  }
 
+ function timeLabel(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const options = {day:'numeric', month:'short'};
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) options.timeZone = 'UTC';
+  const time = element('time', '', new Intl.DateTimeFormat(document.documentElement.lang, options).format(date));
+  time.dateTime = value;
+  return time;
+ }
+
  function card(item) {
-  const node = element('article', 'notification-card' + (item.kind === 'important' ? ' notification-important' : ''));
-  const meta = element('div', 'notification-meta');
-  if (item.author) {
-   meta.append(element('strong', 'notification-pin', t('Главное')));
-  } else {
-   meta.append(element('span', '', item.kind === 'sintet' ? 'Sintet' : 'Minecraft'));
-  }
-  if (item.date) {
-   const date = new Date(item.date);
-   if (!Number.isNaN(date.getTime())) {
-    const time = element('time', '', new Intl.DateTimeFormat(document.documentElement.lang, {day:'numeric', month:'short'}).format(date));
-    time.dateTime = item.date;
-    meta.append(time);
-   }
-  }
-  node.append(meta);
+  const node = element('article', 'notification-card' + (item.author ? ' notification-important' : ''));
+  const content = element('div', 'notification-content');
+  const heading = element('div', 'notification-title-line');
+  heading.append(element('strong', 'notification-title', item.author ? item.title : t(item.title)));
+  const time = timeLabel(item.date);
+  if (time) heading.append(time);
+
   if (item.author) {
    const author = element('div', 'notification-author');
    const name = element('strong');
    window.SintetAccount.renderName(name, item.author.username, item.author);
-   author.append(window.SintetNotificationAvatar(item.author), name);
-   node.append(author);
+   const pin = element('span', 'notification-pin');
+   pin.append(icon('pin'), element('span', '', t('Главное')));
+   author.append(name, pin);
+   content.append(author);
+   node.append(window.SintetNotificationAvatar(item.author));
+  } else {
+   const mark = element('span', 'notification-mark');
+   mark.append(icon(item.kind));
+   node.append(mark);
   }
-  node.append(element('strong', '', item.author ? item.title : t(item.title)), element('p', '', item.body));
+
+  content.append(heading, element('p', '', item.body));
   if (item.action) {
-   const button = element('button', 'friend-action', t(item.label));
+   const button = element('button', 'friend-action');
    button.type = 'button';
+   button.append(icon(item.kind === 'sintet' ? 'sintet' : 'arrow'), element('span', '', t(item.label)));
    button.onclick = async () => {
     if (item.kind === 'sintet') center.hidePopover();
     try { await item.action(); } catch (error) { window.toast?.(String(error)); }
    };
-   node.append(button);
+   content.append(button);
   }
+  node.append(content);
   return node;
+ }
+
+ function empty(kind) {
+  const node = element('div', 'notification-empty');
+  node.append(icon(kind === 'system' ? 'bell' : 'friends'),
+   element('span', '', t(kind === 'system' ? 'Пока нет системных уведомлений' : 'Новых заявок нет')));
+  return node;
+ }
+
+ function requestRow(friend) {
+  const row = friends.renderRow(friend);
+  if (friend.incoming) row.querySelector('.friend-action')?.classList.add('notification-accept');
+  return row;
  }
 
  function render(force = false) {
@@ -151,12 +204,12 @@
   if (force || key !== systemView) {
    systemView = key;
    lists.system.replaceChildren(...(system.length ? system.map(card)
-    : [element('div', 'notification-empty', t('Пока нет системных уведомлений'))]));
+    : [empty('system')]));
   }
-  if (force && friends.renderRow) friendRows = friends.pending.map(friends.renderRow);
+  if (force && friends.renderRow) friendRows = friends.pending.map(requestRow);
   if (force || (friendRows.length ? lists.friends.firstChild !== friendRows[0] : !lists.friends.querySelector('.notification-empty'))) {
    lists.friends.replaceChildren(...(friendRows.length ? friendRows
-    : [element('div', 'notification-empty', t('Новых заявок нет'))]));
+    : [empty('friends')]));
   }
   markVisible();
  }
@@ -246,13 +299,13 @@
   update = null;
   friends = {key: '', pending: [], renderRow: null};
   friendRows = [];
-  lists.friends.replaceChildren(element('div', 'notification-empty', t('Новых заявок нет')));
+  lists.friends.replaceChildren(empty('friends'));
   render();
   void refreshAnnouncements();
  });
  window.addEventListener('sintet:notification-friends', ({detail}) => {
   friends = detail;
-  friendRows = detail.pending.map(detail.renderRow);
+  friendRows = detail.pending.map(requestRow);
   render();
  });
  window.addEventListener('sintet:notification-update', ({detail}) => { update = detail; render(); });

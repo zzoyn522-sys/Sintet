@@ -2,6 +2,8 @@
  const dialog=document.querySelector('#account-dialog'),trigger=document.querySelector('#account-button'),status=document.querySelector('#account-status');
  let account=null,provider='sintet',accountError='';
  const defaultAvatar='assets/brand/default-avatar.webp';
+ const localRoleBadges=new Set(['administrator','developer','developer-violet','developer-gold','donor',
+  'donor-ruby','discord-founder','discord-moderator','tester','link']);
  let badgeCatalog=new Map(),badgeCatalogSnapshot='',badgeCatalogRequest=0;
  async function refreshBadges(force=false){
   const request=++badgeCatalogRequest;
@@ -15,7 +17,8 @@
     if(!item||typeof item.id!=='string'||!/^[a-z0-9][a-z0-9-]{0,39}$/.test(item.id)||
        typeof item.label!=='string'||item.label.length>80||typeof item.png!=='string'||
        item.png.length>32000||!/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(item.png))continue;
-    next.set(item.id,{src:'data:image/png;base64,'+item.png,label:item.label});
+    const src=localRoleBadges.has(item.id)?'assets/profile-badges/'+item.id+'.png':'data:image/png;base64,'+item.png;
+    next.set(item.id,{src,label:item.label});
    }
    const snapshot=JSON.stringify([...next]);
    if(snapshot===badgeCatalogSnapshot)return;

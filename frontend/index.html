@@ -64,19 +64,31 @@
 </section>
 <section id="notification-center" popover="auto" aria-labelledby="notification-title">
  <header class="notification-heading">
+  <span class="notification-heading-mark" data-notification-icon="bell"></span>
   <h2 id="notification-title">Уведомления</h2>
-  <button id="notification-settings-toggle" type="button" aria-expanded="false" aria-controls="notification-settings" aria-label="Настроить уведомления" title="Настроить уведомления"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h5m6 0h5M4 17h9m6 0h1"/><circle cx="12" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></button>
-  <button type="button" class="friends-close" popovertarget="notification-center" popovertargetaction="hide" aria-label="Закрыть уведомления">×</button>
+  <button id="notification-settings-toggle" type="button" aria-expanded="false" aria-controls="notification-settings" aria-label="Настроить уведомления" title="Настроить уведомления" data-notification-icon="settings"></button>
+  <button type="button" popovertarget="notification-center" popovertargetaction="hide" aria-label="Закрыть уведомления" data-notification-icon="close"></button>
  </header>
- <div id="notification-settings" class="notification-settings" hidden>
-  <label><input type="checkbox" name="minecraft"><span>Новые версии Minecraft</span></label>
-  <label><input type="checkbox" name="news"><span>Новости Minecraft</span></label>
- </div>
  <div class="notification-tabs" role="tablist" aria-label="Категории уведомлений">
-  <button type="button" id="notification-system-tab" role="tab" data-section="system" aria-controls="notification-system"><span>Системные</span><b hidden></b></button>
-  <button type="button" id="notification-friends-tab" role="tab" data-section="friends" aria-controls="notification-friends"><span>Друзья</span><b hidden></b></button>
+  <button type="button" id="notification-system-tab" role="tab" data-section="system" aria-controls="notification-system"><span data-notification-icon="system"></span><span>Системные</span><b hidden></b></button>
+  <button type="button" id="notification-friends-tab" role="tab" data-section="friends" aria-controls="notification-friends"><span data-notification-icon="friends"></span><span>Друзья</span><b hidden></b></button>
  </div>
  <div class="notification-scroller">
+  <section id="notification-settings" class="notification-settings" aria-labelledby="notification-settings-title" hidden>
+   <h3 id="notification-settings-title">Уведомления Minecraft</h3>
+   <label class="notification-setting">
+    <span class="notification-mark" data-notification-icon="minecraft"></span>
+    <span class="notification-setting-copy"><strong>Новые версии</strong><small>Выход новых версий Minecraft</small></span>
+    <input type="checkbox" role="switch" name="minecraft" aria-label="Новые версии Minecraft">
+    <span class="notification-setting-slider" aria-hidden="true"></span>
+   </label>
+   <label class="notification-setting">
+    <span class="notification-mark" data-notification-icon="news"></span>
+    <span class="notification-setting-copy"><strong>Новости</strong><small>Статьи с Minecraft.net</small></span>
+    <input type="checkbox" role="switch" name="news" aria-label="Новости Minecraft">
+    <span class="notification-setting-slider" aria-hidden="true"></span>
+   </label>
+  </section>
   <div class="notification-list" id="notification-system" role="tabpanel" aria-labelledby="notification-system-tab"></div>
   <div class="notification-list" id="notification-friends" role="tabpanel" aria-labelledby="notification-friends-tab" hidden></div>
  </div>
