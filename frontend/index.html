@@ -65,7 +65,8 @@
 <section id="notification-center" popover="auto" aria-labelledby="notification-title">
  <header class="notification-heading">
   <span class="notification-heading-mark" data-notification-icon="bell"></span>
-  <h2 id="notification-title">Уведомления</h2>
+  <button id="notification-back" type="button" aria-label="Назад к уведомлениям" title="Назад к уведомлениям" data-notification-icon="back" hidden></button>
+  <h2 id="notification-title"><span id="notification-feed-title">Уведомления</span><span id="notification-preferences-title" hidden>Настройки уведомлений</span></h2>
   <button id="notification-settings-toggle" type="button" aria-expanded="false" aria-controls="notification-settings" aria-label="Настроить уведомления" title="Настроить уведомления" data-notification-icon="settings"></button>
   <button type="button" popovertarget="notification-center" popovertargetaction="hide" aria-label="Закрыть уведомления" data-notification-icon="close"></button>
  </header>
@@ -78,13 +79,13 @@
    <h3 id="notification-settings-title">Уведомления Minecraft</h3>
    <label class="notification-setting">
     <span class="notification-mark" data-notification-icon="minecraft"></span>
-    <span class="notification-setting-copy"><strong>Новые версии</strong><small>Выход новых версий Minecraft</small></span>
+    <span class="notification-setting-copy"><strong>Новые версии</strong><small>Уведомлять о выходе новой версии</small></span>
     <input type="checkbox" role="switch" name="minecraft" aria-label="Новые версии Minecraft">
     <span class="notification-setting-slider" aria-hidden="true"></span>
    </label>
    <label class="notification-setting">
     <span class="notification-mark" data-notification-icon="news"></span>
-    <span class="notification-setting-copy"><strong>Новости</strong><small>Статьи с Minecraft.net</small></span>
+    <span class="notification-setting-copy"><strong>Новости</strong><small>Показывать новые статьи с Minecraft.net</small></span>
     <input type="checkbox" role="switch" name="news" aria-label="Новости Minecraft">
     <span class="notification-setting-slider" aria-hidden="true"></span>
    </label>

@@ -50,7 +50,7 @@ html[data-launcher-accent] #notifications-toggle sup {color:var(--launcher-accen
 .notification-heading-mark {display:grid;place-items:center;color:var(--notification-accent);margin-right:1px}
 .notification-heading button {display:grid;place-items:center;width:30px;height:30px;border-radius:8px;color:var(--notification-muted)}
 .notification-heading button:hover,.notification-heading button[aria-expanded="true"] {background:var(--notification-selected);color:inherit}
-.notification-heading #notification-settings-toggle {background:var(--notification-card)}
+.notification-heading :is(#notification-settings-toggle,#notification-back) {background:var(--notification-card)}
 .notification-heading #notification-settings-toggle[aria-expanded="true"] {background:var(--notification-selected)}
 
 .notification-tabs {
@@ -75,16 +75,17 @@ html[data-launcher-accent] #notifications-toggle sup {color:var(--launcher-accen
 .notification-scroller::-webkit-scrollbar-thumb {background:#8887;border-radius:4px}
 .notification-scroller::-webkit-scrollbar-thumb:hover {background:#888b}
 .notification-list,.notification-settings {display:grid;gap:7px}
-.notification-settings {margin-bottom:11px}
-.notification-settings h3 {margin:2px 1px 1px;color:var(--notification-muted);font-size:11px;font-weight:650}
+.notification-settings {padding:4px 0 2px;gap:9px}
+.notification-settings h3 {margin:0 1px 2px;color:var(--notification-muted);font-size:12px;font-weight:650}
 .notification-setting {
  position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
- gap:10px;padding:9px 11px;background:var(--notification-tabs);border-radius:10px;cursor:pointer
+ gap:11px;padding:11px 12px;background:var(--notification-card);border-radius:11px;cursor:pointer
 }
 .notification-setting-copy {display:grid;gap:3px;line-height:1.25}
 .notification-setting-copy strong {font-size:12px;font-weight:650}
 .notification-setting-copy small {color:var(--notification-muted);font-size:11px}
-.notification-setting input {position:absolute;right:11px;width:29px;height:18px;opacity:0;margin:0;cursor:pointer}
+.notification-setting:hover {background:color-mix(in srgb,var(--notification-selected) 60%,var(--notification-card))}
+.notification-setting input {position:absolute;right:12px;width:29px;height:18px;opacity:0;margin:0;cursor:pointer}
 .notification-setting-slider {position:relative;width:29px;height:17px;border-radius:10px;background:#515151;pointer-events:none}
 .notification-setting-slider::after {
  content:"";position:absolute;left:3px;top:3px;width:11px;height:11px;border-radius:50%;
@@ -108,26 +109,6 @@ html[data-launcher-accent] #notifications-toggle sup {color:var(--launcher-accen
 .notification-content p {margin:0;color:var(--notification-muted);font-size:12px;line-height:1.5;white-space:pre-wrap}
 .notification-content .friend-action {display:inline-flex;align-items:center;gap:6px;justify-self:start;margin-top:3px;font-size:11px}
 .notification-content .friend-action svg {width:13px;height:13px}
-.notification-news {display:grid;gap:9px;margin-top:8px;min-width:0}
-.notification-news-heading {
- display:flex;align-items:center;gap:7px;margin:4px 1px 2px;
- color:var(--notification-muted);font-size:12px;font-weight:650
-}
-.notification-news-heading .notification-icon {width:14px;height:14px;color:var(--notification-accent)}
-.notification-news-article {
- display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;
- padding:10px 11px 10px 13px;border-radius:11px;background:var(--notification-card);color:inherit;text-align:left
-}
-.notification-news-article:hover {background:var(--notification-selected)}
-.notification-news-copy {display:grid;min-width:0;gap:4px}
-.notification-news-copy strong {font-size:13px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
-.notification-news-copy time {color:var(--notification-muted);font-size:11px}
-.notification-news-open {
- display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;
- background:var(--notification-tabs);color:var(--notification-accent)
-}
-.notification-news-open svg {width:14px;height:14px}
-
 .notification-important {background:color-mix(in srgb,var(--notification-accent) 9%,var(--notification-card))}
 .notification-important .friend-avatar {width:34px;height:34px;border-radius:9px}
 .notification-author {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;font-size:12px}

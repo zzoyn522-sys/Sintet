@@ -8,6 +8,9 @@
  const tabs = [...center.querySelectorAll('[role="tab"]')];
  const settingsButton = q('#notification-settings-toggle');
  const settings = q('#notification-settings');
+ const backButton = q('#notification-back');
+ const categories = center.querySelector('.notification-tabs');
+ const headingMark = center.querySelector('.notification-heading-mark');
  const api = () => window.go?.main?.App;
  const t = value => window.SintetText?.translate(value) ?? value;
  const refreshEvery = 15 * 60_000;
@@ -16,6 +19,7 @@
   bell: 'M18 9a6 6 0 0 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8M10 21h4',
   settings: 'M4 7h5m6 0h5M4 17h9m6 0h1M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm4 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
   close: 'm6 6 12 12M18 6 6 18',
+  back: 'M20 12H4m7-7-7 7 7 7',
   system: 'M4 11h4l3-5 3 12 3-7h3',
   friends: 'M12 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm-9 12v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2',
   sintet: 'M12 3v12m-4-4 4 4 4-4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',
@@ -41,6 +45,7 @@
  }
 
  let section = 'system';
+ let feedScroll = 0;
  let identity = '';
  let accountGeneration = 0;
  let announcementRequest = 0;
@@ -86,8 +91,8 @@
   }
   if (preferences.news) {
    for (const entry of news.slice(0, 5)) {
-    values.push({id: 'news:' + entry.link, kind: 'news', title: entry.title,
-     date: entry.date, action: () => api()?.OpenMinecraftNews(entry.link)});
+    values.push({id: 'news:' + entry.link, kind: 'news', title: 'Новости Minecraft', body: entry.title,
+     date: entry.date, label: 'Читать новость', action: () => api()?.OpenMinecraftNews(entry.link)});
    }
   }
   return values;
@@ -123,9 +128,9 @@
 
  function markVisible() {
   clearTimeout(markTimer);
-  if (!open() || document.hidden) return;
+  if (!open() || document.hidden || !settings.hidden) return;
   markTimer = setTimeout(() => {
-   if (!open() || document.hidden) return;
+   if (!open() || document.hidden || !settings.hidden) return;
    const {key, ids: read} = seen(section);
    const current = ids(section);
    if (current.every(id => read.has(id))) return;
@@ -183,32 +188,6 @@
   return node;
  }
 
- function newsSection(articles) {
-  const group = element('section', 'notification-news');
-  const title = element('h3', 'notification-news-heading');
-  title.id = 'notification-news-heading';
-  title.append(icon('news'), element('span', '', t('Новости Minecraft')));
-  group.setAttribute('aria-labelledby', title.id);
-  group.append(title);
-
-  for (const item of articles) {
-   const button = element('button', 'notification-news-article');
-   button.type = 'button';
-   const copy = element('span', 'notification-news-copy');
-   copy.append(element('strong', '', item.title));
-   const time = timeLabel(item.date);
-   if (time) copy.append(time);
-   const arrow = element('span', 'notification-news-open');
-   arrow.append(icon('arrow'));
-   button.append(copy, arrow);
-   button.onclick = async () => {
-    try { await item.action(); } catch (error) { window.toast?.(String(error)); }
-   };
-   group.append(button);
-  }
-  return group;
- }
-
  function empty(kind) {
   const node = element('div', 'notification-empty');
   node.append(icon(kind === 'system' ? 'bell' : 'friends'),
@@ -229,10 +208,8 @@
   const key = JSON.stringify([document.documentElement.lang, system]);
   if (force || key !== systemView) {
    systemView = key;
-   const cards = system.filter(item => item.kind !== 'news').map(card);
-   const articles = system.filter(item => item.kind === 'news');
-   if (articles.length) cards.push(newsSection(articles));
-   lists.system.replaceChildren(...(cards.length ? cards : [empty('system')]));
+   lists.system.replaceChildren(...(system.length ? system.map(card)
+    : [empty('system')]));
   }
   if (force && friends.renderRow) friendRows = friends.pending.map(requestRow);
   if (force || (friendRows.length ? lists.friends.firstChild !== friendRows[0] : !lists.friends.querySelector('.notification-empty'))) {
@@ -249,7 +226,7 @@
    const active = tab.dataset.section === kind;
    tab.setAttribute('aria-selected', String(active));
    tab.tabIndex = active ? 0 : -1;
-   lists[tab.dataset.section].hidden = !active;
+   lists[tab.dataset.section].hidden = !active || !settings.hidden;
    if (active && focus) tab.focus();
   }
   render();
@@ -263,10 +240,30 @@
    select(section === 'system' ? 'friends' : 'system', true);
   };
  }
- settingsButton.onclick = () => {
-  settings.hidden = !settings.hidden;
-  settingsButton.setAttribute('aria-expanded', String(!settings.hidden));
- };
+ function showSettings(show, restoreFocus = true) {
+  if (show === !settings.hidden) return;
+  if (show) feedScroll = scroller.scrollTop;
+  settings.hidden = !show;
+  categories.hidden = show;
+  headingMark.hidden = show;
+  settingsButton.hidden = show;
+  backButton.hidden = !show;
+  q('#notification-feed-title').hidden = show;
+  q('#notification-preferences-title').hidden = !show;
+  settingsButton.setAttribute('aria-expanded', String(show));
+  for (const [kind, list] of Object.entries(lists)) list.hidden = show || kind !== section;
+  scroller.scrollTop = show ? 0 : feedScroll;
+  if (restoreFocus) (show ? backButton : settingsButton).focus({preventScroll:true});
+  markVisible();
+ }
+ settingsButton.onclick = () => showSettings(true);
+ backButton.onclick = () => showSettings(false);
+ center.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || settings.hidden) return;
+  event.preventDefault();
+  event.stopPropagation();
+  showSettings(false);
+ });
  for (const input of settings.querySelectorAll('input')) {
   input.checked = preferences[input.name];
   input.onchange = () => {
@@ -347,7 +344,11 @@
    if (open()) void refreshMinecraftFeeds();
   }
  });
- center.addEventListener('beforetoggle', event => { if (event.newState === 'open') position(); });
+ center.addEventListener('beforetoggle', event => {
+  if (event.newState !== 'open') return;
+  showSettings(false, false);
+  position();
+ });
  center.addEventListener('toggle', event => {
   const visible = event.newState === 'open';
   trigger.setAttribute('aria-expanded', String(visible));
