@@ -4,37 +4,23 @@
  const defaultAvatar='assets/brand/default-avatar.webp';
  let badgeCatalog=new Map(),badgeCatalogSnapshot='',badgeCatalogRequest=0;
  const translate=value=>window.SintetText?.translate(value)??value;
- let badgeHint,badgeHintTimer,activeBadgeHint;
  function badgeHintDescription(id){
   if(id.startsWith('service-'))return 'Достижение за стаж в Sintet';
   if(id.startsWith('minecraft-hours-'))return 'Достижение за время в Minecraft';
   if(id.startsWith('launcher-hours-'))return 'Достижение за время в лаунчере';
   return 'Значок профиля Sintet';
  }
- function closeBadgeHint(image){
-  clearTimeout(badgeHintTimer);badgeHintTimer=undefined;
-  if(image&&activeBadgeHint!==image)return;
-  activeBadgeHint?.removeAttribute('aria-describedby');
-  if(badgeHint?.matches(':popover-open'))badgeHint.hidePopover();
-  activeBadgeHint=undefined;
+ function setBadgeTooltip(image,item){
+  const description=translate(badgeHintDescription(item.id));
+  image.alt=translate(item.label);
+  image.title=translate(item.label)+'\n'+description;
+  image.setAttribute('aria-description',description);
  }
- function showBadgeHint(image,item,delay=420){
-  clearTimeout(badgeHintTimer);
-  badgeHintTimer=setTimeout(()=>{
-   badgeHint??=(()=>{const node=document.createElement('div');node.id='account-badge-hint';node.className='account-badge-hint';node.setAttribute('popover','manual');node.setAttribute('role','tooltip');document.body.append(node);return node})();
-   const previous=activeBadgeHint;
-   if(previous&&previous!==image)previous.removeAttribute('aria-describedby');
-   const title=document.createElement('strong');title.textContent=translate(item.label);
-   const detail=document.createElement('span');detail.textContent=translate(badgeHintDescription(item.id));
-   badgeHint.replaceChildren(title,detail);
-   if(!badgeHint.matches(':popover-open'))badgeHint.showPopover();
-   activeBadgeHint=image;image.setAttribute('aria-describedby',badgeHint.id);
-   const rect=image.getBoundingClientRect(),width=badgeHint.offsetWidth,height=badgeHint.offsetHeight;
-   const left=Math.max(10,Math.min(rect.left+rect.width/2-width/2,innerWidth-width-10));
-   const below=rect.bottom+8,top=below+height<=innerHeight-10?below:Math.max(10,rect.top-height-8);
-   badgeHint.style.left=`${left}px`;badgeHint.style.top=`${top}px`;
-   badgeHintTimer=undefined;
-  },delay);
+ function refreshBadgeTooltips(){
+  for(const image of document.querySelectorAll('.account-role-badge')){
+   const item=badgeCatalog.get(image.dataset.badge);
+   if(item)setBadgeTooltip(image,item);
+  }
  }
  async function refreshBadges(force=false){
   const request=++badgeCatalogRequest;
@@ -54,6 +40,7 @@
    if(snapshot===badgeCatalogSnapshot)return;
    badgeCatalogSnapshot=snapshot;
    badgeCatalog=next;
+   refreshBadgeTooltips();
    window.dispatchEvent(new Event('sintet:profile-badges'));
   }catch{ /* Keep the last catalog while the network is unavailable. */ }
  }
@@ -71,27 +58,24 @@
   const current=[...target.querySelectorAll('.account-role-badge')];
   if(current.length===wanted.length&&current.every((image,i)=>{
    const item=badgeCatalog.get(wanted[i]);
-   return image.dataset.badge===wanted[i]&&image.getAttribute('src')===item.src;
+   return image.dataset.badge===wanted[i]&&image.dataset.badgeLabel===item.label&&image.getAttribute('src')===item.src;
   }))return;
-  if(activeBadgeHint&&current.includes(activeBadgeHint))closeBadgeHint(activeBadgeHint);
   current.forEach(image=>image.remove());
   label.after(...wanted.map(id=>{
    const item=badgeCatalog.get(id);
    const image=document.createElement('img');
    image.className='account-role-badge';
    image.dataset.badge=id;
+   image.dataset.badgeLabel=item.label;
+   image.dataset.nativeTooltip='';
    image.src=item.src;
-   image.alt=translate(item.label);
    image.tabIndex=0;
-   image.setAttribute('aria-description',translate(badgeHintDescription(id)));
-   image.addEventListener('mouseenter',()=>showBadgeHint(image,item));
-   image.addEventListener('mouseleave',()=>{if(document.activeElement!==image)closeBadgeHint(image)});
-   image.addEventListener('focus',()=>showBadgeHint(image,item,0));
-   image.addEventListener('blur',()=>{if(!image.matches(':hover'))closeBadgeHint(image)});
+   setBadgeTooltip(image,item);
    image.draggable=false;
    return image;
   }));
  }
+ window.addEventListener('sintet:settings',()=>queueMicrotask(refreshBadgeTooltips));
  function showAvatar(target,name,url){
   if(!target)return;
   const initial=name[0]?.toUpperCase()||'P';
