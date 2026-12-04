@@ -35,7 +35,6 @@
  const ignored='script,style,code,pre,[contenteditable],#interface-language,[data-no-translate]';
  const hoverDescriptions=new WeakSet();
  function removeHoverTitle(node) {
-  if(node.matches('[data-native-tooltip]'))return;
   const title=node.getAttribute('title');
   if(title===null)return;
   if(title&&(!node.hasAttribute('aria-description')||hoverDescriptions.has(node))){
