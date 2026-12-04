@@ -226,7 +226,11 @@
  tools.innerHTML='<div class="friends-search"><input id="friend-search" placeholder="Поиск по друзьям" autocomplete="off" maxlength="36"><button type="button" id="friend-search-submit">Найти аккаунт</button></div><div id="friend-search-results"></div>';
  list.before(tools);
  const tabs=element('div','social-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Друзья и лобби');
- const friendTab=element('button','','Друзья'),lobbyTab=element('button','','Лобби');
+ const friendTab=element('button',''),lobbyTab=element('button','');
+ friendTab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm-9 12v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></svg>';
+ lobbyTab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+ friendTab.append(element('span','','Друзья'));
+ lobbyTab.append(element('span','','Лобби'));
  const friendPage=element('section','social-tab-page'),lobbyPage=element('section','social-tab-page');
  friendPage.id='social-friends-page';lobbyPage.id='social-lobby-page';friendPage.setAttribute('role','tabpanel');lobbyPage.setAttribute('role','tabpanel');
  const lobbySettings=element('section','social-tab-page lobby-settings-view');

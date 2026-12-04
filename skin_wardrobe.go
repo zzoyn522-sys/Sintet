@@ -44,6 +44,16 @@ func (a *App) ApplyWardrobeSkin(id, key string) (identity.SkinWardrobe, error) {
 	return client.ApplyWardrobeSkin(ctx, id, key)
 }
 
+func (a *App) SetDefaultSkinMode(id, mode string) (identity.SkinWardrobe, error) {
+	client, err := a.wardrobeClient(id)
+	if err != nil {
+		return identity.SkinWardrobe{}, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return client.SetDefaultSkinMode(ctx, id, mode)
+}
+
 func (a *App) PickWardrobeSkin(id, model string) (*identity.SkinWardrobe, error) {
 	client, err := a.wardrobeClient(id)
 	if err != nil {

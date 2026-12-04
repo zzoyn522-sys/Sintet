@@ -28,8 +28,9 @@ type WardrobeSkin struct {
 }
 
 type SkinWardrobe struct {
-	Skin     WardrobeSkin   `json:"skin"`
-	Wardrobe []WardrobeSkin `json:"wardrobe"`
+	Skin            WardrobeSkin   `json:"skin"`
+	Wardrobe        []WardrobeSkin `json:"wardrobe"`
+	DefaultSkinMode string         `json:"defaultSkinMode,omitempty"`
 }
 
 type WardrobeCape struct {
@@ -149,6 +150,17 @@ func (c *Client) skinWardrobe(ctx context.Context, id, method, contentType strin
 
 func (c *Client) SkinWardrobe(ctx context.Context, id string) (SkinWardrobe, error) {
 	return c.skinWardrobe(ctx, id, http.MethodGet, "", nil)
+}
+
+func (c *Client) SetDefaultSkinMode(ctx context.Context, id, mode string) (SkinWardrobe, error) {
+	if mode != "steve" && mode != "minecraft" {
+		return SkinWardrobe{}, errors.New("Выбери стандартный скин.")
+	}
+	body, err := json.Marshal(map[string]string{"action": "default-skin", "mode": mode})
+	if err != nil {
+		return SkinWardrobe{}, err
+	}
+	return c.skinWardrobe(ctx, id, http.MethodPatch, "application/json", bytes.NewReader(body))
 }
 
 func (c *Client) ApplyWardrobeSkin(ctx context.Context, id, key string) (SkinWardrobe, error) {

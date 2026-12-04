@@ -108,6 +108,16 @@
   const job=++previewJob, account=id;
   const valid=()=>previewJob===job&&open()&&id===account;
   const skin=skins?.skin;
+  const minecraftDefault=!!skins && !skin?.key && skins.defaultSkinMode==='minecraft';
+  canvas.hidden=minecraftDefault;
+  get('minecraft-preview').hidden=!minecraftDefault;
+  if(minecraftDefault){
+   cancelTurn();
+   if(viewer)viewer.renderPaused=true;
+   get('turn').hidden=true;
+   message(get('model-status'),'');
+   return;
+  }
   const cape=[...(capes?.capes||[]),...(capes?.catalog||[])].find(item=>item.id===capes?.equipped);
   let create;
   try{
@@ -187,7 +197,11 @@
   const active=skins.skin;
   const saved=new Map((skins.wardrobe||[]).map(item=>[item.key,item]));
   if(active.key&&!saved.has(active.key))saved.set(active.key,active);
-  const cards=[card({key:'',label:'Стандартный скин',url:defaultSkin,selected:!active.key,action:()=>applySkin('')})];
+  const minecraftDefault=skins.defaultSkinMode==='minecraft';
+  get('default-mode-row').hidden=!skins.defaultSkinMode;
+  get('default-mode').checked=minecraftDefault;
+  const cards=[card({key:'',label:minecraftDefault?'Стандартный скин Minecraft':'Стив',
+   url:minecraftDefault?'':defaultSkin,selected:!active.key,action:()=>applySkin('')})];
   [...saved.values()].forEach((item,index)=>cards.push(card({
    key:item.key,label:window.SintetText.format('Скин %s',index+1),
    url:item.url,selected:item.key===active.key,action:()=>applySkin(item.key)
@@ -261,7 +275,7 @@
  function setBusy(value){
   busy=value;
   panel.setAttribute('aria-busy',String(value));
-  panel.querySelectorAll('.wardrobe-card,#wardrobe-upload,#wardrobe-catalog,#wardrobe-skin-type,#wardrobe-retry').forEach(control=>{
+  panel.querySelectorAll('.wardrobe-card,#wardrobe-upload,#wardrobe-catalog,#wardrobe-skin-type,#wardrobe-retry,#wardrobe-default-mode').forEach(control=>{
    control.disabled=value;
   });
   updateDeleteButtons();
@@ -350,6 +364,8 @@
   images.clear();
   viewer?.resetCape();
   viewer?.resetSkin();
+  canvas.hidden=false;
+  get('minecraft-preview').hidden=true;
   message(get('model-status'),'');
   get('turn').hidden=true;
   get('skins').replaceChildren();
@@ -358,6 +374,11 @@
  }
  get('toggle').addEventListener('click',()=>account(window.SintetIdentity?.current()));
  get('retry').onclick=()=>void refresh();
+ get('default-mode').onchange=event=>{
+  const checked=event.target.checked;
+  event.target.checked=skins?.defaultSkinMode==='minecraft';
+  void save((api,id)=>api.SetDefaultSkinMode(id,checked?'minecraft':'steve'),commitSkin);
+ };
  get('upload').onclick=()=>void save((api,id)=>api.PickWardrobeSkin(id,get('skin-type').value),commitSkin);
  get('catalog').onclick=()=>{
   showCatalog=!showCatalog;

@@ -128,3 +128,12 @@ html[data-launcher-panels]:not([data-custom-profile]) #skin-wardrobe {
 .wardrobe-swatch.is-cape img {width:128px; left:-2px; top:-2px}
 @media(prefers-reduced-motion:reduce) {:is(#skin-wardrobe,#friends-panel) {transition:none; transform:none}}
 #skin-wardrobe [hidden] {display:none}
+.wardrobe-minecraft-preview {margin:0;padding:12px;text-align:center;font-size:12px;color:var(--wardrobe-muted,#aaa)}
+.wardrobe-default-mode {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;color:var(--wardrobe-muted,#aaa);font-size:11px;cursor:pointer}
+.wardrobe-default-mode input {appearance:none;flex:none;width:29px;height:17px;border-radius:10px;background:#505050;position:relative;cursor:pointer;margin:0}
+.wardrobe-default-mode input::after {content:"";position:absolute;left:3px;top:3px;width:11px;height:11px;border-radius:50%;background:#eee;transition:transform .16s}
+.wardrobe-default-mode input:checked {background:var(--launcher-accent,#a1d6b4)}
+.wardrobe-default-mode input:checked::after {transform:translateX(12px);background:#242424}
+.wardrobe-default-mode input:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+.wardrobe-default-mode input:disabled {opacity:.5;cursor:default}
+@media(prefers-reduced-motion:reduce){.wardrobe-default-mode input::after {transition:none}}

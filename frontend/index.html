@@ -35,6 +35,7 @@
   <div id="wardrobe-content" hidden>
     <div class="wardrobe-preview">
       <canvas id="wardrobe-model" aria-label="3D-модель скина"></canvas>
+      <p id="wardrobe-minecraft-preview" class="wardrobe-minecraft-preview" hidden>Стандартный скин выбирает Minecraft</p>
       <p id="wardrobe-model-status" class="wardrobe-message" hidden></p>
       <button type="button" id="wardrobe-turn" class="wardrobe-close" title="Повернуть модель" aria-label="Повернуть модель" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.4 6.7M20 5v6h-6"/></svg></button>
     </div>
@@ -46,6 +47,10 @@
         <button type="button" id="wardrobe-upload" class="wardrobe-action"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11V3m-3 3 3-3 3 3M3 10v3h10v-3"/></svg><span>Загрузить PNG</span></button>
       </div>
       <div id="wardrobe-skins" class="wardrobe-cards" role="group" aria-label="Сохранённые скины"></div>
+      <label class="wardrobe-default-mode" id="wardrobe-default-mode-row" hidden>
+        <span>Стандартные скины Minecraft</span>
+        <input id="wardrobe-default-mode" type="checkbox" role="switch">
+      </label>
     </div>
     <div id="wardrobe-capes-section" class="wardrobe-section" hidden>
       <div class="wardrobe-row">
@@ -76,19 +81,15 @@
   <button type="button" id="notification-friends-tab" role="tab" data-section="friends" aria-controls="notification-friends"><span data-notification-icon="friends"></span><span>Друзья</span><b hidden></b></button>
  </div>
  <div class="notification-scroller">
-  <section id="notification-settings" class="notification-settings" aria-labelledby="notification-settings-title" hidden>
+  <section id="notification-settings" class="notification-settings lobby-settings-view" aria-labelledby="notification-settings-title" hidden>
    <h3 id="notification-settings-title">Уведомления Minecraft</h3>
-   <label class="notification-setting">
-    <span class="notification-mark" data-notification-icon="minecraft"></span>
-    <span class="notification-setting-copy"><strong>Новые версии</strong><small>Уведомлять о выходе новой версии</small></span>
+   <label class="presence-switch lobby-settings-switch">
+    <span><strong>Новые версии</strong><small>Уведомлять о выходе новой версии</small></span>
     <input type="checkbox" role="switch" name="minecraft" aria-label="Новые версии Minecraft">
-    <span class="notification-setting-slider" aria-hidden="true"></span>
    </label>
-   <label class="notification-setting">
-    <span class="notification-mark" data-notification-icon="news"></span>
-    <span class="notification-setting-copy"><strong>Новости</strong><small>Показывать новые статьи с Minecraft.net</small></span>
+   <label class="presence-switch lobby-settings-switch">
+    <span><strong>Новости</strong><small>Показывать новые статьи с Minecraft.net</small></span>
     <input type="checkbox" role="switch" name="news" aria-label="Новости Minecraft">
-    <span class="notification-setting-slider" aria-hidden="true"></span>
    </label>
   </section>
   <div class="notification-list" id="notification-system" role="tabpanel" aria-labelledby="notification-system-tab"></div>

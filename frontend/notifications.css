@@ -55,18 +55,6 @@ html[data-launcher-accent] #notifications-toggle sup {color:var(--launcher-accen
 .notification-clear .notification-icon {width:14px;height:14px}
 .notification-heading .notification-clear:disabled {opacity:.45;cursor:default}
 
-.notification-tabs {
- display:flex;flex:none;gap:16px;margin:0 18px 1px;border-bottom:1px solid var(--notification-line)
-}
-.notification-tabs button {
- position:relative;display:flex;align-items:center;gap:6px;min-height:34px;padding:0 1px;
- color:var(--notification-muted);font-weight:var(--social-control-weight);font-size:calc(14px * var(--text-scale,1))
-}
-.notification-tabs button:hover,.notification-tabs button[aria-selected="true"] {color:inherit}
-.notification-tabs button[aria-selected="true"]::after {
- content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--notification-accent)
-}
-.notification-tabs .notification-icon {width:15px;height:15px}
 .notification-tabs b {font-size:10px;color:var(--notification-accent)}
 
 .notification-scroller {
@@ -77,26 +65,10 @@ html[data-launcher-accent] #notifications-toggle sup {color:var(--launcher-accen
 .notification-scroller::-webkit-scrollbar-track {background:transparent}
 .notification-scroller::-webkit-scrollbar-thumb {background:#8887;border-radius:4px}
 .notification-scroller::-webkit-scrollbar-thumb:hover {background:#888b}
-.notification-list,.notification-settings {display:grid;min-width:0}
-.notification-settings {padding:4px 0 2px}
-.notification-settings h3 {margin:0 0 4px;padding:0 0 8px;border-bottom:1px solid var(--notification-line);color:var(--notification-muted);font-size:calc(12px * var(--text-scale,1));font-weight:var(--social-heading-weight)}
-.notification-setting {
- position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
- gap:10px;padding:12px 0;cursor:pointer
-}
-.notification-setting + .notification-setting {border-top:1px solid var(--notification-line)}
-.notification-setting-copy {display:grid;gap:3px;line-height:1.25}
-.notification-setting-copy strong {font-size:calc(12px * var(--text-scale,1));font-weight:var(--social-heading-weight)}
-.notification-setting-copy small {color:var(--notification-muted);font-size:calc(11px * var(--text-scale,1));font-weight:var(--social-body-weight)}
-.notification-setting input {position:absolute;right:0;width:29px;height:18px;opacity:0;margin:0;cursor:pointer}
-.notification-setting-slider {position:relative;width:29px;height:17px;border-radius:10px;background:#515151;pointer-events:none}
-.notification-setting-slider::after {
- content:"";position:absolute;left:3px;top:3px;width:11px;height:11px;border-radius:50%;
- background:#dadada;transition:transform .17s ease,background-color .17s ease
-}
-.notification-setting input:checked + .notification-setting-slider {background:var(--notification-accent)}
-.notification-setting input:checked + .notification-setting-slider::after {transform:translateX(12px);background:#242424}
-.notification-setting input:focus-visible + .notification-setting-slider {outline:2px solid currentColor;outline-offset:2px}
+.notification-list,.notification-settings {padding:3px 0 2px;gap:7px}
+.notification-settings h3 {margin:0 0 3px;color:var(--notification-muted);font-size:var(--social-detail-size);font-weight:var(--social-heading-weight)}
+#notification-preferences-title {font-size:var(--social-settings-title-size)}
+#notification-back {background:var(--appearance-control,#262626)}
 
 .notification-row,.notification-list .friend-row {margin:0;min-width:0;padding:12px 0}
 .notification-row + .notification-row,.notification-list .friend-row + .friend-row {border-top:1px solid var(--notification-line)}
@@ -105,10 +77,10 @@ html[data-launcher-accent] #notifications-toggle sup {color:var(--launcher-accen
 .notification-mark {display:grid;place-items:center;flex:none;width:30px;height:30px;color:var(--notification-accent)}
 .notification-mark .notification-icon {width:17px;height:17px}
 .notification-content {min-width:0;display:grid;gap:4px}
-.notification-title {font-size:calc(13px * var(--text-scale,1));font-weight:var(--social-heading-weight);line-height:1.4}
+.notification-title {font-size:var(--social-entry-size);font-weight:var(--social-heading-weight);line-height:1.4}
 .notification-title-line {display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .notification-content time {flex:none;color:var(--notification-muted);font-size:calc(11px * var(--text-scale,1));white-space:nowrap}
-.notification-content p {margin:0;color:var(--notification-muted);font-size:calc(12px * var(--text-scale,1));line-height:1.5;white-space:pre-wrap}
+.notification-content p {margin:0;color:var(--notification-muted);font-size:var(--social-detail-size);line-height:1.5;white-space:pre-wrap}
 .notification-action {
  display:inline-flex;align-items:center;justify-content:center;gap:6px;justify-self:start;min-height:27px;
  border-radius:7px;padding:0 6px;color:var(--notification-accent);font-size:calc(11px * var(--text-scale,1));font-weight:var(--social-control-weight)
@@ -118,7 +90,7 @@ html[data-launcher-accent] #notifications-toggle sup {color:var(--launcher-accen
 .notification-row[data-kind="news"] .notification-action {width:29px;color:var(--notification-muted)}
 .notification-row[data-kind="news"] .notification-action:hover {color:var(--notification-accent)}
 .notification-row[data-kind="important"] .friend-avatar {width:30px;height:30px;border-radius:8px}
-.notification-author {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;margin-bottom:2px;font-size:calc(12px * var(--text-scale,1))}
+.notification-author {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;margin-bottom:2px;font-size:var(--social-entry-size)}
 .notification-author .account-display-name {min-width:0;font-weight:var(--social-heading-weight)}
 .notification-pin {display:flex;align-items:center;gap:4px;white-space:nowrap;color:var(--notification-accent);font-size:calc(10px * var(--text-scale,1));font-weight:var(--social-heading-weight)}
 .notification-pin svg {width:12px;height:12px}
@@ -130,5 +102,5 @@ html[data-launcher-accent] #notifications-toggle sup {color:var(--launcher-accen
 .notification-list .friend-action:disabled {opacity:.45;cursor:default}
 .notification-list .friend-action.notification-accept {color:var(--notification-accent)}
 @media(prefers-reduced-motion:reduce){
- #notification-center,.notification-setting-slider::after {transition:none}
+ #notification-center,#notification-settings .presence-switch input,#notification-settings .presence-switch input::after {transition:none}
 }

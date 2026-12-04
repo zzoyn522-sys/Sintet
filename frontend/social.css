@@ -6,9 +6,21 @@
 
 /* The popover has independent friends and lobby panels. */
 .friends-panel .social-tab-page[hidden],.friends-panel [hidden]{display:none!important}
-.social-tabs{display:flex;gap:4px;margin:0 18px 16px;padding:4px;background:#222;border-radius:11px}
-.social-tabs button{flex:1;padding:9px 12px;border-radius:8px;background:transparent;color:#858585;font-size:14px;font-weight:600;cursor:pointer}
-.social-tabs button[aria-selected=true]{background:#353535;color:#eee;box-shadow:0 2px 5px #0003}
+:is(.social-tabs,.notification-tabs){
+ display:flex;flex:none;gap:16px;margin:0 18px 1px;
+ border-bottom:1px solid var(--notification-line,rgb(155 155 155 / .17))
+}
+.social-tabs{margin-bottom:10px}
+:is(.social-tabs,.notification-tabs) button{
+ position:relative;display:flex;align-items:center;gap:6px;min-height:34px;padding:0 1px;
+ background:transparent;color:var(--notification-muted,#a1a1a1);font-size:calc(14px * var(--text-scale,1));font-weight:var(--social-control-weight)
+}
+:is(.social-tabs,.notification-tabs) button:is(:hover,[aria-selected="true"]){color:inherit}
+:is(.social-tabs,.notification-tabs) button[aria-selected="true"]::after{
+ content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--notification-accent,#a2d6b5)
+}
+:is(.social-tabs,.notification-tabs) svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+html[data-launcher-accent] .social-tabs{--notification-accent:var(--launcher-accent)}
 .social-tab-page{min-height:190px}.social-tab-page footer{min-height:245px;border-radius:0 0 17px 17px}
 .social-tab-page .friends-empty{min-height:160px}.social-tab-page .friends-room{min-height:32px}
 
@@ -189,13 +201,16 @@
 .friends-panel[data-lobby-settings]{height:var(--lobby-settings-height,380px)}
 .friends-panel .lobby-settings-view{flex:1;padding:3px 18px 18px}
 .lobby-settings-heading{display:flex;align-items:center;gap:10px;margin-bottom:16px}
-.lobby-settings-heading h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.3px}
+.lobby-settings-heading h3{margin:0;font-size:var(--social-settings-title-size);font-weight:var(--social-heading-weight);letter-spacing:-.3px}
 .lobby-settings-options{display:grid;gap:7px}
 .lobby-settings-view .lobby-settings-switch{
  margin:0;padding:12px;min-width:0;border:0;border-radius:10px;
  background:var(--appearance-control,#262626);color:inherit;
 }
 .lobby-settings-switch>span{min-width:0;overflow-wrap:anywhere}
+.lobby-settings-view .lobby-settings-switch strong{font-size:var(--social-entry-size);font-weight:var(--social-heading-weight)}
+.lobby-settings-view .lobby-settings-switch small{font-size:var(--social-detail-size);font-weight:var(--social-body-weight)}
+.lobby-settings-switch input:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .lobby-settings-switch input:disabled{opacity:.45;cursor:default}
 .lobby-settings-range{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:12px;border-radius:10px;background:var(--appearance-control,#262626)}
 .lobby-settings-range strong{font-size:14px}
@@ -306,6 +321,9 @@
  --social-heading-weight:650;
  --social-control-weight:600;
  --social-body-weight:500;
+ --social-entry-size:calc(14px * var(--text-scale,1));
+ --social-detail-size:calc(12px * var(--text-scale,1));
+ --social-settings-title-size:calc(17px * var(--text-scale,1));
  font-family:inherit;
  font-weight:var(--social-body-weight)
 }
@@ -317,10 +335,6 @@ html[data-text-weight] :is(.friends-panel,#notification-center){
 :is(.friends-panel,.notification-heading) h2{
  font-size:calc(16px * var(--text-scale,1));
  font-weight:var(--social-heading-weight)
-}
-.friends-panel .social-tabs button{
- font-size:calc(14px * var(--text-scale,1));
- font-weight:var(--social-control-weight)
 }
 html[data-text-weight] .friends-panel :is(.friend-details strong,.lobby-settings-heading h3){
  font-weight:var(--social-heading-weight)
