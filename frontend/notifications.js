@@ -95,7 +95,7 @@
   }
   if (preferences.news) {
    for (const entry of news.slice(0, 5)) {
-    values.push({id: 'news:' + entry.link, kind: 'news', title: 'Новости Minecraft', body: entry.title,
+    values.push({id: 'news:' + entry.link, kind: 'news', title: entry.title,
      date: entry.date, label: 'Читать новость', action: () => api()?.OpenMinecraftNews(entry.link)});
    }
   }
@@ -162,12 +162,14 @@
  }
 
  function card(item) {
-  const node = element('article', 'notification-card' + (item.author ? ' notification-important' : ''));
+  const node = element('article', 'notification-row');
+  node.dataset.kind = item.kind;
   const content = element('div', 'notification-content');
   const heading = element('div', 'notification-title-line');
-  heading.append(element('strong', 'notification-title', item.author ? item.title : t(item.title)));
+  const news = item.kind === 'news';
+  heading.append(element('strong', 'notification-title', item.author || news ? item.title : t(item.title)));
   const time = timeLabel(item.date);
-  if (time) heading.append(time);
+  if (time && !news) heading.append(time);
 
   if (item.author) {
    const author = element('div', 'notification-author');
@@ -184,18 +186,26 @@
    node.append(mark);
   }
 
-  content.append(heading, element('p', '', item.body));
+  content.append(heading);
+  if (news && time) content.append(time);
+  if (item.body) content.append(element('p', '', item.body));
+  node.append(content);
   if (item.action) {
-   const button = element('button', 'friend-action');
+   const button = element('button', 'notification-action');
    button.type = 'button';
-   button.append(icon(item.kind === 'sintet' ? 'sintet' : 'arrow'), element('span', '', t(item.label)));
+   button.append(icon(item.kind === 'sintet' ? 'sintet' : 'arrow'));
+   if (news) {
+    button.setAttribute('aria-label', t(item.label) + ' – ' + item.title);
+    button.title = t(item.label);
+   } else {
+    button.append(element('span', '', t(item.label)));
+   }
    button.onclick = async () => {
     if (item.kind === 'sintet') center.hidePopover();
     try { await item.action(); } catch (error) { window.toast?.(String(error)); }
    };
-   content.append(button);
+   (news ? node : content).append(button);
   }
-  node.append(content);
   return node;
  }
 
