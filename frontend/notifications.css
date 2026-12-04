@@ -65,8 +65,10 @@ html[data-launcher-accent] #notifications-toggle sup {color:var(--launcher-accen
 .notification-scroller::-webkit-scrollbar-track {background:transparent}
 .notification-scroller::-webkit-scrollbar-thumb {background:#8887;border-radius:4px}
 .notification-scroller::-webkit-scrollbar-thumb:hover {background:#888b}
-.notification-list,.notification-settings {padding:3px 0 2px;gap:7px}
-.notification-settings h3 {margin:0 0 3px;color:var(--notification-muted);font-size:var(--social-detail-size);font-weight:var(--social-heading-weight)}
+.notification-list,.notification-settings {display:grid;min-width:0}
+.notification-settings {padding:8px 3px 10px;gap:11px}
+#notification-settings .lobby-settings-switch {padding:14px}
+.notification-settings h3 {margin:0 0 5px;color:var(--notification-muted);font-size:var(--social-detail-size);font-weight:var(--social-heading-weight)}
 #notification-preferences-title {font-size:var(--social-settings-title-size)}
 #notification-back {background:var(--appearance-control,#262626)}
 
