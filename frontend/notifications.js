@@ -7,6 +7,7 @@
  const lists = {system: q('#notification-system'), friends: q('#notification-friends')};
  const tabs = [...center.querySelectorAll('[role="tab"]')];
  const settingsButton = q('#notification-settings-toggle');
+ const clearButton = q('#notification-clear');
  const settings = q('#notification-settings');
  const backButton = q('#notification-back');
  const categories = center.querySelector('.notification-tabs');
@@ -19,6 +20,7 @@
   bell: 'M18 9a6 6 0 0 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8M10 21h4',
   settings: 'M4 7h5m6 0h5M4 17h9m6 0h1M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm4 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
   close: 'm6 6 12 12M18 6 6 18',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13m-8 4v5m4-5v5',
   back: 'M20 12H4m7-7-7 7 7 7',
   system: 'M4 11h4l3-5 3 12 3-7h3',
   friends: 'M12 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm-9 12v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2',
@@ -95,15 +97,22 @@
      date: entry.date, label: 'Читать новость', action: () => api()?.OpenMinecraftNews(entry.link)});
    }
   }
-  return values;
+  const dismissed = storedIDs(dismissedKey());
+  return values.filter(item => !dismissed.has(item.id));
+ }
+
+ function dismissedKey() { return 'notificationDismissed.system.' + (identity || 'device'); }
+
+ function storedIDs(key) {
+  try {
+   const stored = JSON.parse(storage.get(key, '[]'));
+   return new Set(Array.isArray(stored) ? stored : []);
+  } catch { return new Set(); }
  }
 
  function seen(kind) {
   const key = 'notificationSeen.' + kind + '.' + (kind === 'friends' ? friends.key : identity || 'device');
-  try {
-   const stored = JSON.parse(storage.get(key, '[]'));
-   return {key, ids: new Set(Array.isArray(stored) ? stored : [])};
-  } catch { return {key, ids: new Set()}; }
+  return {key, ids: storedIDs(key)};
  }
 
  function ids(kind) {
@@ -205,6 +214,8 @@
   showCount();
   if (!open()) return;
   const system = items();
+  clearButton.hidden = section !== 'system' || !settings.hidden;
+  clearButton.disabled = system.length === 0;
   const key = JSON.stringify([document.documentElement.lang, system]);
   if (force || key !== systemView) {
    systemView = key;
@@ -247,6 +258,7 @@
   categories.hidden = show;
   headingMark.hidden = show;
   settingsButton.hidden = show;
+  clearButton.hidden = show || section !== 'system';
   backButton.hidden = !show;
   q('#notification-feed-title').hidden = show;
   q('#notification-preferences-title').hidden = !show;
@@ -256,6 +268,14 @@
   if (restoreFocus) (show ? backButton : settingsButton).focus({preventScroll:true});
   markVisible();
  }
+ clearButton.onclick = () => {
+  const visible = items();
+  if (!visible.length || section !== 'system' || !settings.hidden) return;
+  const key = dismissedKey();
+  storage.set(key, JSON.stringify([...new Set([...visible.map(item => item.id), ...storedIDs(key)])].slice(0, 160)));
+  q('#notification-system-tab').focus({preventScroll:true});
+  render();
+ };
  settingsButton.onclick = () => showSettings(true);
  backButton.onclick = () => showSettings(false);
  center.addEventListener('keydown', event => {

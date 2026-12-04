@@ -52,6 +52,13 @@ html[data-launcher-accent] #notifications-toggle sup {color:var(--launcher-accen
 .notification-heading button:hover,.notification-heading button[aria-expanded="true"] {background:var(--notification-selected);color:inherit}
 .notification-heading :is(#notification-settings-toggle,#notification-back) {background:var(--notification-card)}
 .notification-heading #notification-settings-toggle[aria-expanded="true"] {background:var(--notification-selected)}
+.notification-heading .notification-clear {
+ display:inline-flex;align-items:center;justify-content:center;flex:none;gap:5px;
+ width:auto;padding:0 8px;background:var(--notification-card);font-size:11px;font-weight:650
+}
+.notification-clear .notification-icon {width:14px;height:14px}
+.notification-heading .notification-clear:disabled {opacity:.45;cursor:default}
+.notification-heading .notification-clear:disabled:hover {background:var(--notification-card);color:var(--notification-muted)}
 
 .notification-tabs {
  display:grid;flex:none;grid-template-columns:1fr 1fr;gap:4px;margin:0 18px 10px;padding:4px;
