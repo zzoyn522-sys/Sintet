@@ -22,11 +22,10 @@ func TestOverlayBadgeCatalog(t *testing.T) {
 		t.Helper()
 		raw, _ := json.Marshal(map[string]any{"items": []map[string]string{
 			{"id": "developer", "label": label, "png": validPNG},
-			{"id": "link", "label": label, "png": validPNG},
 			{"id": "INVALID", "label": label, "png": validPNG},
 			{"id": "tester", "label": label, "png": "not a PNG"},
 		}})
-		catalog, err := decodeOverlayBadges(bytes.NewReader(raw), nil)
+		catalog, err := decodeOverlayBadges(bytes.NewReader(raw))
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"io/fs"
 	"net/http"
 	"regexp"
 	"sync"
@@ -38,7 +37,7 @@ type overlayBadgeCatalog struct {
 	busy  bool
 }
 
-func decodeOverlayBadges(body io.Reader, artwork fs.FS) (overlayBadgeResponse, error) {
+func decodeOverlayBadges(body io.Reader) (overlayBadgeResponse, error) {
 	var payload struct {
 		Items []struct{ ID, Label, PNG string }
 	}
@@ -51,17 +50,12 @@ func decodeOverlayBadges(body io.Reader, artwork fs.FS) (overlayBadgeResponse, e
 	}
 	icons := make(map[string]overlayBadgeIcon, len(payload.Items))
 	for _, item := range payload.Items {
-		if item.ID == "link" || !overlayBadgeID.MatchString(item.ID) || item.Label == "" || utf8.RuneCountInString(item.Label) > 80 || len(item.PNG) > 32000 {
+		if !overlayBadgeID.MatchString(item.ID) || item.Label == "" || utf8.RuneCountInString(item.Label) > 80 || len(item.PNG) > 32000 {
 			continue
 		}
 		png, err := base64.StdEncoding.DecodeString(item.PNG)
 		if err != nil {
 			continue
-		}
-		if artwork != nil {
-			if local, err := fs.ReadFile(artwork, "frontend/assets/profile-badges/"+item.ID+".png"); err == nil {
-				png = local
-			}
 		}
 		pixels, err := overlayPNG(png, false, overlayBadgeSize)
 		if err == nil {
@@ -100,7 +94,7 @@ func (c *overlayBadgeCatalog) refresh(ctx context.Context) {
 		if err == nil {
 			defer resp.Body.Close()
 			if resp.StatusCode == http.StatusOK {
-				catalog, _ = decodeOverlayBadges(resp.Body, assets)
+				catalog, _ = decodeOverlayBadges(resp.Body)
 			}
 		}
 	}
