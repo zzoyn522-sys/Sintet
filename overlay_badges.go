@@ -51,7 +51,7 @@ func decodeOverlayBadges(body io.Reader, artwork fs.FS) (overlayBadgeResponse, e
 	}
 	icons := make(map[string]overlayBadgeIcon, len(payload.Items))
 	for _, item := range payload.Items {
-		if !overlayBadgeID.MatchString(item.ID) || item.Label == "" || utf8.RuneCountInString(item.Label) > 80 || len(item.PNG) > 32000 {
+		if item.ID == "link" || !overlayBadgeID.MatchString(item.ID) || item.Label == "" || utf8.RuneCountInString(item.Label) > 80 || len(item.PNG) > 32000 {
 			continue
 		}
 		png, err := base64.StdEncoding.DecodeString(item.PNG)

@@ -86,8 +86,8 @@
   }
   if (preferences.news) {
    for (const entry of news.slice(0, 5)) {
-    values.push({id: 'news:' + entry.link, kind: 'news', title: 'Новости Minecraft', body: entry.title,
-     date: entry.date, label: 'Читать новость', action: () => api()?.OpenMinecraftNews(entry.link)});
+    values.push({id: 'news:' + entry.link, kind: 'news', title: entry.title,
+     date: entry.date, action: () => api()?.OpenMinecraftNews(entry.link)});
    }
   }
   return values;
@@ -183,6 +183,32 @@
   return node;
  }
 
+ function newsSection(articles) {
+  const group = element('section', 'notification-news');
+  const title = element('h3', 'notification-news-heading');
+  title.id = 'notification-news-heading';
+  title.append(icon('news'), element('span', '', t('Новости Minecraft')));
+  group.setAttribute('aria-labelledby', title.id);
+  group.append(title);
+
+  for (const item of articles) {
+   const button = element('button', 'notification-news-article');
+   button.type = 'button';
+   const copy = element('span', 'notification-news-copy');
+   copy.append(element('strong', '', item.title));
+   const time = timeLabel(item.date);
+   if (time) copy.append(time);
+   const arrow = element('span', 'notification-news-open');
+   arrow.append(icon('arrow'));
+   button.append(copy, arrow);
+   button.onclick = async () => {
+    try { await item.action(); } catch (error) { window.toast?.(String(error)); }
+   };
+   group.append(button);
+  }
+  return group;
+ }
+
  function empty(kind) {
   const node = element('div', 'notification-empty');
   node.append(icon(kind === 'system' ? 'bell' : 'friends'),
@@ -203,8 +229,10 @@
   const key = JSON.stringify([document.documentElement.lang, system]);
   if (force || key !== systemView) {
    systemView = key;
-   lists.system.replaceChildren(...(system.length ? system.map(card)
-    : [empty('system')]));
+   const cards = system.filter(item => item.kind !== 'news').map(card);
+   const articles = system.filter(item => item.kind === 'news');
+   if (articles.length) cards.push(newsSection(articles));
+   lists.system.replaceChildren(...(cards.length ? cards : [empty('system')]));
   }
   if (force && friends.renderRow) friendRows = friends.pending.map(requestRow);
   if (force || (friendRows.length ? lists.friends.firstChild !== friendRows[0] : !lists.friends.querySelector('.notification-empty'))) {

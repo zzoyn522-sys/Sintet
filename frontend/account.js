@@ -3,7 +3,7 @@
  let account=null,provider='sintet',accountError='';
  const defaultAvatar='assets/brand/default-avatar.webp';
  const localRoleBadges=new Set(['administrator','developer','developer-violet','developer-gold','donor',
-  'donor-ruby','discord-founder','discord-moderator','tester','link']);
+  'donor-ruby','discord-founder','discord-moderator','tester']);
  let badgeCatalog=new Map(),badgeCatalogSnapshot='',badgeCatalogRequest=0;
  async function refreshBadges(force=false){
   const request=++badgeCatalogRequest;
@@ -14,7 +14,7 @@
    if(request!==badgeCatalogRequest||!Array.isArray(items))return;
    const next=new Map();
    for(const item of items.slice(0,256)){
-    if(!item||typeof item.id!=='string'||!/^[a-z0-9][a-z0-9-]{0,39}$/.test(item.id)||
+    if(!item||item.id==='link'||typeof item.id!=='string'||!/^[a-z0-9][a-z0-9-]{0,39}$/.test(item.id)||
        typeof item.label!=='string'||item.label.length>80||typeof item.png!=='string'||
        item.png.length>32000||!/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(item.png))continue;
     const src=localRoleBadges.has(item.id)?'assets/profile-badges/'+item.id+'.png':'data:image/png;base64,'+item.png;
