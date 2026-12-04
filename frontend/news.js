@@ -95,6 +95,7 @@
   try {
    entries = await api.MinecraftNews() || [];
    if (!entries.length) throw Error('Empty news feed');
+   window.dispatchEvent(new CustomEvent('sintet:notification-news', {detail: entries}));
    index = 0;
    render();
   } catch {

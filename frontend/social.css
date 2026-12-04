@@ -52,10 +52,6 @@
 .friends-requests-toggle{position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#252525;color:#a8a8a8}
 .friends-requests-toggle:hover,.friends-requests-toggle.active{background:#303030;color:#eee}
 .friends-requests-toggle svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.friends-requests-count{position:absolute;top:-4px;right:-4px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:#ededed;color:#171717;font-size:10px;font-weight:750;line-height:15px;text-align:center}
-.friends-requests-list{max-height:280px;overflow:auto;padding:0 18px 12px;scrollbar-width:thin;scrollbar-color:#4c4c4c transparent}
-.friends-requests-empty{padding:24px 10px;border-radius:10px;background:#202020;color:#999;text-align:center;font-size:13px}
-.friends-requests-list .friend-row{padding:12px 0;border-bottom:1px solid #292929}
 
 .social-offline{margin:0;padding:22px 14px;color:#ccc;text-align:center;font-size:14px;font-weight:650}
 
@@ -300,3 +296,9 @@
 .friends-panel .lobby-world-confirm footer button{width:auto;margin:0;min-width:0}
 
 #social-lobby-page{overflow-x:hidden}
+
+/* Keep the lobby scroll affordance subtle without reserving space when it fits. */
+#social-lobby-page, .lobby-member-pane #lobby-members, #social-lobby-settings {scrollbar-width:auto;scrollbar-color:auto;overflow-x:hidden}
+:is(#social-lobby-page, #lobby-members, #social-lobby-settings)::-webkit-scrollbar {width:4px}
+:is(#social-lobby-page, #lobby-members, #social-lobby-settings)::-webkit-scrollbar-thumb {background:#8887;border-radius:4px}
+:is(#social-lobby-page, #lobby-members, #social-lobby-settings)::-webkit-scrollbar-track {background:transparent}

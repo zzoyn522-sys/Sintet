@@ -2003,6 +2003,7 @@ void drawSocialContent(const SintetSocial::State& state,float height,int content
    if(scrollMembers){
     if(resetScroll)ImGui::SetNextWindowScroll(ImVec2(0,0));
     const float height=memberGrid?px(std::min<size_t>(rows,4)*53):px(std::min<size_t>(shown*60,190));
+    ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize,px(3));
     drawMembers=ImGui::BeginChild("lobby-members",ImVec2(0,height),ImGuiChildFlags_None,ImGuiWindowFlags_NoBackground);
    }
    if(memberGrid)ImGui::PushStyleVar(ImGuiStyleVar_CellPadding,ImVec2(px(5),px(3)));
@@ -2017,7 +2018,7 @@ void drawSocialContent(const SintetSocial::State& state,float height,int content
    }
    if(grid)ImGui::EndTable();
    if(memberGrid)ImGui::PopStyleVar();
-   if(scrollMembers)ImGui::EndChild();
+   if(scrollMembers){ImGui::EndChild();ImGui::PopStyleVar();}
    if(memberLimit<matches.size()&&ImGui::Button(OverlayText("Показать ещё")))memberLimit+=pageSize;
    ImGui::Spacing();
    if(columns&&!memberGrid)ImGui::EndTable();

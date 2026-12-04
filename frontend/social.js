@@ -12,20 +12,13 @@
  titleActions.className='friends-title-actions';
  const title=panel.querySelector('#friends-title');
  title.parentElement.append(titleActions);
- const requestsButton=document.createElement('button');
- requestsButton.type='button';
- requestsButton.className='friends-requests-toggle';
- requestsButton.setAttribute('aria-label','Заявки в друзья');
- requestsButton.setAttribute('aria-expanded','false');
- requestsButton.title='Заявки в друзья';
- requestsButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="friends-requests-count" hidden></span>';
  const lobbySettingsButton=element('button','friends-requests-toggle lobby-settings-toggle');
  lobbySettingsButton.type='button';
  lobbySettingsButton.setAttribute('aria-label','Настройки лобби');
  lobbySettingsButton.setAttribute('aria-controls','social-lobby-settings');
  lobbySettingsButton.setAttribute('aria-expanded','false');
  lobbySettingsButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h5m6 0h5M4 17h9m6 0h1"/><circle cx="12" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg>';
- titleActions.append(requestsButton,lobbySettingsButton);
+ titleActions.append(lobbySettingsButton);
  const api=()=>window.go?.main?.App;
  const avatars=new Map();
  const guideKey='sintet-social-guide-v1';
@@ -121,7 +114,7 @@
   showGuide();
  };
 
- let busy=false,state=null,searchGeneration=0,activeTab='friends',showRequests=false,lastPackPhase='',lastPackProfile='';
+ let busy=false,state=null,searchGeneration=0,activeTab='friends',lastPackPhase='',lastPackProfile='';
  let lobbySettingsOpen=false;
  let acceptedInvite=null,inviteError='',inviteView='',autoConnectPending=null,stateRead=0,stateApplied=0;
  const invitationBanner=document.createElement('aside');
@@ -129,12 +122,6 @@
  invitationBanner.setAttribute('aria-label','Приглашение в лобби');
  invitationBanner.hidden=true;
  document.querySelector('.launcher-invitations').append(invitationBanner);
- const friendRequestBanner=element('aside','launcher-invitation');
- friendRequestBanner.setAttribute('aria-label','Заявка в друзья');
- friendRequestBanner.hidden=true;
- invitationBanner.after(friendRequestBanner);
- const dismissedFriendRequests=new Set();
- let friendRequestView='';
  const turnNotice=element('aside','launcher-invitation turn-notice');
  turnNotice.setAttribute('role','status');
  turnNotice.hidden=true;
@@ -238,15 +225,6 @@
  const tools=document.createElement('div');tools.className='friends-tools';
  tools.innerHTML='<div class="friends-search"><input id="friend-search" placeholder="Поиск по друзьям" autocomplete="off" maxlength="36"><button type="button" id="friend-search-submit">Найти аккаунт</button></div><div id="friend-search-results"></div>';
  list.before(tools);
- const requestsPanel=element('div','friends-requests-list');
- requestsPanel.hidden=true;
- tools.before(requestsPanel);
- requestsButton.onclick=()=>{
-  setLobbySettings(false,false);
-  showRequests=!showRequests;
-  requestsButton.setAttribute('aria-expanded',String(showRequests));
-  render();
- };
  const tabs=element('div','social-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Друзья и лобби');
  const friendTab=element('button','','Друзья'),lobbyTab=element('button','','Лобби');
  const friendPage=element('section','social-tab-page'),lobbyPage=element('section','social-tab-page');
@@ -273,8 +251,6 @@
   if(lobbySettingsOpen===open)return;
   lobbySettingsOpen=open;
   if(open){
-   showRequests=false;
-   requestsButton.setAttribute('aria-expanded','false');
    panel.style.setProperty('--lobby-settings-height',Math.max(380,panel.offsetHeight)+'px');
   }
   panel.toggleAttribute('data-lobby-settings',open);
@@ -298,7 +274,6 @@
  selectTab('friends');
  window.SintetLobbyTour={
   open(){
-   showRequests=false;
    setLobbySettings(false,false);
    panel.dataset.tourPreview='';
    selectTab('lobby');
@@ -313,7 +288,6 @@
  };
  function openSocialTab(name){
   const open=()=>{
-   showRequests=false;
    setLobbySettings(false,false);
    selectTab(name);
    render();
@@ -682,39 +656,27 @@
   invitationBanner.hidden=false;
   if(focused)controls.querySelector('[data-invite-action="'+focused+'"]')?.focus({preventScroll:true});
  }
- function renderFriendRequest(offline){
-  const request=state?.enabled&&!offline&&(state.friends||[]).find(friend=>
-   friend.status==='pending'&&friend.incoming&&friend.account&&!dismissedFriendRequests.has(friend.id));
-  if(!request){
-   friendRequestBanner.hidden=true;
-   friendRequestView='';
-   return;
-  }
-  const key=JSON.stringify([request.id,request.account,busy,!!state.busy]);
-  if(friendRequestView===key)return;
-  friendRequestView=key;
-  const focused=friendRequestBanner.contains(document.activeElement)?document.activeElement.dataset.inviteAction:'';
-  const copy=element('div','launcher-invitation-copy');
-  copy.setAttribute('role','status');
-  copy.append(element('strong','','Заявка в друзья'));
-  copy.append(element('span','',window.SintetText.format('%s хочет добавить тебя в друзья',request.account.username)));
-  const controls=element('div','launcher-invitation-actions');
-  const decline=button('Отклонить','friend-remove',request.account.id);
-  decline.dataset.inviteAction='decline';
-  const accept=button('Принять','friend-accept',request.account.id);
-  accept.dataset.inviteAction='accept';
-  const dismiss=element('button','','×');
-  dismiss.type='button';dismiss.dataset.inviteAction='close';
-  dismiss.setAttribute('aria-label','Скрыть уведомление');
-  dismiss.onclick=()=>{
-   dismissedFriendRequests.add(request.id);
-   renderFriendRequest(offline);
-  };
-  controls.append(decline,accept,dismiss);
-  friendRequestBanner.replaceChildren(friendAvatar(request.account),copy,controls);
-  friendRequestBanner.hidden=false;
-  if(focused)controls.querySelector('[data-invite-action="'+focused+'"]')?.focus({preventScroll:true});
+ let notificationSnapshot = '';
+ function publishFriendRequests(offline) {
+  const account = state?.lobbyProfile || state?.self;
+  const pending = state?.enabled && !offline ? (state.friends || []).filter(friend =>
+   friend.status === 'pending' && friend.account) : [];
+  pending.sort((left, right) => Number(right.incoming) - Number(left.incoming));
+  const key = account?.id || 'device';
+  const snapshot = JSON.stringify([key, pending, busy, !!state?.busy]);
+  if (snapshot === notificationSnapshot) return;
+  notificationSnapshot = snapshot;
+  window.dispatchEvent(new CustomEvent('sintet:notification-friends', {detail:{
+   key, pending,
+   renderRow(friend) {
+    const target = friend.account.id;
+    return row(friend.account, friend.incoming ? 'Хочет добавить тебя в друзья' : 'Заявка отправлена',
+     friend.incoming ? [button('Принять','friend-accept',target), button('Отклонить','friend-remove',target)]
+      : [button('Отменить','friend-remove',target)]);
+   },
+  }}));
  }
+ window.SintetNotificationAvatar = friendAvatar;
  const expandedPresence=new Set();
  let previousModes=new Map();
  let lastPresenceView='';
@@ -1306,7 +1268,7 @@
   const offline=window.SintetNetwork.offline||!!state?.offline;
   const tourPreview=panel.hasAttribute('data-tour-preview');
   renderInvitation(offline);
-  renderFriendRequest(offline);
+  publishFriendRequests(offline);
   renderPresence(offline);
   lobbySettings.hidden=!lobbySettingsOpen;
   friendsOpen.hidden=!state?.leader||!state.friendLobbiesAvailable;
@@ -1327,33 +1289,16 @@
   voiceError.textContent=state?.voiceError||'';
   offlineNotice.hidden=!offline||lobbySettingsOpen;
   tabs.hidden=lobbySettingsOpen||(offline&&!tourPreview);
-  requestsButton.hidden=offline;
-  if(offline&&!tourPreview){friendPage.hidden=true;lobbyPage.hidden=true;requestsPanel.hidden=true;return}
+  if(offline&&!tourPreview){friendPage.hidden=true;lobbyPage.hidden=true;return}
   selectTab(activeTab);
   if(!state)return;list.replaceChildren();
   const external=!!state.lobbyProvider&&state.lobbyProvider!=='sintet';
   const friendsEnabled=state.enabled&&(!external||!!state.lobbyProfile);
-  requestsButton.hidden=!friendsEnabled;
   lobbyWarning.hidden=!external;
   if(!external)lobbyWarning.open=false;
-  const pending=(state.friends||[]).filter(friend=>friend.status==='pending'&&friend.account);
   document.querySelector('#friends-count').textContent=(state.friends||[]).filter(f=>f.status==='accepted').length;
-  const incoming=pending.filter(friend=>friend.incoming).length;
-  const requestCount=requestsButton.querySelector('.friends-requests-count');
-  requestCount.textContent=incoming;
-  requestCount.hidden=incoming===0;
-  requestsPanel.hidden=!showRequests;
-  requestsButton.classList.toggle('active',showRequests);
-  tools.hidden=!friendsEnabled||showRequests;
-  list.hidden=showRequests;
-  requestsPanel.replaceChildren();
-  if(showRequests){
-   if(!pending.length)requestsPanel.append(element('div','friends-requests-empty','Новых заявок нет'));
-   for(const friend of pending){
-    const incoming=friend.incoming;
-    requestsPanel.append(row(friend.account,incoming?'Хочет добавить тебя в друзья':'Заявка отправлена',incoming?[button('Принять','friend-accept',friend.account.id),button('Отклонить','friend-remove',friend.account.id)]:[button('Отменить','friend-remove',friend.account.id)]));
-   }
-  }
+  tools.hidden=!friendsEnabled;
+  list.hidden=false;
   const filter=document.querySelector('#friend-search').value.trim().replace(/^@/,'').toLowerCase();
   for(const invite of state.invites||[]){if(invite.account)list.append(row(invite.account,'Приглашает в игру',[button('Принять','invite-accept',invite.id),button('×','invite-decline',invite.id)]))}
   for(const friend of state.friends||[]){if(!friend.account)continue;
@@ -1371,7 +1316,7 @@
    if(friend.joinableLobby&&!state.room)buttons.unshift(button('Присоединиться','join-friend',friend.account.id));
    const node=row(friend.account,status,buttons);node.classList.toggle('friend-online',!!friend.presence);list.append(node);
   }
-  if(!list.children.length&&!showRequests){const empty=element('div','friends-empty');empty.append(element('strong','',friendsEnabled?(filter?'Друзья не найдены':'Пока нет друзей'):'Подключаем профиль…'),element('span','',friendsEnabled?'Найди друга по нику, @юзернейму или ID':'В лобби можно войти по коду'));list.append(empty)}
+  if(!list.children.length){const empty=element('div','friends-empty');empty.append(element('strong','',friendsEnabled?(filter?'Друзья не найдены':'Пока нет друзей'):'Подключаем профиль…'),element('span','',friendsEnabled?'Найди друга по нику, @юзернейму или ID':'В лобби можно войти по коду'));list.append(empty)}
   document.querySelector('#friends-join').hidden=!!state.room||!!state.localPort;
   const chooseLobbyProfile=state.hostNeedsPack||state.preGameLobby&&(!state.room||state.leader);
  lobbySetup.hidden=!chooseLobbyProfile;

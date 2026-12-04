@@ -358,6 +358,7 @@
  }
  async function refreshRemoteVersions(){
   const data=await api.ListVersions();
+  if(data.latest)window.dispatchEvent(new CustomEvent('sintet:notification-minecraft',{detail:data.latest}));
   catalog=data.versions;
   seedVariants();
   if(!selected&&data.latest){

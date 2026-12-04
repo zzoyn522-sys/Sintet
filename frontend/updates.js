@@ -46,6 +46,7 @@
  function render(state){
   if(!state)return;
   lastState=state;
+  window.dispatchEvent(new CustomEvent('sintet:notification-update',{detail:state}));
   if(testerSettings){
    testerSettings.hidden=!state.tester;
    channel.value=state.channel||(state.officialOnly?'official':'test');
