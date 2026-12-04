@@ -15,6 +15,8 @@
  const api = () => window.go?.main?.App;
  const t = value => window.SintetText?.translate(value) ?? value;
  const refreshEvery = 15 * 60_000;
+ const announcementIdleInterval = 5 * 60_000;
+ const announcementOpenInterval = 20_000;
 
  const iconPaths = {
   bell: 'M18 9a6 6 0 0 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8M10 21h4',
@@ -297,10 +299,11 @@
   };
  }
 
- async function refreshAnnouncements(force = false) {
+ async function refreshAnnouncements(active = open()) {
   const client = api();
+  const interval = active ? announcementOpenInterval : announcementIdleInterval;
   if (!client?.LauncherAnnouncements || !identity || document.hidden || window.SintetNetwork?.offline ||
-      announcementRequest || (!force && Date.now() - lastAnnouncementFetch < refreshEvery)) return;
+      announcementRequest || Date.now() - lastAnnouncementFetch < interval) return;
   const generation = accountGeneration;
   const request = generation + 1;
   announcementRequest = request;
@@ -374,19 +377,20 @@
   trigger.setAttribute('aria-expanded', String(visible));
   if (visible) {
    render();
-   if (Date.now() - lastAnnouncementFetch > 60_000) void refreshAnnouncements(true);
+   void refreshAnnouncements(true);
    void refreshMinecraftFeeds();
   }
  });
  document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
-  void refreshAnnouncements();
+  void refreshAnnouncements(true);
   if (open()) void refreshMinecraftFeeds();
   markVisible();
  });
  window.addEventListener('resize', () => { if (open()) position(); });
+ window.addEventListener('focus', () => void refreshAnnouncements(true));
+ setInterval(() => void refreshAnnouncements(), announcementOpenInterval);
  setInterval(() => {
-  void refreshAnnouncements();
   void refreshMinecraftFeeds();
  }, 60_000);
  select('system');
