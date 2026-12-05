@@ -460,6 +460,7 @@
    document.querySelector('#account-skin-description').textContent=microsoft?'Скин из профиля Minecraft':ely?'Скин из профиля Ely.by':'Скин из профиля Sintet ID';
   }
   syncNetworkStatus();
+  return avatarURL;
  }
  document.querySelector('#account-id-copy').addEventListener('click',async()=>{
   if(!account?.publicID)return;
@@ -583,7 +584,8 @@
 
    // The avatar strip already animates its own height. Let the dialog follow it.
    const stackMoving=stack.getAnimations().some(animation=>animation.transitionProperty==='height');
-   if(!start||stackMoving||dialog.hasAttribute('data-details-open')||Math.abs(target-start)<2||motion.matches){
+   const opening=dialog.getAnimations().some(animation=>animation.animationName==='account-profile-fade'&&animation.playState==='running');
+   if(!start||opening||stackMoving||dialog.hasAttribute('data-details-open')||Math.abs(target-start)<2||motion.matches){
     stopResize();
     return;
    }
@@ -625,8 +627,9 @@
   void close();
  });
  trigger.addEventListener('click',()=>{
+  const avatarURL=syncProfile();
   dialog.showModal();
-  syncProfile();
+  void syncAvatarGlow(avatarURL);
   void refreshActivity();
   clearInterval(activityTimer);
   activityTimer=setInterval(refreshActivity,3000);

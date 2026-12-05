@@ -177,8 +177,7 @@
   background:transparent;
   overflow-x: hidden;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #454545 transparent;
+  scrollbar-width: none;
 }
 #account-dialog[open] {display:flex}
 #account-profile-card,#account-details-card {
