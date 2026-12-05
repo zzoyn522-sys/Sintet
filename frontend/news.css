@@ -38,13 +38,11 @@
 #play-workspace .rich-presence {
   position: absolute;
   inset: 0 0 0 calc(var(--presence-settings-width) + var(--news-gap));
-  opacity: 0;
-  transform: translateX(32px);
+  transform: translateX(100%);
   visibility: hidden;
-  transition: transform .38s cubic-bezier(.22,.8,.24,1), opacity .28s ease, visibility 0s .38s;
+  transition: transform .38s cubic-bezier(.22,.8,.24,1), visibility 0s .38s;
 }
 #play-workspace.presence-open .rich-presence {
-  opacity: 1;
   transform: translateX(0);
   visibility: visible;
   transition-delay: 0s;
