@@ -39,11 +39,11 @@ html[data-launcher-accent] .primary {
   color: var(--launcher-accent-text);
 }
 html[data-launcher-accent] .primary:hover:not(:disabled) {filter: brightness(.88)}
-html[data-launcher-panels] :is(.minecraft-panel,.launch-settings,.rich-presence,.launchbar,.preference-card,.mod-card,.workshop-empty,.settings-actions,.appearance-editor-tabs,.launcher-settings-nav) {
+html[data-launcher-panels] :is(.minecraft-panel,.launch-settings,.rich-presence,.launchbar,.preference-card,.mod-card,.workshop-empty,.settings-actions,.appearance-editor-tabs,.launcher-settings-nav,.appearance-library) {
   border-radius: var(--launcher-radius);
   backdrop-filter: blur(var(--launcher-blur));
 }
-html[data-launcher-panels] :is(.minecraft-panel,.launch-settings,.rich-presence,.launchbar,.preference-card,.mod-card,.workshop-empty,.appearance-editor-tabs,.launcher-settings-nav) {
+html[data-launcher-panels] :is(.minecraft-panel,.launch-settings,.rich-presence,.launchbar,.preference-card,.mod-card,.workshop-empty,.appearance-editor-tabs,.launcher-settings-nav,.appearance-library) {
   background-color: color-mix(in srgb,var(--launcher-surface,#191919) var(--launcher-opacity),transparent);
 }
 html[data-launcher-panels] :is(.panel-heading,.settings-actions,.launcher-chrome) {
@@ -51,7 +51,7 @@ html[data-launcher-panels] :is(.panel-heading,.settings-actions,.launcher-chrome
 }
 html[data-launcher-panels] #account-dialog {
   --account-card-radius:calc(var(--launcher-radius) + 8px);
-  --account-card-surface:color-mix(in srgb,var(--launcher-surface,#171717) max(65%,var(--launcher-opacity)),transparent);
+  --account-card-surface:color-mix(in srgb,var(--profile-surface,var(--launcher-surface,#171717)) var(--launcher-opacity),transparent);
 }
 html[data-launcher-panels] #account-dialog :is(#account-profile-card,#account-details-card) {
   backdrop-filter:blur(var(--launcher-blur));
@@ -73,6 +73,11 @@ html[data-launcher-theme="warm"] {background: #181210; --launcher-surface: #3025
 }
 
 .appearance-library {
+  --library-ink: var(--custom-text,#ededed);
+  --editor-control: color-mix(in srgb,var(--library-ink) 6%,var(--launcher-surface,#191919));
+  --editor-control-hover: color-mix(in srgb,var(--library-ink) 12%,var(--launcher-surface,#191919));
+  --editor-control-ink: var(--library-ink);
+  color: var(--library-ink);
   border-radius: 14px;
   background: var(--launcher-surface, #191919);
 }
@@ -96,7 +101,8 @@ html[data-launcher-theme="warm"] {background: #181210; --launcher-surface: #3025
 .appearance-slot {
   min-width: 0; position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto;
   gap: 4px; align-content: start; min-height: 186px; padding: 7px;
-  border: 1px solid #ffffff14; border-radius: 14px; background: #ffffff05;
+  border: 1px solid color-mix(in srgb,var(--library-ink) 12%,transparent); border-radius: var(--launcher-radius,14px);
+  background: color-mix(in srgb,var(--library-ink) 3%,transparent);
   transition: background-color .16s ease, border-color .16s ease;
 }
 .appearance-slot:hover {background-color: #ffffff09; border-color: #ffffff2b}
@@ -139,7 +145,7 @@ html[data-launcher-theme="warm"] {background: #181210; --launcher-surface: #3025
 .appearance-slot-tools {grid-column: 2; display: flex; gap: 4px}
 .appearance-slot-tools button {
   display: grid; place-items: center; width: 25px; height: 21px; padding: 0;
-  border-radius: 6px; color: #bdbdbd;
+  border-radius: 6px; color: var(--custom-muted,var(--library-ink));
 }
 .appearance-slot-tools button:hover:not(:disabled) {background: #ffffff14; color: #fff}
 .appearance-slot-tools [data-clear]:hover:not(:disabled) {color: #ffb3b3}
@@ -147,7 +153,7 @@ html[data-launcher-theme="warm"] {background: #181210; --launcher-surface: #3025
 .appearance-slot[data-empty] {grid-template-columns: 1fr; grid-template-rows: 1fr; border-style: dashed}
 .appearance-slot-add {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 10px; width: 100%; padding: 12px; border-radius: 9px; color: #ccc; font-weight: 600;
+  gap: 10px; width: 100%; padding: 12px; border-radius: 9px; color: var(--custom-muted,var(--library-ink)); font-weight: 600;
 }
 .appearance-slot-add > span {
   display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px;
@@ -168,7 +174,7 @@ html[data-custom-canvas] #appearance-background {background-color: var(--custom-
 html[data-custom-panel] {--launcher-surface: var(--custom-panel)}
 html[data-custom-text] {color: var(--custom-text)}
 html[data-custom-text] :is(.minecraft-panel h1,.panel-heading,.preference-card h2,.current-game strong,.mods-toolbar h2,.mod-info h2,.account-identity h1,.settings-heading h1) {color: var(--custom-text)}
-html[data-panel-borders] :is(.minecraft-panel,.launch-settings,.rich-presence,.launchbar,.preference-card,.mod-card,.workshop-empty,.account-dialog:not(#account-dialog),#account-profile-card,#account-details-card,.appearance-editor-tabs,.logs-dialog) {
+html[data-panel-borders] :is(.minecraft-panel,.launch-settings,.rich-presence,.launchbar,.preference-card,.mod-card,.workshop-empty,.account-dialog:not(#account-dialog),#account-profile-card,#account-details-card,.appearance-editor-tabs,.appearance-library,.logs-dialog) {
   outline: var(--border-width) solid rgb(255 255 255 / var(--border-opacity));
   outline-offset: -1px;
 }
@@ -206,7 +212,7 @@ html[data-custom-bar] {--launcher-bar: var(--custom-bar)}
 html[data-custom-muted] :is(.description,.preference-hint,.preference-card label:not(.check-label),.check-label,.current-game>div>span,.mod-info p,.parameter-line,.news-card p,.app-footer,.settings-heading p,.appearance-editor-tabs button:not([aria-selected=true],:hover)) {
   color: var(--custom-muted) !important;
 }
-html[data-panel-shadow] :is(.minecraft-panel,.launch-settings,.rich-presence,.launchbar,.preference-card,.mod-card,.workshop-empty,.appearance-editor-tabs) {box-shadow: var(--panel-shadow)}
+html[data-panel-shadow] :is(.minecraft-panel,.launch-settings,.rich-presence,.launchbar,.preference-card,.mod-card,.workshop-empty,.appearance-editor-tabs,.appearance-library) {box-shadow: var(--panel-shadow)}
 
 html[data-panel-shadow] #play-workspace {overflow-clip-margin: 24px}
 
@@ -220,8 +226,8 @@ html[data-panel-shadow] #play-workspace {overflow-clip-margin: 24px}
 #appearance-form .check-label {font-size: 13px !important}
 #appearance-form .preference-hint,
 #appearance-form .soft-button:not(.settings-actions .soft-button) {height: 38px; font-size: 13px}
-#appearance-form .soft-button:not(.settings-actions .soft-button) {background: #252525; color: #e0e0e0}
-#appearance-form .soft-button:hover:not(:disabled,.settings-actions .soft-button) {background: #333}
+#appearance-form .soft-button:not(.settings-actions .soft-button) {background: var(--editor-control,#252525); color: var(--editor-control-ink,#e0e0e0)}
+#appearance-form .soft-button:hover:not(:disabled,.settings-actions .soft-button) {background: var(--editor-control-hover,#333)}
 #appearance-background :is(img,video,canvas){
   filter:blur(var(--media-blur,0px)) brightness(var(--media-brightness,1)) contrast(var(--media-contrast,1))
     sepia(var(--media-sepia,0)) hue-rotate(var(--media-hue,0deg)) saturate(var(--media-saturation,1)) grayscale(var(--media-grayscale,0));
@@ -415,7 +421,7 @@ html[data-custom-profile] :is(#account-dialog,#account-add-dialog) {
   --profile-tile-hover:color-mix(in srgb,var(--profile-tile) 88%,var(--profile-control-ink));
   color:var(--profile-auto-ink);
 }
-html[data-custom-profile] #account-dialog {--account-card-surface:var(--profile-base)}
+html[data-custom-profile]:not([data-launcher-panels]) #account-dialog {--account-card-surface:var(--profile-base)}
 html[data-custom-profile] #account-add-dialog {background-color:var(--profile-base)}
 html[data-launcher-panels] #account-add-dialog {
   --add-surface:var(--launcher-surface,#171717);
@@ -426,7 +432,7 @@ html[data-custom-profile] #account-add-dialog {
   --add-control-ink:var(--profile-control-ink);
 }
 html[data-launcher-panels] #account-add-dialog {
-  background-color:color-mix(in srgb,var(--add-surface) max(65%,var(--launcher-opacity)),transparent);
+  background-color:color-mix(in srgb,var(--add-surface) var(--launcher-opacity),transparent);
 }
 html[data-custom-profile] #account-add-dialog [data-method=sintet] img {
   filter:var(--profile-tile-logo);
@@ -438,12 +444,12 @@ html[data-custom-profile] #account-dialog :is(.account-identity>span,.account-ch
 html[data-custom-profile] #account-dialog .account-identity-brand {filter:var(--profile-logo)}
 html[data-custom-profile] #account-dialog :is(.skin-sintet-icon,#account-skin-logo[src$="sintet-id-icon-light.svg"]) {filter:var(--profile-tile-logo)}
 html[data-custom-profile] #account-dialog :is(.account-done,.account-close,.provider-source,.account-id,.account-web-settings,
-  .account-activity>div,.account-choice-add .account-choice-avatar,.account-avatar,.skin-source,.skin-provider-icon) {
+  .account-activity>div,.account-email,.account-choice-add .account-choice-avatar,.account-avatar,.skin-source,.skin-provider-icon) {
   background-color:var(--profile-tile); color:var(--profile-control-ink);
 }
 html[data-custom-profile] #account-dialog :is(.account-done,.account-close,.account-web-settings,.skin-source):hover,
 html[data-custom-profile] #account-dialog .skin-source:has(input:checked) {background-color:var(--profile-tile-hover)}
-html[data-custom-profile] #account-dialog :is(.provider-source strong,#account-id-value,#account-id-copy,.account-activity dd) {
+html[data-custom-profile] #account-dialog :is(.provider-source strong,#account-id-value,#account-id-copy,.account-activity dd,.account-email strong) {
   color:var(--profile-control-ink);
 }
 html[data-custom-profile] #account-dialog :is(.provider-source>div>span,.provider-bound,.account-activity dt,.skin-provider-copy>span) {
