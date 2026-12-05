@@ -546,7 +546,7 @@
   root.toggleAttribute('data-launcher-font', settings.font !== 'default');
   root.toggleAttribute('data-launcher-accent', settings.accent !== defaults.accent);
   root.toggleAttribute('data-launcher-panels', settings.theme !== defaults.theme || settings.opacity !== defaults.opacity ||
-   settings.blur !== defaults.blur || settings.radius !== defaults.radius || settings.panelColor !== defaults.panelColor || settings.barColor !== defaults.barColor || Boolean(settings.background));
+   settings.blur !== defaults.blur || settings.radius !== defaults.radius || settings.panelColor !== defaults.panelColor || settings.barColor !== defaults.barColor);
   style.setProperty('--launcher-font', settings.font === 'custom' ? 'var(--imported-font, "Segoe UI", sans-serif)' : fonts[settings.font] || '');
   void loadFont(settings.font === 'custom' ? settings.fontFile : '');
   style.setProperty('--launcher-accent', settings.accent);
