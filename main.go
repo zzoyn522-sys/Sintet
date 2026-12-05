@@ -62,12 +62,7 @@ func main() {
 	if nativeBackdrop {
 		background.A = 0
 	}
-	windowStartState := options.Normal
-	if app.settings.LauncherFullscreen {
-		windowStartState = options.Fullscreen
-	}
 	err := wails.Run(&options.App{
-		WindowStartState: windowStartState,
 		SingleInstanceLock: &options.SingleInstanceLock{UniqueId: "sintet.launcher." + previewDataDirectory, OnSecondInstanceLaunch: func(data options.SecondInstanceData) {
 			if !hasLauncherArg(data.Args, "--startup") {
 				app.ShowLauncher()

@@ -397,7 +397,7 @@
   logDialog.close();
   window.Sintedot.open(profileID(profile),profile.base?label(profile):profile.id,'game');
  };
- q('#open-logs').onclick=()=>{journalTab(false);updateJournalActions();logDialog.showModal();void refreshGameLog()};
+ q('#open-logs').onclick=()=>{if(window.SintetStreamerMode.active())return;journalTab(false);updateJournalActions();logDialog.showModal();void refreshGameLog()};
  q('#logs-close').onclick=()=>logDialog.close();
 
  const mb=n=>window.SintetLanguage.formatSize(n/1048576,'megabyte',1);

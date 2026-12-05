@@ -1,0 +1,37 @@
+.backup-card .backup-summary {
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px;
+  margin: 12px 0 17px; padding: 9px 11px; border-radius: var(--button-radius,8px);
+  background: rgb(255 255 255 / .045); color: var(--custom-muted,#aaa); font-size: 12px;
+}
+.backup-summary strong {color: var(--custom-text,#eee)}
+.backup-group {margin-top: 18px; padding-top: 16px; border-top: 1px solid rgb(255 255 255 / .08)}
+.backup-card .path-row {flex-wrap: wrap}
+.backup-card .path-row input {flex: 1 1 220px}
+.backup-profile-list:not([hidden]), .backup-file-grid {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,175px),1fr));
+  gap: 6px 12px; margin-block: 10px 14px;
+}
+.backup-profile-list {
+  max-height: 156px; overflow-y: auto; scrollbar-width: thin;
+  padding: 8px 10px; border-radius: 9px; background: rgb(255 255 255 / .045);
+}
+.backup-profile-list label {min-width: 0; overflow-wrap: anywhere}
+.backup-card #backup-status:empty {display: none}
+
+html[data-streamer-mode] :is(
+  #account-email-value,#account-handle,#account-details-handle,#account-id-value,.account-choice-name,
+  .presence-handle,.presence-public-id,.friend-handle,#friends-code,#friends-copy-room,#friends-endpoint,#lobby-address,
+  #microsoft-device-code,#install-detail,#java-info,#game-directory,#java-path,#ws-build-java-path,#backup-directory,[data-world-folder]
+) {
+  filter: blur(8px);
+  opacity: .58;
+  pointer-events: none;
+  user-select: none;
+}
+html[data-streamer-mode] :is(
+  #account-id-copy,#microsoft-copy-code,#open-logs,#install-error-details,#journal-analysis,#game-log
+) {display: none !important}
+html[data-streamer-mode] :is(#game-directory,#java-path,#ws-build-java-path,#backup-directory):focus {
+  color: transparent !important;
+  caret-color: transparent;
+}

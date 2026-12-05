@@ -16,39 +16,40 @@ import (
 )
 
 type Settings struct {
-	WorldBackup          bool            `json:"worldBackup"`
-	WorldBackupMinutes   int             `json:"worldBackupMinutes"`
-	InterfaceLanguage    string          `json:"interfaceLanguage,omitempty"`
-	GamePreferences      GamePreferences `json:"gamePreferences"`
-	DiscordPresence      bool            `json:"discordPresence"`
-	OverlayEnabled       bool            `json:"overlayEnabled"`
-	GameDirectory        string          `json:"gameDirectory"`
-	InstanceMode         string          `json:"instanceMode"`
-	Width                int             `json:"width"`
-	Height               int             `json:"height"`
-	Fullscreen           bool            `json:"fullscreen"`
-	LauncherFullscreen   bool            `json:"launcherFullscreen"`
-	JavaPath             string          `json:"javaPath"`
-	JVMProfile           string          `json:"jvmProfile"`
-	JVMArguments         string          `json:"jvmArguments,omitempty"`
-	MemoryMB             int             `json:"memoryMB"`
-	AutoMemory           bool            `json:"autoMemory"`
-	AutoClose            bool            `json:"autoClose"`
-	GameStartAction      string          `json:"gameStartAction"`
-	CloseAction          string          `json:"closeAction"`
-	MinimizeToTray       bool            `json:"minimizeToTray"`
-	StartWithWindows     bool            `json:"startWithWindows"`
-	StartInTray          bool            `json:"startInTray"`
-	OverlayHotkey        string          `json:"overlayHotkey"`
-	ApplyOverlayFont     bool            `json:"applyOverlayFont"`
-	WorkshopLanguage     string          `json:"workshopLanguage,omitempty"`
-	ShaderLanguage       string          `json:"shaderLanguage,omitempty"`
-	Snapshots            bool            `json:"snapshots"`
-	PreReleases          bool            `json:"preReleases"`
-	ReleaseCandidates    bool            `json:"releaseCandidates"`
-	ExperimentalVersions bool            `json:"experimentalVersions"`
-	OldVersions          bool            `json:"oldVersions"`
-	OnlyInstalled        bool            `json:"onlyInstalled"`
+	WorldBackup          bool                   `json:"worldBackup"`
+	WorldBackupMinutes   int                    `json:"worldBackupMinutes"`
+	InstanceBackup       InstanceBackupSettings `json:"instanceBackup"`
+	StreamerMode         bool                   `json:"streamerMode"`
+	InterfaceLanguage    string                 `json:"interfaceLanguage,omitempty"`
+	GamePreferences      GamePreferences        `json:"gamePreferences"`
+	DiscordPresence      bool                   `json:"discordPresence"`
+	OverlayEnabled       bool                   `json:"overlayEnabled"`
+	GameDirectory        string                 `json:"gameDirectory"`
+	InstanceMode         string                 `json:"instanceMode"`
+	Width                int                    `json:"width"`
+	Height               int                    `json:"height"`
+	Fullscreen           bool                   `json:"fullscreen"`
+	JavaPath             string                 `json:"javaPath"`
+	JVMProfile           string                 `json:"jvmProfile"`
+	JVMArguments         string                 `json:"jvmArguments,omitempty"`
+	MemoryMB             int                    `json:"memoryMB"`
+	AutoMemory           bool                   `json:"autoMemory"`
+	AutoClose            bool                   `json:"autoClose"`
+	GameStartAction      string                 `json:"gameStartAction"`
+	CloseAction          string                 `json:"closeAction"`
+	MinimizeToTray       bool                   `json:"minimizeToTray"`
+	StartWithWindows     bool                   `json:"startWithWindows"`
+	StartInTray          bool                   `json:"startInTray"`
+	OverlayHotkey        string                 `json:"overlayHotkey"`
+	ApplyOverlayFont     bool                   `json:"applyOverlayFont"`
+	WorkshopLanguage     string                 `json:"workshopLanguage,omitempty"`
+	ShaderLanguage       string                 `json:"shaderLanguage,omitempty"`
+	Snapshots            bool                   `json:"snapshots"`
+	PreReleases          bool                   `json:"preReleases"`
+	ReleaseCandidates    bool                   `json:"releaseCandidates"`
+	ExperimentalVersions bool                   `json:"experimentalVersions"`
+	OldVersions          bool                   `json:"oldVersions"`
+	OnlyInstalled        bool                   `json:"onlyInstalled"`
 }
 type Configuration struct {
 	InterfaceLanguage string   `json:"interfaceLanguage"`
@@ -60,7 +61,7 @@ type Configuration struct {
 }
 
 func DefaultSettings(root string) Settings {
-	return Settings{WorldBackupMinutes: 60, DiscordPresence: true, OverlayEnabled: true, ApplyOverlayFont: true, GameDirectory: root, InstanceMode: "profile", Width: 1280, Height: 720, MemoryMB: 4096, AutoMemory: true, GameStartAction: "tray", CloseAction: "quit", OverlayHotkey: "Shift + Tab"}
+	return Settings{WorldBackupMinutes: 60, InstanceBackup: InstanceBackupSettings{Keep: 5, All: true, Items: []string{"worlds"}}, DiscordPresence: true, OverlayEnabled: true, ApplyOverlayFont: true, GameDirectory: root, InstanceMode: "profile", Width: 1280, Height: 720, MemoryMB: 4096, AutoMemory: true, GameStartAction: "tray", CloseAction: "quit", OverlayHotkey: "Shift + Tab"}
 }
 func ReadSettings(path string, defaults Settings) (Settings, error) {
 	settings := defaults
@@ -82,6 +83,9 @@ func WriteSettings(path string, settings Settings) error {
 	return accountfiles.Write(path, data)
 }
 func ValidateSettings(s Settings) error {
+	if err := s.InstanceBackup.Validate(s.WorldBackup); err != nil {
+		return err
+	}
 	if _, err := parseJVMArguments(s.JVMArguments); err != nil {
 		return err
 	}

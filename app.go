@@ -137,6 +137,7 @@ func (a *App) startup(ctx context.Context) {
 	a.syncCancel = cancel
 	go a.watchConnectivity(syncCtx)
 	go a.watchWindowMinimize(syncCtx)
+	go a.watchInstanceBackups(syncCtx)
 	if tracker, err := openActivity(a.profiles.root); err == nil {
 		a.activity = tracker
 		active, _ := a.activityAccounts()
@@ -358,6 +359,7 @@ func (a *App) launchSharedInstance(id, name string, quickPlayPort int, openLobby
 	service := a.service
 	settings := a.settings
 	options := settings.LaunchOptions(systemMemoryMB())
+	options.WorldBackupInterval = 0 // Instance backups run separately while Minecraft is closed.
 	options.LauncherVersion = currentReleaseNumber()
 	options.QuickPlayPort = quickPlayPort
 	if len(world) != 0 {
