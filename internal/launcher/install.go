@@ -279,10 +279,13 @@ func (s *Service) install(ctx context.Context, id, base, kind, loaderVersion, ja
 	if kind != "vanilla" {
 		s.stage("Установка " + kind + " " + loaderVersion)
 		var child Profile
-		if kind == "fabric" {
-			url := "https://meta.fabricmc.net/v2/versions/loader/" + base + "/" + loaderVersion + "/profile/json"
+		if kind == "fabric" || kind == "quilt" {
+			url := loaderMetaURL(kind) + "/versions/loader/" + base + "/" + loaderVersion + "/profile/json"
 			if e = jsonURL(ctx, s.HTTP, url, &child); e != nil {
 				return e
+			}
+			if validateID(child.ID) != nil || child.InheritsFrom != base || child.MainClass == "" {
+				return fmt.Errorf("загрузчик вернул некорректный профиль Minecraft")
 			}
 			if e = saveJSON(filepath.Join(s.Root, "versions", child.ID, child.ID+".json"), child); e != nil {
 				return e

@@ -40,18 +40,18 @@ func (s *Service) VersionVariants() (VariantCatalog, error) {
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	warnings := []string{}
-	for _, kind := range []string{"fabric", "forge", "neoforge"} {
+	for _, kind := range []string{"fabric", "forge", "neoforge", "quilt"} {
 		wg.Add(1)
 		go func(kind string) {
 			defer wg.Done()
 			result := map[string]string{}
 			var err error
 			cache := filepath.Join(s.Root, ".sintet", "cache", kind+"-variants.json")
-			if kind == "fabric" {
+			if kind == "fabric" || kind == "quilt" {
 				var games []struct {
 					Version string `json:"version"`
 				}
-				err = jsonURL(ctx, s.HTTP, "https://meta.fabricmc.net/v2/versions/game", &games)
+				err = jsonURL(ctx, s.HTTP, loaderMetaURL(kind)+"/versions/game", &games)
 				if err == nil {
 					for _, game := range games {
 						result[game.Version] = ""
@@ -107,7 +107,7 @@ func (s *Service) VersionVariants() (VariantCatalog, error) {
 	}
 	variants := []VersionVariant{}
 	for _, version := range manifest.Versions {
-		for _, kind := range []string{"forge", "fabric", "neoforge", "vanilla"} {
+		for _, kind := range []string{"forge", "fabric", "neoforge", "quilt", "vanilla"} {
 			key := version.ID + "/" + kind
 			p, exists := known[key]
 			build, supported := byKind[kind][version.ID]

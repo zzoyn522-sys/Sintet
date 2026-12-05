@@ -28,7 +28,7 @@
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const t=phrase=>window.SintetText.translate(phrase);
  const f=(phrase,...args)=>window.SintetText.format(phrase,...args);
- const loaderNames={vanilla:'Vanilla',fabric:'Fabric',forge:'Forge',neoforge:'NeoForge'};
+ const loaderNames={vanilla:'Vanilla',fabric:'Fabric',forge:'Forge',neoforge:'NeoForge',quilt:'Quilt'};
 
  function node(tag,className,text){
   const element=document.createElement(tag);

@@ -567,7 +567,7 @@ func overlayEnvironment(r Receipt, name string, options LaunchOptions) []string 
 	if base == "" {
 		base = r.ID
 	}
-	loader := map[string]string{"vanilla": "Vanilla", "forge": "Forge", "fabric": "Fabric", "neoforge": "NeoForge"}[r.Loader]
+	loader := map[string]string{"vanilla": "Vanilla", "forge": "Forge", "fabric": "Fabric", "neoforge": "NeoForge", "quilt": "Quilt"}[r.Loader]
 	if loader != "" && r.LoaderVersion != "" {
 		version := strings.TrimSuffix(strings.TrimPrefix(r.LoaderVersion, base+"-"), "-"+base)
 		loader += " " + version

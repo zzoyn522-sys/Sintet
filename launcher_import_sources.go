@@ -37,7 +37,7 @@ func normalizeImportLoader(kind, game, version string) (string, string) {
 	if kind == "vanilla" {
 		return kind, ""
 	}
-	if kind != "fabric" && kind != "forge" && kind != "neoforge" {
+	if kind != "fabric" && kind != "forge" && kind != "neoforge" && kind != "quilt" {
 		return "", ""
 	}
 	version = strings.TrimSpace(version)
@@ -51,7 +51,7 @@ func normalizeImportLoader(kind, game, version string) (string, string) {
 }
 
 func importVersion(id, base string) (string, string, string) {
-	for _, prefix := range []string{"fabric-loader-", "fabric-", "neoforge-", "forge-"} {
+	for _, prefix := range []string{"fabric-loader-", "quilt-loader-", "fabric-", "quilt-", "neoforge-", "forge-"} {
 		if !strings.HasPrefix(id, prefix) {
 			continue
 		}
@@ -68,7 +68,7 @@ func importVersion(id, base string) (string, string, string) {
 		kind, version = normalizeImportLoader(kind, base, version)
 		return base, kind, version
 	}
-	for _, kind := range []string{"forge", "neoforge", "fabric"} {
+	for _, kind := range []string{"forge", "neoforge", "fabric", "quilt"} {
 		game, version, ok := strings.Cut(id, "-"+kind+"-")
 		if ok && importGameID.MatchString(game) {
 			kind, version = normalizeImportLoader(kind, game, version)
@@ -313,7 +313,9 @@ func readPrismImport(dir, kind string) (launcherImportSource, bool) {
 			result.Loader, loaderVersion = "forge", component.Version
 		case "net.neoforged":
 			result.Loader, loaderVersion = "neoforge", component.Version
-		case "org.quiltmc.quilt-loader", "com.mumfrey.liteloader":
+		case "org.quiltmc.quilt-loader":
+			result.Loader, loaderVersion = "quilt", component.Version
+		case "com.mumfrey.liteloader":
 			return result, false
 		}
 	}
@@ -432,6 +434,8 @@ func readMinecraftImportVersion(path, id string) (game, loader, version string, 
 					loader = "neoforge"
 				case "net.fabricmc:fabric-loader":
 					loader = "fabric"
+				case "org.quiltmc:quilt-loader":
+					loader = "quilt"
 				default:
 					continue
 				}

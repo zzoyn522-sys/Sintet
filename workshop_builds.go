@@ -289,7 +289,7 @@ func (a *App) CreateWorkshopBuildWithIcon(name, game, loader, loaderVersion, ico
 	if !regexp.MustCompile(`^(?:1\.[0-9]+(?:\.[0-9]+)?|[0-9]+\.[0-9]+(?:-snapshot-[0-9]+)?)$`).MatchString(game) {
 		return WorkshopBuild{}, errors.New("выбери корректную версию Minecraft")
 	}
-	if loader != "vanilla" && loader != "fabric" && loader != "forge" && loader != "neoforge" {
+	if loader != "vanilla" && loader != "fabric" && loader != "forge" && loader != "neoforge" && loader != "quilt" {
 		return WorkshopBuild{}, errors.New("выбери поддерживаемый загрузчик")
 	}
 	if loader == "vanilla" {
@@ -457,7 +457,7 @@ func (a *App) UpdateWorkshopBuildVersion(id, game, loader, loaderVersion string)
 	if !regexp.MustCompile(`^build-[a-z0-9-]+-[0-9a-f]{10}$`).MatchString(id) || !regexp.MustCompile(`^(?:1\.[0-9]+(?:\.[0-9]+)?|[0-9]+\.[0-9]+(?:-snapshot-[0-9]+)?)$`).MatchString(game) {
 		return errors.New("неверная сборка или версия Minecraft")
 	}
-	if loader != "vanilla" && loader != "fabric" && loader != "forge" && loader != "neoforge" {
+	if loader != "vanilla" && loader != "fabric" && loader != "forge" && loader != "neoforge" && loader != "quilt" {
 		return errors.New("выбери поддерживаемый загрузчик")
 	}
 	if loader == "vanilla" {

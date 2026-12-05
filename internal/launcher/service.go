@@ -199,6 +199,13 @@ func (s *Service) baseProfile(ctx context.Context, id string) (Profile, error) {
 	e := readJSON(path, &p)
 	return p, e
 }
+func loaderMetaURL(kind string) string {
+	if kind == "quilt" {
+		return "https://meta.quiltmc.org/v3"
+	}
+	return "https://meta.fabricmc.net/v2"
+}
+
 func (s *Service) LoaderVersions(base, kind string) ([]string, error) {
 	if e := validateID(base); e != nil {
 		return nil, e
@@ -211,15 +218,28 @@ func (s *Service) LoaderVersions(base, kind string) ([]string, error) {
 	switch kind {
 	case "vanilla":
 		return []string{}, nil
-	case "fabric":
+	case "fabric", "quilt":
 		var data []struct {
 			Loader struct {
 				Version string `json:"version"`
 			} `json:"loader"`
 		}
-		err = jsonURL(ctx, s.HTTP, "https://meta.fabricmc.net/v2/versions/loader/"+base, &data)
+		err = jsonURL(ctx, s.HTTP, loaderMetaURL(kind)+"/versions/loader/"+base, &data)
 		for _, v := range data {
-			result = append(result, v.Loader.Version)
+			if validateID(v.Loader.Version) == nil {
+				result = append(result, v.Loader.Version)
+			}
+		}
+		if kind == "quilt" {
+			// Quilt Meta does not consistently return releases in version order.
+			sort.SliceStable(result, func(i, j int) bool {
+				iPreview := strings.Contains(strings.SplitN(result[i], "+", 2)[0], "-")
+				jPreview := strings.Contains(strings.SplitN(result[j], "+", 2)[0], "-")
+				if iPreview != jPreview {
+					return !iPreview
+				}
+				return versionLess(result[j], result[i])
+			})
 		}
 	case "forge", "neoforge":
 		url := "https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml"
@@ -309,7 +329,7 @@ func validateInstallIdentity(id, base, kind, loaderVersion string) error {
 			return e
 		}
 	}
-	if kind != "vanilla" && kind != "fabric" && kind != "forge" && kind != "neoforge" {
+	if kind != "vanilla" && kind != "fabric" && kind != "forge" && kind != "neoforge" && kind != "quilt" {
 		return fmt.Errorf("неизвестный загрузчик")
 	}
 	return nil

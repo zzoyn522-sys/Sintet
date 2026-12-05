@@ -99,7 +99,7 @@ var exportPackFolders = []string{
 func packExportIndex(name, game, loader, version string) (mrpackIndex, error) {
 	dependencies := map[string]string{"minecraft": game}
 	if loader != "vanilla" {
-		key := map[string]string{"fabric": "fabric-loader", "forge": "forge", "neoforge": "neoforge"}[loader]
+		key := map[string]string{"fabric": "fabric-loader", "forge": "forge", "neoforge": "neoforge", "quilt": "quilt-loader"}[loader]
 		if key == "" {
 			return mrpackIndex{}, errors.New("этот загрузчик не поддерживается для .mrpack")
 		}

@@ -203,9 +203,6 @@ func packLoader(game string, deps map[string]string) (string, string, error) {
 		}
 		loader, version = kind, v
 	}
-	if loader == "quilt" {
-		return "", "", errors.New("для этой сборки нужен Quilt; его поддержка пока не добавлена")
-	}
 	if loader != "vanilla" && !gameVersion.MatchString(version) {
 		return "", "", errors.New("некорректная версия загрузчика")
 	}

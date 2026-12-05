@@ -70,12 +70,33 @@ var tomlTable = regexp.MustCompile(`(?m)^[ \t]*\[`)
 var manifestVersion = regexp.MustCompile(`(?m)^Implementation-Version: ([^\r\n]+)`)
 var tomlID = regexp.MustCompile(`(?m)^\s*modId\s*=\s*["']([^"']+)["']`)
 
+type quiltModMetadata struct {
+	ID, Version string
+	Metadata    struct {
+		Name, Description string
+	}
+}
+
+func readQuiltModMetadata(jar *zip.Reader) (quiltModMetadata, bool) {
+	var manifest struct {
+		Loader quiltModMetadata `json:"quilt_loader"`
+	}
+	data, err := zipBytes(jar, "quilt.mod.json", 256<<10)
+	if err != nil || json.Unmarshal(data, &manifest) != nil || manifest.Loader.ID == "" {
+		return quiltModMetadata{}, false
+	}
+	return manifest.Loader, true
+}
+
 func modIDs(path string) []string {
 	jar, err := zip.OpenReader(path)
 	if err != nil {
 		return nil
 	}
 	defer jar.Close()
+	if meta, ok := readQuiltModMetadata(&jar.Reader); ok {
+		return []string{meta.ID}
+	}
 	if data, err := zipBytes(&jar.Reader, "fabric.mod.json", 256<<10); err == nil {
 		var meta struct{ ID string }
 		if json.Unmarshal(data, &meta) == nil && meta.ID != "" {
@@ -198,6 +219,13 @@ func localMetadata(path, kind string, item *LocalItem) {
 				item.PackFormat += " – " + max
 			}
 		}
+		return
+	}
+	if meta, ok := readQuiltModMetadata(&jar.Reader); ok {
+		if meta.Metadata.Name != "" {
+			item.Name = meta.Metadata.Name
+		}
+		item.ModID, item.Version, item.Description, item.Loader = meta.ID, meta.Version, meta.Metadata.Description, "Quilt"
 		return
 	}
 	if data, err := zipBytes(&jar.Reader, "fabric.mod.json", 256<<10); err == nil {

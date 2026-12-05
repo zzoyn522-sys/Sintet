@@ -143,7 +143,7 @@ func Validate(m Manifest) error {
 	if m.Game[0] < '0' || m.Game[0] > '9' || strings.Contains(m.Game, "..") {
 		return errors.New("некорректная версия Minecraft")
 	}
-	if m.Loader != "vanilla" && m.Loader != "forge" && m.Loader != "fabric" && m.Loader != "neoforge" {
+	if m.Loader != "vanilla" && m.Loader != "forge" && m.Loader != "fabric" && m.Loader != "neoforge" && m.Loader != "quilt" {
 		return errors.New("неподдерживаемый загрузчик")
 	}
 	if (m.Loader != "vanilla" && !tokenPattern.MatchString(m.LoaderVersion)) || (m.Loader == "vanilla" && m.LoaderVersion != "") {
