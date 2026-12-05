@@ -8,6 +8,14 @@
   }
  }
  try { preview(localStorage.getItem('sintet.streamerMode') === 'true'); } catch {}
+ document.addEventListener('click', event => {
+  if (root.hasAttribute('data-streamer-mode') &&
+      event.target instanceof Element &&
+      event.target.closest('#account-handle,#friends-copy-room,#friends-endpoint')) {
+   event.preventDefault();
+   event.stopImmediatePropagation();
+  }
+ }, true);
  window.SintetStreamerMode = {
   preview,
   active: () => root.hasAttribute('data-streamer-mode'),

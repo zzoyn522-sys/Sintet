@@ -18,20 +18,54 @@
 .backup-profile-list label {min-width: 0; overflow-wrap: anywhere}
 .backup-card #backup-status:empty {display: none}
 
+html[data-streamer-mode] {
+  --streamer-mask: color-mix(in srgb, var(--custom-text, #eee) 30%, transparent);
+}
 html[data-streamer-mode] :is(
   #account-email-value,#account-handle,#account-details-handle,#account-id-value,.account-choice-name,
-  .presence-handle,.presence-public-id,.friend-handle,#friends-code,#friends-copy-room,#friends-endpoint,#lobby-address,
-  #microsoft-device-code,#install-detail,#java-info,#game-directory,#java-path,#ws-build-java-path,#backup-directory,[data-world-folder]
+  .presence-handle,.presence-public-id,.friend-handle,#friends-copy-room,#friends-endpoint,#lobby-address,
+  #microsoft-device-code,#install-detail,#java-info,[data-world-folder]
 ) {
-  filter: blur(8px);
-  opacity: .58;
-  pointer-events: none;
+  position: relative;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
   user-select: none;
+}
+html[data-streamer-mode] :is(
+  #account-email-value,#account-handle,#account-details-handle,#account-id-value,.account-choice-name,
+  .presence-handle,.presence-public-id,.friend-handle,#friends-copy-room,#friends-endpoint,#lobby-address,
+  #microsoft-device-code,#install-detail,#java-info,[data-world-folder]
+):not(:empty)::after {
+  content: "";
+  position: absolute;
+  inset: auto auto auto 0;
+  top: 50%;
+  width: min(6em, 100%);
+  height: .62em;
+  transform: translateY(-50%);
+  pointer-events: none;
+  border-radius: 999px;
+  background: var(--streamer-mask);
+  filter: blur(1.5px);
+}
+html[data-streamer-mode] :is(#account-handle,#friends-copy-room,#friends-endpoint):not(:empty)::after {
+  left: 50%;
+  width: min(6em, 65%);
+  transform: translate(-50%, -50%);
+}
+html[data-streamer-mode] :is(#game-directory,#java-path,#ws-build-java-path,#backup-directory) {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+  background-image: linear-gradient(var(--streamer-mask), var(--streamer-mask)) !important;
+  background-size: min(65%, 11em) .55em !important;
+  background-position: 12px center !important;
+  background-repeat: no-repeat !important;
+}
+html[data-streamer-mode] #friends-code:not(:placeholder-shown) {
+  -webkit-text-security: disc;
 }
 html[data-streamer-mode] :is(
   #account-id-copy,#microsoft-copy-code,#open-logs,#install-error-details,#journal-analysis,#game-log
 ) {display: none !important}
-html[data-streamer-mode] :is(#game-directory,#java-path,#ws-build-java-path,#backup-directory):focus {
-  color: transparent !important;
-  caret-color: transparent;
-}

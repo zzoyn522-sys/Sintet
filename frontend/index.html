@@ -212,17 +212,13 @@
   <a href="#launcher-settings-versions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>Версии Minecraft</span></a>
   <a href="#launcher-settings-backup"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18m-12 4h6m-3-2v4"/></svg><span>Резервные копии</span></a>
   <a href="#launcher-settings-storage"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 13h18m-14 3h.01m3 0h.01"/></svg><span>Хранилище</span></a>
+  <a href="#launcher-settings-privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4-2.5 7-7 10-4.5-3-7-6-7-10V6l7-3zM9 12l2 2 4-4"/></svg><span>Приватность</span></a>
   <a href="#launcher-settings-workshop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg><span>Мастерская</span></a>
 </nav>
 <div class="launcher-settings-content">
 <div class="settings-grid">
   <section id="launcher-settings-general" class="settings-section" aria-label="Основное" tabindex="-1">
 <article class="preference-card wide"><label id="interface-language-label" for="interface-language">Interface language</label><select id="interface-language"><option value="">System language</option></select></article>
-<article class="preference-card wide">
- <h2>Приватность</h2>
- <label class="check-label"><input type="checkbox" id="streamer-mode">Режим стримера</label>
- <p class="preference-hint">Размывает почту, ID, юзернеймы, коды лобби и локальные пути. Журнал игры скрывается.</p>
-</article>
 <article id="tester-update-settings" class="preference-card behavior-card wide" hidden>
  <h2>Канал обновлений Sintet</h2>
  <p class="preference-hint">Тестовые сборки доступны аккаунтам с бейджем «Тестировщик».</p>
@@ -344,6 +340,13 @@
   <section id="launcher-settings-storage" class="settings-section" aria-label="Хранилище" tabindex="-1">
 <article class="preference-card wide"><h2>Файлы игры</h2><label for="game-directory">Директория Minecraft</label><div class="path-row"><input id="game-directory" type="text" required spellcheck="false" autocomplete="off"><button id="browse-directory" type="button" class="soft-button">Обзор</button></div><div class="directory-options"><label class="check-label"><input type="checkbox" id="move-game-files" checked> Перенести установленные версии и миры</label><select id="instance-mode" aria-label="Режим папок игры"><option value="profile">Отдельная папка для каждого профиля</option><option value="family">Отдельная папка для семейства версий</option><option value="shared">Общая папка Minecraft</option></select></div><p class="preference-hint">Библиотеки и версии общие. Миры и моды зависят от выбранного режима папок.</p><button type="button" id="open-launcher-import" class="soft-button" disabled>Перенести из другого лаунчера</button></article>
 <article class="preference-card wide cache-card"><div class="preference-title"><h2>Очистка кэша</h2><span id="cache-size">…</span></div><div id="cache-groups" class="cache-groups"></div><p class="preference-hint">Изображения загрузятся заново. Журналы за последние 7 дней сохранятся.</p><div class="cache-actions"><span id="cache-status" role="status"></span><button type="button" id="clear-cache" class="soft-button" disabled>Очистить</button></div></article>
+  </section>
+  <section id="launcher-settings-privacy" class="settings-section" aria-label="Приватность" tabindex="-1">
+<article class="preference-card wide">
+ <h2>Приватность</h2>
+ <label class="check-label"><input type="checkbox" id="streamer-mode">Режим стримера</label>
+ <p class="preference-hint">Размывает почту, ID, юзернеймы, коды лобби и локальные пути. Журнал игры скрывается.</p>
+</article>
   </section>
   <section id="launcher-settings-workshop" class="settings-section" aria-label="Мастерская" tabindex="-1">
 <article class="preference-card wide">
