@@ -21,6 +21,7 @@
  function showBadgeHint(image,item,delay=420){
   clearTimeout(badgeHintTimer);
   badgeHintTimer=setTimeout(()=>{
+   if(!image.isConnected)return;
    badgeHint??=(()=>{const node=document.createElement('div');node.id='account-badge-hint';node.className='account-badge-hint';node.setAttribute('popover','manual');node.setAttribute('role','tooltip');document.body.append(node);return node})();
    const previous=activeBadgeHint;
    if(previous&&previous!==image)previous.removeAttribute('aria-describedby');
@@ -48,7 +49,7 @@
     if(!item||typeof item.id!=='string'||!/^[a-z0-9][a-z0-9-]{0,39}$/.test(item.id)||
        typeof item.label!=='string'||item.label.length>80||typeof item.png!=='string'||
        item.png.length>32000||!/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(item.png))continue;
-    next.set(item.id,{src:'data:image/png;base64,'+item.png,label:item.label});
+    next.set(item.id,{id:item.id,src:'data:image/png;base64,'+item.png,label:item.label});
    }
    const snapshot=JSON.stringify([...next]);
    if(snapshot===badgeCatalogSnapshot)return;

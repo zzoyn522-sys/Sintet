@@ -309,6 +309,7 @@
 .account-badge-hint{position:fixed;inset:auto;display:flex;flex-direction:column;gap:3px;width:max-content;max-width:min(250px,calc(100vw - 20px));margin:0;padding:9px 11px;border:1px solid rgb(255 255 255 / .1);border-radius:9px;background:#242424;color:#eee;box-shadow:0 8px 24px #0007;font:inherit;font-size:12px;line-height:1.35;pointer-events:none}
 .account-badge-hint strong{font-weight:650;color:#f1f1f1}
 .account-badge-hint span{color:#aaa}
+.account-badge-hint:not(:popover-open){display:none}
 
 .account-dialog.account-deletion-dialog{width:min(410px,calc(100vw - 32px));padding:26px;max-height:calc(100dvh - 32px);overflow:auto;text-align:left}
 .account-deletion-heading{display:flex;align-items:center;gap:8px;margin-bottom:20px}
