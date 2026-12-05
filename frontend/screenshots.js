@@ -293,6 +293,16 @@
   closeContext(true);
   copyImage(item);
  };
+ q('#shots-wallpaper').onclick = () => {
+  const item = menuItem;
+  closeContext(true);
+  if (!item) return;
+  void run(async () => {
+   await window.SintetAppearance.setScreenshotBackground(item.id);
+   if (detail.open) detail.close();
+   notice(t('Фон лаунчера обновлён'));
+  });
+ };
  q('#shots-rename').onclick = () => {
   const item = menuItem;
   closeContext();

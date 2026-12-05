@@ -683,6 +683,19 @@
    setBusy(false);
   }
  });
+ async function setScreenshotBackground(id) {
+  await ready;
+  if (!saved || busy) throw Error('Дождись окончания редактирования оформления.');
+  const draft = read();
+  setBusy(true);
+  try {
+   await api.SetScreenshotBackground(id);
+   await refreshLibrary(true,current=>({...draft,background:current.background}));
+  } finally {
+   setBusy(false);
+  }
+ }
+
  function renderThemeIcon(target, slot) {
   if (!slot.icon || !/^[a-f0-9]{64}\.png$/.test(slot.icon)) return;
   const image = document.createElement('img');
@@ -694,13 +707,13 @@
   target.append(image);
  }
 
- async function refreshLibrary(forceApply = false) {
+ async function refreshLibrary(forceApply = false, updateDraft) {
   const library = await api.GetAppearanceLibrary();
   const changed = JSON.stringify(saved) !== JSON.stringify(library.current);
   saved = library.current;
   slots = library.slots;
   activeSlot = library.activeSlot;
-  if (changed || forceApply) fill(saved);
+  if (changed || forceApply) fill(updateDraft ? updateDraft(saved) : saved);
   renderSlots();
   setBusy(busy);
   window.dispatchEvent(new CustomEvent('sintet:appearance-library', {detail: library}));
@@ -868,5 +881,5 @@
   }
  })();
  window.runtime?.EventsOn?.('sintet:catalog-themes',()=>void ready.then(()=>refreshLibrary()).catch(()=>{}));
- window.SintetAppearance = {ready, refreshLibrary, renderThemeIcon, getLibrary: () => ({current: saved, slots, activeSlot})};
+ window.SintetAppearance = {ready, refreshLibrary, renderThemeIcon, setScreenshotBackground, getLibrary: () => ({current: saved, slots, activeSlot})};
 })();

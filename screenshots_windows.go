@@ -190,6 +190,47 @@ func (a *App) openScreenshot(id string, trash bool) (*os.Root, string, error) {
 	return root, path, nil
 }
 
+func (a *App) SetScreenshotBackground(id string) error {
+	root, path, err := a.openScreenshot(id, false)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	file, err := root.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	stat, err := file.Stat()
+	if err != nil || !stat.Mode().IsRegular() || stat.Size() > 64<<20 {
+		return errors.New("Не удалось открыть снимок.")
+	}
+	config, err := png.DecodeConfig(io.LimitReader(file, 64<<20))
+	if err != nil || config.Width < 1 || config.Height < 1 || int64(config.Width)*int64(config.Height) > 40_000_000 {
+		return errors.New("Не удалось открыть снимок.")
+	}
+	if _, err = file.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	name, err := a.writeAppearanceAsset(".png", stat.Size(), file, false)
+	if err != nil {
+		return err
+	}
+	a.appearanceMu.Lock()
+	defer a.appearanceMu.Unlock()
+	previousDraft := a.draftBackground
+	a.draftBackground = name
+	settings := a.appearance
+	settings.Background = name
+	if err := a.saveAppearanceLocked(settings); err != nil {
+		a.draftBackground = previousDraft
+		a.removeUnusedAppearanceAsset(name)
+		return err
+	}
+	a.removeUnusedAppearanceAsset(previousDraft)
+	return nil
+}
+
 func (a *App) serveScreenshot(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		http.NotFound(w, r)

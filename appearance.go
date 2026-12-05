@@ -86,14 +86,18 @@ func (a *App) GetAppearance() Appearance {
 func (a *App) DefaultAppearance() Appearance { return defaultAppearance() }
 
 func (a *App) SaveAppearance(settings Appearance) error {
+	a.appearanceMu.Lock()
+	defer a.appearanceMu.Unlock()
+	return a.saveAppearanceLocked(settings)
+}
+
+func (a *App) saveAppearanceLocked(settings Appearance) error {
 	if settings.Overlay == (sldcfg.OverlayAppearance{}) {
 		settings.Overlay = sldcfg.DefaultOverlay()
 	}
 	if !settings.Valid() {
 		return errors.New("Проверь параметры оформления и размер окна.")
 	}
-	a.appearanceMu.Lock()
-	defer a.appearanceMu.Unlock()
 	if err := a.checkAppearanceAssets(settings); err != nil {
 		return err
 	}
