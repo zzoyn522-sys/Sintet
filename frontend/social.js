@@ -1200,8 +1200,8 @@
    for(const profile of profiles||[]){
     const option=element('option','',profile.name?profile.name+' · '+profile.base:profile.base+' · '+(loaderNames[profile.loader]||profile.loader));
     option.value=profile.id;
-    const fallback=profile.id.startsWith('build-')?'grass':'minecraft';
-    lobbyProfile.append(window.SintetBuildIcon.labelOption(option,profile.icon||fallback));
+    if(profile.id.startsWith('build-'))window.SintetBuildIcon.labelOption(option,profile.icon||'grass');
+    lobbyProfile.append(option);
    }
    if([...lobbyProfile.options].some(option=>option.value===preferred))lobbyProfile.value=preferred;
    defaultLobbyVersion();

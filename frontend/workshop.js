@@ -220,7 +220,11 @@ function selectedTarget(){return state.targets.find(t=>t.id===state.target)}
 function selectedProfile(){try{const p=JSON.parse(localStorage.getItem('sintet.selectedProfile'));return p.id||(p.loader==='vanilla'?p.base:`${p.loader}-${p.loaderVersion}-${p.base}`)}catch{return ''}}
 function image(target,title,url){target.replaceChildren(node('span','',title.slice(0,2).toUpperCase()));if(!url)return;try{if(!['https:','http:'].includes(new URL(url,location.href).protocol))return}catch{return};const img=node('img');img.alt='';img.draggable=false;img.referrerPolicy='no-referrer';img.src=url;img.onerror=()=>img.remove();target.append(img)}
 function options(select,items,desired){select.replaceChildren(...items.map(item=>{const option=node('option','',item.label);option.value=item.value;return item.icon?window.SintetBuildIcon.labelOption(option,item.icon):option}));if(items.some(i=>i.value===desired))select.value=desired;select.disabled=!items.length;if(!items.length){const empty=node('option','','Нет подходящих вариантов');empty.value='';select.append(empty)}window.SintetUI?.select.refresh(select)}
-const targetOption=target=>({value:target.id,label:targetLabel(target),icon:target.icon||(target.sharedId||target.id.startsWith('build-')?'grass':'minecraft')});
+const targetOption=target=>({
+ value:target.id,
+ label:targetLabel(target),
+ icon:(target.sharedId||target.id.startsWith('build-'))?(target.icon||'grass'):'',
+});
 function remember(){if(catalogKinds.includes(state.category))filterSets[state.category]={...state.filters};try{localStorage.setItem('sintet.workshop',JSON.stringify({scope:state.scope,category:state.category,provider:state.provider,target:state.target,modTarget,filters:state.filters,filterSets,filtersOpen:state.filtersOpen,snapshots:state.snapshots}))}catch{}}
 function updateContentFilters(){
  const {category,filters}=state;
