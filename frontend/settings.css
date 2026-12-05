@@ -95,3 +95,128 @@ html[data-compact-layout] .launcher-settings-nav a {min-height:32px; padding-blo
   flex: none;
   border-radius: 3px;
 }
+
+#minipig-trail {
+  --pig-width: 68px;
+  position: relative;
+  width: min(230px, 100%);
+  height: 48px;
+  margin: 12px auto 0;
+  pointer-events: none;
+}
+#minipig-trail::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e6ae9637, transparent);
+  content: '';
+}
+.minipig-path { position: absolute; inset: 0 var(--pig-width) 2px 0; }
+#minipig { position: absolute; left: 50%; bottom: 0; width: var(--pig-width); height: 38px; }
+#minipig::before {
+  position: absolute;
+  inset: auto 8px -1px;
+  height: 5px;
+  border-radius: 50%;
+  background: #000b;
+  filter: blur(2px);
+  content: '';
+}
+.minipig-sprite,.minipig-sprite i { position: absolute; }
+.minipig-sprite { inset: 0; }
+.minipig-sprite i,.minipig-head::before,.minipig-head::after {
+  background-image: url('assets/minipig.png');
+  background-size: 192px 192px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.minipig-body {
+  left: 19px;
+  bottom: 0;
+  width: 24px;
+  height: 48px;
+  background-position: -84px -48px;
+  transform: rotate(-90deg);
+}
+.minipig-head {
+  right: 0;
+  bottom: 14px;
+  width: 24px;
+  height: 24px;
+  background-position: -24px -24px;
+}
+.minipig-head::before {
+  position: absolute;
+  top: 0;
+  left: -6px;
+  width: 6px;
+  height: 24px;
+  background-position: -18px -24px;
+  filter: brightness(.86);
+  content: '';
+}
+.minipig-head::after {
+  position: absolute;
+  top: 12px;
+  right: 6px;
+  width: 12px;
+  height: 9px;
+  background-position: -51px -51px;
+  box-shadow: 0 1px #a64e4d55;
+  content: '';
+}
+.minipig-tail {
+  left: 0;
+  bottom: 23px;
+  width: 9px;
+  height: 9px;
+  background-position: -87px -60px;
+  clip-path: polygon(0 0, 66% 0, 66% 33%, 33% 33%, 33% 66%, 100% 66%, 100% 100%, 0 100%);
+  transform: rotate(-10deg);
+}
+.minipig-sprite :is(.minipig-hind,.minipig-front,.minipig-far-hind,.minipig-far-front) {
+  bottom: 0;
+  width: 12px;
+  height: 18px;
+  background-position: -12px -60px;
+  transform-origin: center 2px;
+}
+.minipig-hind { left: 10px; }
+.minipig-front { left: 39px; }
+.minipig-far-hind { left: 16px; filter: brightness(.73); }
+.minipig-far-front { left: 44px; filter: brightness(.73); }
+@media (prefers-reduced-motion:no-preference) {
+  #minipig { animation: pigWalk 13s linear infinite; }
+  .minipig-sprite { animation: pigTurn 13s steps(1,end) infinite; }
+  .minipig-sprite :is(.minipig-hind,.minipig-far-front) { animation: pigStep .42s ease-in-out infinite alternate; }
+  .minipig-sprite :is(.minipig-front,.minipig-far-hind) { animation: pigStep .42s ease-in-out infinite alternate-reverse; }
+  .minipig-tail { animation: pigWag .6s ease-in-out infinite alternate; }
+  @keyframes pigWalk { 0%,100% {left:0} 50% {left:100%} }
+  @keyframes pigTurn { 0%,100% {scale:1 1} 50% {scale:-1 1} }
+  @keyframes pigStep { from {rotate:-19deg} to {rotate:19deg} }
+  @keyframes pigWag { from {rotate:-10deg} to {rotate:12deg} }
+}
+
+#minipig {
+  appearance: none;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#minipig[hidden],#minipig-trail[hidden] { display: none; }
+#minipig:focus-visible { outline: 2px solid var(--launcher-accent,#ddd); outline-offset: 1px; }
+#minipig:is(:hover,:focus-visible,:disabled),
+#minipig:is(:hover,:focus-visible,:disabled) .minipig-sprite,
+#minipig:is(:hover,:focus-visible,:disabled) .minipig-sprite i { animation-play-state: paused; }
+@media (prefers-reduced-motion: no-preference) {
+  #minipig-trail.minipig-leaving .minipig-sprite { animation: minipig-escape .46s ease-in both; }
+  @keyframes minipig-escape {
+    0% { translate: 0 0; scale: 1; opacity: 1; }
+    32% { translate: 0 -13px; scale: 1.12; opacity: 1; }
+    100% { translate: 0 -35px; scale: .45; opacity: 0; }
+  }
+}

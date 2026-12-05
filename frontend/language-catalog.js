@@ -1,4 +1,7 @@
 window.SintetLanguageCatalog = {
+ "Минипиг": ["Mini Pig", "Минипиг", "Мініпіг", "Miniporco", "Minicerdo"],
+ "Получен значок «Минипиг»": ["You earned the Mini Pig badge", "Получен значок «Минипиг»", "Отримано значок «Мініпіг»", "Recebeste o emblema Miniporco", "Has conseguido la insignia Minicerdo"],
+ "Не удалось получить значок. Попробуй ещё раз.": ["Couldn't claim the badge. Try again.", "Не удалось получить значок. Попробуй ещё раз.", "Не вдалося отримати значок. Спробуй ще раз.", "Não foi possível receber o emblema. Tenta de novo.", "No se pudo conseguir la insignia. Inténtalo otra vez."],
  "Иконки": ["Icons", "Иконки", "Іконки", "Ícones", "Iconos"],
  "Градиент": ["Gradient", "Градиент", "Градієнт", "Degradê", "Degradado"],
  "Начальный цвет": ["Start color", "Начальный цвет", "Початковий колір", "Cor inicial", "Color inicial"],

@@ -149,7 +149,7 @@ func (c *Client) requestOnce(ctx context.Context, method, path, token string, bo
 	}
 	base := c.base
 	useSessionService := path == "/api/launcher/session" && c.base != "http://127.0.0.1:3033"
-	if (useSessionService || (path == "/api/launcher/update" || path == "/api/launcher/update?channel=dev") || path == "/api/shared-builds" || strings.HasPrefix(path, "/api/social")) && c.ServiceBase != "" {
+	if (useSessionService || (path == "/api/launcher/update" || path == "/api/launcher/update?channel=dev") || path == minipigPath || path == "/api/shared-builds" || strings.HasPrefix(path, "/api/social")) && c.ServiceBase != "" {
 		base = strings.TrimRight(c.ServiceBase, "/")
 	}
 	now := time.Now()
