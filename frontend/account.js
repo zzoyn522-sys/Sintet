@@ -212,6 +212,10 @@
   detailsToggle.setAttribute('aria-expanded',String(open));
   details.setAttribute('aria-hidden',String(!open));
   details.inert=!open;
+  if(open){
+   syncProfile();
+   void refreshActivity();
+  }
  }
  detailsToggle.addEventListener('click',()=>setDetailsOpen(!dialog.hasAttribute('data-details-open')));
  details.querySelector('.account-details-settings').addEventListener('click',()=>settingsLink.click());
@@ -252,20 +256,25 @@
 
  function formatTime(milliseconds){
   const minutes=Math.floor(milliseconds/60000);
-  return window.SintetLanguage.formatDuration(minutes,{lessThanMinute:milliseconds>0&&minutes===0});
+  return window.SintetLanguage?.formatDuration(minutes,{lessThanMinute:milliseconds>0&&minutes===0})??'–';
  }
 
  function renderActivityDetails(totals){
+  if(!totals){
+   average.hidden=milestoneSection.hidden=true;
+   for(const bar of details.querySelectorAll('[data-activity-bar]'))bar.style.width='0%';
+   return;
+  }
   const values={minecraft:Math.max(0,Number(totals?.minecraftMs)||0),launcher:Math.max(0,Number(totals?.launcherMs)||0)};
   const scale=Math.max(1,...Object.values(values));
   const elapsed=registrationDate?(Date.now()-registrationDate.getTime())/dayMs:0;
-  average.hidden=!totals||elapsed<1;
+  average.hidden=elapsed<1;
   if(!average.hidden){
    const daily=formatTime(values.minecraft/elapsed);
    const value=average.querySelector('strong');
    if(value.textContent!==daily)value.textContent=daily;
   }
-  milestoneSection.hidden=!totals;
+  milestoneSection.hidden=false;
   for(const [kind,value] of Object.entries(values)){
    const bar=details.querySelector('[data-activity-bar="'+kind+'"]');
    bar.style.width=value/scale*100+'%';
@@ -364,7 +373,9 @@
   const avatarURL=(provider==='sintet'?account?.avatarURL:lobby?.avatarUrl)||'';
   const statsID=provider==='sintet'?account?.id||'':'';
   detailsToggle.hidden=!statsID;
-  if(statsID)syncDetails(lobby);
+  if(statsID){
+   if(dialog.hasAttribute('data-details-open'))syncDetails(lobby);
+  }
   else setDetailsOpen(false);
   document.querySelector('#account-email').hidden=!statsID;
   document.querySelector('#account-email-value').textContent=statsID?(account.email||'Не указана'):'';
@@ -547,7 +558,11 @@
   });
   return closing;
  }
- dialog.addEventListener('cancel',event=>{event.preventDefault();void close()});
+ dialog.addEventListener('cancel',event=>{
+  event.preventDefault();
+  if(stack.classList.contains('expanded'))return;
+  void close();
+ });
  trigger.addEventListener('click',()=>{
   dialog.showModal();
   syncProfile();

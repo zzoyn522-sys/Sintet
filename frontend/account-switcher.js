@@ -19,7 +19,7 @@
   stack.classList.toggle('expanded', value);
   for (const item of entries.values()) item.inert = !value;
   add.hidden = value && !canAdd;
-  toggle.tabIndex = value ? -1 : 0;
+  toggle.tabIndex = value && entries.size ? -1 : 0;
   toggle.setAttribute('aria-expanded', String(value));
   if (value) entries.get(activeKey)?.querySelector('.account-choice').focus({preventScroll:true});
  }
@@ -91,7 +91,7 @@
 
  function update(state) {
   activeKey = state.active;
-  const profiles = [...state.profiles];
+  const profiles = [...(state.profiles||[])];
   const index = profiles.findIndex(item => item.key === activeKey);
   if (index > 0) profiles.unshift(profiles.splice(index,1)[0]);
   const keys = new Set(profiles.map(item => item.key));

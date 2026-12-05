@@ -79,8 +79,8 @@
   q('#nickname-source').title=label;
   q('.nickname-field').classList.toggle('has-identity',online);
   q('.parameter-line .badge').textContent=online?label:'Offline';
-  window.SintetAccount.setAccount(account,source,state.error||'');
   window.SintetAccountSwitcher.update(state);
+  window.SintetAccount.setAccount(account,source,state.error||'');
   identitySummary={provider:source,account:account?{id:account.id}:null};
   window.dispatchEvent(new CustomEvent('sintet:identity',{detail:identitySummary}));
  }
@@ -192,7 +192,7 @@
     }
    }
    const key=JSON.stringify(state);
-   if(key!==last){last=key;apply(state)}
+   if(key!==last){apply(state);last=key}
    showDeletionNotice(state.deletionNotices?.[0]);
    loginBlocked=!!(state.checking||state.pending);
    syncNetworkButtons();

@@ -31,7 +31,7 @@
 }
 .account-stack-toggle .account-avatar {margin: 0}
 .account-stack.ready .account-stack-toggle .account-avatar {visibility: hidden}
-.account-stack.expanded .account-stack-toggle {visibility: hidden}
+.account-stack.ready.expanded .account-stack-toggle {visibility: hidden}
 .account-choices {position: absolute; inset: 0}
 .account-slot {
   position: absolute;
@@ -121,6 +121,7 @@
   transform: translateX(calc(-50% + 42px));
 }
 .account-stack.has-stacked:not(.expanded) .account-slot-add {transform: translateX(calc(-50% + 50px))}
+.account-stack.expanded:not(.ready) .account-slot-add {transform:translateX(calc(-50% + 74px))}
 .account-stack:not(.expanded) .account-choice-add {pointer-events: none}
 .account-stack:not(.expanded) .account-add-mark {
   pointer-events: auto;
@@ -200,6 +201,9 @@
   width:calc(var(--account-details-width) + 12px);
   opacity:1;
   visibility:visible;
+}
+@media (min-width:801px){
+  #account-dialog:not([data-details-open]) #account-details {contain:size}
 }
 .account-details-inner {display:flex;min-height:0;min-width:0}
 #account-details-card {
