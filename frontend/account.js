@@ -209,7 +209,7 @@
  let detailBadgeKey='';
  let registrationDate=null;
  let activityAccount='',activityPending=false,activityTimer;
- let trackTimer,trackPending=false,trackKey='',trackDigest='',trackCover='';
+ let trackTimer,trackPending=false,trackKey='',trackDigest='',trackCover='',trackColors=[];
  const dayMs=86400000,hourMs=3600000;
  const timeMilestones=[24,100,500];
 
@@ -237,10 +237,14 @@
  details.querySelector('.account-details-settings').addEventListener('click',()=>settingsLink.click());
 
  function applyProfileTrack(track){
-  if(track?.digest!==trackDigest)trackCover='';
+  if(track?.digest!==trackDigest){trackCover='';trackColors=[]}
   trackDigest=track?.digest||'';
-  if(track?.cover)trackCover=track.cover;
-  const key=track?.title?JSON.stringify([track.title,track.artist,trackDigest,trackCover]):'';
+  if(track?.cover){
+   trackCover=track.cover;
+   const colors=track.palette?.gradient;
+   trackColors=colors?.length===3&&colors.every(color=>/^#[0-9a-f]{6}$/i.test(color))?colors:[];
+  }
+  const key=track?.title?JSON.stringify([track.title,track.artist,trackDigest]):'';
   if(key===trackKey)return;
   trackKey=key;
   detailsMusic.hidden=!key;
@@ -252,6 +256,10 @@
    image.src=trackCover;
    image.hidden=false;
    card.classList.add('has-music-cover');
+  }
+  if(trackColors.length){
+   trackColors.forEach((color,index)=>card.style.setProperty('--record-color-'+index,color));
+   card.classList.add('has-record-palette');
   }
   detailsMusic.append(card);
  }

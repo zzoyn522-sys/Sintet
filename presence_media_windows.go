@@ -43,7 +43,7 @@ func (a *App) presenceMedia(enabled bool) (*presenceMusic, []byte) {
 	return bridge.readPresenceMedia()
 }
 
-func (a *App) ProfileCurrentTrack(active bool, knownDigest string) *presenceMusic {
+func (a *App) ProfileCurrentTrack(active bool, knownDigest string) *profileTrack {
 	a.overlayMu.Lock()
 	bridge := a.overlay
 	a.overlayMu.Unlock()
@@ -64,10 +64,17 @@ func (a *App) ProfileCurrentTrack(active bool, knownDigest string) *presenceMusi
 		return nil
 	}
 	track, cover := bridge.readPresenceMedia()
-	if track != nil && track.Digest != knownDigest && len(cover) > 0 {
-		track.Cover = "data:image/png;base64," + base64.StdEncoding.EncodeToString(cover)
+	if track == nil {
+		return nil
 	}
-	return track
+	result := &profileTrack{presenceMusic: *track}
+	if track.Digest != knownDigest && len(cover) > 0 {
+		result.Cover = "data:image/png;base64," + base64.StdEncoding.EncodeToString(cover)
+		if palette, err := readAvatarGlow(cover); err == nil {
+			result.Palette = &palette
+		}
+	}
+	return result
 }
 
 func (bridge *overlayBridge) readPresenceMedia() (*presenceMusic, []byte) {

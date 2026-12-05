@@ -39,6 +39,11 @@ type presenceMusic struct {
 	Cover  string `json:"cover,omitempty"`
 }
 
+type profileTrack struct {
+	presenceMusic
+	Palette *AvatarPalette `json:"palette,omitempty"`
+}
+
 type presencePrivacy struct {
 	Invisible  bool `json:"invisible"`
 	ShareMusic bool `json:"shareMusic"`

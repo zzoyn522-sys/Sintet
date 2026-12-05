@@ -203,7 +203,28 @@
   visibility:visible;
 }
 @media (min-width:801px){
-  #account-dialog:not([data-details-open]) #account-details {contain:size}
+  #account-dialog {
+    width:var(--account-card-width);
+    transition:width .30s cubic-bezier(.22,.72,.24,1);
+  }
+  #account-dialog[data-details-open] {width:calc(var(--account-card-width) + var(--account-details-width))}
+  #account-dialog #account-details {
+    position:relative;
+    width:var(--account-details-width);
+    contain:size;
+    transition:opacity .24s ease,visibility .30s allow-discrete;
+  }
+  #account-details .account-details-inner {
+    position:absolute;
+    inset:0;
+  }
+  #account-details #account-details-card {
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-color:#454545 transparent;
+  }
+  #account-profile-card {transition:border-radius .30s ease}
   #account-dialog[data-details-open] #account-profile-card {
     border-top-right-radius:0;border-bottom-right-radius:0;
   }
@@ -217,7 +238,7 @@
   display:flex;flex:none;flex-direction:column;gap:12px;
   width:var(--account-details-width);padding:20px 22px;
   transform:translateX(-8px);
-  transition:transform .26s cubic-bezier(.2,.75,.25,1);
+  transition:transform .30s cubic-bezier(.22,.72,.24,1),border-radius .30s ease;
 }
 #account-dialog[data-details-open] #account-details-card {transform:none}
 #account-profile-card > .account-close {z-index:1}
@@ -280,7 +301,7 @@ html[data-launcher-accent] #account-details-card {--profile-chart-minecraft-defa
   .account-details-inner {overflow:hidden}
 }
 @media (prefers-reduced-motion:reduce){
-  #account-details,#account-details-card,.account-details-track span {transition:none!important;transform:none}
+  #account-dialog,#account-profile-card,#account-details,#account-details-card,.account-details-track span {transition:none!important;transform:none}
 }
 @keyframes account-profile-fade {from {opacity:0} to {opacity:1}}
 .account-audio-wave{opacity:var(--profile-wave-alpha,1);position:absolute;inset:0 0 auto;width:100%;height:130px;pointer-events:none;border-radius:inherit}

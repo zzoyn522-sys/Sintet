@@ -284,6 +284,20 @@ html:not([data-launcher-panels]) #home .presence-friends .presence-friend {backg
 }
 .account-details-music .presence-music::before {display:none}
 .account-details-music .presence-vinyl {width:52px;height:52px}
+.account-details-music .has-record-palette {
+  background:linear-gradient(112deg,
+    color-mix(in srgb,var(--record-color-0) 25%,var(--profile-tile,#242424)),
+    color-mix(in srgb,var(--record-color-1) 18%,var(--profile-tile,#242424)) 52%,
+    color-mix(in srgb,var(--record-color-2) 14%,var(--profile-tile,#242424)));
+}
+.account-details-music .has-record-palette .presence-vinyl {
+  background:conic-gradient(#151515,
+    color-mix(in srgb,var(--record-color-0) 52%,#181818),
+    #151515,
+    color-mix(in srgb,var(--record-color-1) 44%,#181818),
+    color-mix(in srgb,var(--record-color-2) 42%,#181818),
+    #151515);
+}
 .account-details-music :is(.presence-vinyl-cover,.presence-vinyl-label) {width:32px;height:32px}
 .account-details-music .presence-music-track {gap:2px;color:var(--profile-control-ink,var(--custom-text,#eee))}
 .account-details-music .presence-music-track strong {font-size:calc(13px * var(--text-scale,1));font-weight:var(--text-weight,680)}
