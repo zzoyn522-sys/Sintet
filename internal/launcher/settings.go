@@ -19,6 +19,7 @@ type Settings struct {
 	WorldBackup          bool            `json:"worldBackup"`
 	WorldBackupMinutes   int             `json:"worldBackupMinutes"`
 	InterfaceLanguage    string          `json:"interfaceLanguage,omitempty"`
+	ColorMode            string          `json:"colorMode,omitempty"`
 	GamePreferences      GamePreferences `json:"gamePreferences"`
 	DiscordPresence      bool            `json:"discordPresence"`
 	OverlayEnabled       bool            `json:"overlayEnabled"`
@@ -59,7 +60,7 @@ type Configuration struct {
 }
 
 func DefaultSettings(root string) Settings {
-	return Settings{WorldBackupMinutes: 60, DiscordPresence: true, OverlayEnabled: true, ApplyOverlayFont: true, GameDirectory: root, InstanceMode: "profile", Width: 1280, Height: 720, MemoryMB: 4096, AutoMemory: true, GameStartAction: "tray", CloseAction: "quit", OverlayHotkey: "Shift + Tab"}
+	return Settings{ColorMode: "dark", WorldBackupMinutes: 60, DiscordPresence: true, OverlayEnabled: true, ApplyOverlayFont: true, GameDirectory: root, InstanceMode: "profile", Width: 1280, Height: 720, MemoryMB: 4096, AutoMemory: true, GameStartAction: "tray", CloseAction: "quit", OverlayHotkey: "Shift + Tab"}
 }
 func ReadSettings(path string, defaults Settings) (Settings, error) {
 	settings := defaults
@@ -81,6 +82,11 @@ func WriteSettings(path string, settings Settings) error {
 	return accountfiles.Write(path, data)
 }
 func ValidateSettings(s Settings) error {
+	switch s.ColorMode {
+	case "", "dark", "light", "system":
+	default:
+		return fmt.Errorf("invalid color mode")
+	}
 	if _, err := parseJVMArguments(s.JVMArguments); err != nil {
 		return err
 	}

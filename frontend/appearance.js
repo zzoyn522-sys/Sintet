@@ -99,13 +99,17 @@
  }
 
  function applySections(settings) {
+  const light = root.dataset.colorMode === 'light';
+  const paletteBars = light ? {slate:'#e2eaf0',midnight:'#e5e8f7',warm:'#f0e6df'} :
+   {slate:'#141d22',midnight:'#12172a',warm:'#201714'};
+  const palettePanels = light ? {slate:'#f1f6fa',midnight:'#eff0fb',warm:'#f8f0ea'} : {};
   const baseBar = settings.barColor !== defaults.barColor ? settings.barColor :
-   ({slate:'#141d22',midnight:'#12172a',warm:'#201714'})[settings.theme] || defaults.barColor;
+   paletteBars[settings.theme] || (light ? '#f1f3f7' : defaults.barColor);
   const baseProfile = settings.panelColor !== defaults.panelColor ? settings.panelColor :
-   (palettePreviews[settings.theme]?.[1] || '#171717');
+   (light ? palettePanels[settings.theme] || '#f7f8fb' : palettePreviews[settings.theme]?.[1] || '#171717');
   const swatches = {
-   navColor:baseBar,navText:onColor(settings.navColor || baseBar),navActive:'#242424',
-   profileColor:baseProfile,profileText:onColor(settings.profileColor || baseProfile),profileControl:'#292929',
+   navColor:baseBar,navText:onColor(settings.navColor || baseBar),navActive:light?'#e2e7ef':'#242424',
+   profileColor:baseProfile,profileText:onColor(settings.profileColor || baseProfile),profileControl:light?'#e7ebf2':'#292929',
    profileChartGame:settings.accent!==defaults.accent?settings.accent:'#9ed4b4',profileChartLauncher:'#a6bcef',
   };
   for (const [section,values] of Object.entries(sectionColors)) {
@@ -407,7 +411,7 @@
   if (root.dataset.backgroundExperiment) return;
   waveSettings = {
    enabled, animate: settings.animate && !window.SintetThemePreview,
-   color: settings.waveColor, style: settings.waveStyle || defaults.waveStyle, intensity: settings.waveIntensity, amplitude: settings.waveAmplitude,
+   color: root.dataset.colorMode === 'light' && settings.waveColor === defaults.waveColor ? '#545d72' : settings.waveColor, style: settings.waveStyle || defaults.waveStyle, intensity: settings.waveIntensity, amplitude: settings.waveAmplitude,
    trail: settings.waveTrail, speed: settings.motionSpeed, offset: settings.waveOffset,
   };
   if (renderWave) {
@@ -529,7 +533,7 @@
   root.toggleAttribute('data-custom-muted', settings.mutedColor !== defaults.mutedColor);
   root.toggleAttribute('data-panel-shadow', settings.shadow !== 'off' && settings.shadowStrength > 0);
   style.setProperty('--custom-bar', settings.barColor);
-  style.setProperty('--custom-muted', settings.mutedColor);
+  style.setProperty('--custom-muted', settings.mutedColor !== defaults.mutedColor ? settings.mutedColor : 'var(--theme-muted)');
   style.setProperty('--border-width', settings.borderWidth + 'px');
   style.setProperty('--border-opacity', settings.borderOpacity / 100);
   const shadow = settings.shadow === 'glow'
@@ -539,9 +543,9 @@
   for (const button of accentPresets.children) button.setAttribute('aria-pressed', String(button.dataset.color === settings.accent));
   root.toggleAttribute('data-compact-layout', settings.compact);
   root.toggleAttribute('data-panel-borders', settings.borders);
-  style.setProperty('--custom-canvas', settings.canvasColor);
+  style.setProperty('--custom-canvas', settings.canvasColor !== defaults.canvasColor ? settings.canvasColor : 'var(--theme-canvas)');
   style.setProperty('--custom-panel', settings.panelColor);
-  style.setProperty('--custom-text', settings.textColor);
+  style.setProperty('--custom-text', settings.textColor !== defaults.textColor ? settings.textColor : 'var(--theme-ink)');
   style.setProperty('--background-position', settings.position);
   root.toggleAttribute('data-launcher-font', settings.font !== 'default');
   root.toggleAttribute('data-launcher-accent', settings.accent !== defaults.accent);
@@ -549,8 +553,8 @@
    settings.blur !== defaults.blur || settings.radius !== defaults.radius || settings.panelColor !== defaults.panelColor || settings.barColor !== defaults.barColor);
   style.setProperty('--launcher-font', settings.font === 'custom' ? 'var(--imported-font, "Segoe UI", sans-serif)' : fonts[settings.font] || '');
   void loadFont(settings.font === 'custom' ? settings.fontFile : '');
-  style.setProperty('--launcher-accent', settings.accent);
-  style.setProperty('--launcher-accent-text', onColor(settings.accent));
+  style.setProperty('--launcher-accent', settings.accent !== defaults.accent ? settings.accent : 'var(--theme-accent)');
+  style.setProperty('--launcher-accent-text', settings.accent !== defaults.accent ? onColor(settings.accent) : 'var(--theme-on-accent)');
   style.setProperty('--launcher-radius', settings.radius + 'px');
   style.setProperty('--launcher-opacity', settings.opacity + '%');
   style.setProperty('--launcher-blur', settings.blur + 'px');
@@ -592,6 +596,13 @@
   if (draftBackground.endsWith('.gif')) renderBackground(read());
  });
  motion.addEventListener('change', () => { if (saved) apply(read()); });
+ window.addEventListener('sintet:color-mode', () => {
+  if (saved) {
+   const settings = read();
+   applySections(settings);
+   applyWave(settings, settings.backgroundEffect === 'wave' && settings.gradient);
+  }
+ });
 
  function setBusy(value) {
   busy = value;

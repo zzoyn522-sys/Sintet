@@ -1,19 +1,19 @@
 #wardrobe-toggle {
   display:grid; place-items:center; flex:0 0 32px; width:32px; height:32px;
   padding:0; margin-inline:3px 1px; --wails-draggable:no-drag;
-  border-radius:var(--button-radius,8px); color:var(--custom-text,#ccc);
+  border-radius:var(--button-radius,8px); color:var(--custom-text,light-dark(#36393e,#ccc));
 }
 #wardrobe-toggle:hover, #wardrobe-toggle[aria-expanded=true] {
   background:var(--profile-control,color-mix(in srgb,currentColor 12%,transparent));
-  color:var(--profile-control-ink,var(--custom-text,#eee));
+  color:var(--profile-control-ink,var(--custom-text,light-dark(#1f2227,#eee)));
 }
 #wardrobe-toggle svg, #skin-wardrobe button svg, .wardrobe-model-type svg {
   width:16px; height:16px; flex:none; fill:none; stroke:currentColor;
   stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round;
 }
 #skin-wardrobe {
-  --wardrobe-surface:var(--profile-surface,var(--launcher-surface,#181818));
-  --wardrobe-ink:var(--profile-auto-ink,var(--custom-text,#ededed));
+  --wardrobe-surface:var(--profile-surface,var(--launcher-surface,light-dark(#f1f4f9,#181818)));
+  --wardrobe-ink:var(--profile-auto-ink,var(--custom-text,light-dark(#202328,#ededed)));
   --wardrobe-control:var(--profile-control,color-mix(in srgb,var(--wardrobe-surface) 92%,var(--wardrobe-ink)));
   --wardrobe-control-ink:var(--profile-control-ink,var(--wardrobe-ink));
   --wardrobe-muted:color-mix(in srgb,var(--wardrobe-ink) 69%,var(--wardrobe-surface));
@@ -128,12 +128,12 @@ html[data-launcher-panels] #skin-wardrobe {
 .wardrobe-swatch.is-cape img {width:128px; left:-2px; top:-2px}
 @media(prefers-reduced-motion:reduce) {:is(#skin-wardrobe,#friends-panel) {transition:none; transform:none}}
 #skin-wardrobe [hidden] {display:none}
-.wardrobe-minecraft-preview {margin:0;padding:12px;text-align:center;font-size:12px;color:var(--wardrobe-muted,#aaa)}
-.wardrobe-default-mode {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;color:var(--wardrobe-muted,#aaa);font-size:11px;cursor:pointer}
-.wardrobe-default-mode input {appearance:none;flex:none;width:29px;height:17px;border-radius:10px;background:#505050;position:relative;cursor:pointer;margin:0}
-.wardrobe-default-mode input::after {content:"";position:absolute;left:3px;top:3px;width:11px;height:11px;border-radius:50%;background:#eee;transition:transform .16s}
+.wardrobe-minecraft-preview {margin:0;padding:12px;text-align:center;font-size:12px;color:var(--wardrobe-muted,light-dark(#45484d,#aaa))}
+.wardrobe-default-mode {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;color:var(--wardrobe-muted,light-dark(#45484d,#aaa));font-size:11px;cursor:pointer}
+.wardrobe-default-mode input {appearance:none;flex:none;width:29px;height:17px;border-radius:10px;background:light-dark(#b1b4b9,#505050);position:relative;cursor:pointer;margin:0}
+.wardrobe-default-mode input::after {content:"";position:absolute;left:3px;top:3px;width:11px;height:11px;border-radius:50%;background:light-dark(#1f2227,#eee);transition:transform .16s}
 .wardrobe-default-mode input:checked {background:var(--launcher-accent,#a1d6b4)}
-.wardrobe-default-mode input:checked::after {transform:translateX(12px);background:#242424}
+.wardrobe-default-mode input:checked::after {transform:translateX(12px);background:light-dark(#e7eaef,#242424)}
 .wardrobe-default-mode input:focus-visible {outline:2px solid currentColor;outline-offset:3px}
 .wardrobe-default-mode input:disabled {opacity:.5;cursor:default}
 @media(prefers-reduced-motion:reduce){.wardrobe-default-mode input::after {transition:none}}

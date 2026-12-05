@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sintet</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="components/select.css"><link rel="stylesheet" href="mods.css"><link rel="stylesheet" href="account.css"><link rel="stylesheet" href="skin-wardrobe.css"><link rel="stylesheet" href="launcher.css"><link rel="stylesheet" href="about.css"><link rel="stylesheet" href="settings.css"><link rel="stylesheet" href="atmosphere.css"><link rel="stylesheet" href="news.css"><link rel="stylesheet" href="appearance.css"><link rel="stylesheet" href="components/color-picker.css"><link rel="stylesheet" href="workshop.css"><link rel="stylesheet" href="social.css"><link rel="stylesheet" href="notifications.css"><link rel="stylesheet" href="presence.css"><link rel="stylesheet" href="screenshots.css"><link rel="stylesheet" href="updates.css"><link rel="stylesheet" href="support.css"><link rel="stylesheet" href="launcher-import.css"><link rel="stylesheet" href="background-experiment.css"><link rel="stylesheet" href="sintedot.css"><link rel="stylesheet" href="launcher-tour.css"></head><body>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sintet</title><script src="color-mode.js"></script><link rel="stylesheet" href="color-mode.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="components/select.css"><link rel="stylesheet" href="mods.css"><link rel="stylesheet" href="account.css"><link rel="stylesheet" href="skin-wardrobe.css"><link rel="stylesheet" href="launcher.css"><link rel="stylesheet" href="about.css"><link rel="stylesheet" href="settings.css"><link rel="stylesheet" href="atmosphere.css"><link rel="stylesheet" href="news.css"><link rel="stylesheet" href="appearance.css"><link rel="stylesheet" href="components/color-picker.css"><link rel="stylesheet" href="workshop.css"><link rel="stylesheet" href="social.css"><link rel="stylesheet" href="notifications.css"><link rel="stylesheet" href="presence.css"><link rel="stylesheet" href="screenshots.css"><link rel="stylesheet" href="updates.css"><link rel="stylesheet" href="support.css"><link rel="stylesheet" href="launcher-import.css"><link rel="stylesheet" href="background-experiment.css"><link rel="stylesheet" href="sintedot.css"><link rel="stylesheet" href="launcher-tour.css"></head><body>
 <div class="appearance-atmosphere" aria-hidden="true"><div class="appearance-vignette"></div><div class="appearance-grain"></div></div>
 <div id="appearance-background" aria-hidden="true" hidden><img alt="" hidden><video muted loop playsinline hidden></video><canvas hidden></canvas><canvas class="appearance-effects-canvas" aria-hidden="true"></canvas><div class="appearance-media-edges" hidden></div></div>
 
@@ -217,6 +217,14 @@
 <div class="settings-grid">
   <section id="launcher-settings-general" class="settings-section" aria-label="Основное" tabindex="-1">
 <article class="preference-card wide"><label id="interface-language-label" for="interface-language">Interface language</label><select id="interface-language"><option value="">System language</option></select></article>
+<article class="preference-card wide">
+ <fieldset class="color-mode-options">
+  <legend>Цветовая тема</legend>
+  <label><input type="radio" name="colorMode" value="system"><span>Как в системе</span></label>
+  <label><input type="radio" name="colorMode" value="light"><span>Светлая тема</span></label>
+  <label><input type="radio" name="colorMode" value="dark" checked><span>Тёмная тема</span></label>
+ </fieldset>
+</article>
 <article id="tester-update-settings" class="preference-card behavior-card wide" hidden>
  <h2>Канал обновлений Sintet</h2>
  <p class="preference-hint">Тестовые сборки доступны аккаунтам с бейджем «Тестировщик».</p>

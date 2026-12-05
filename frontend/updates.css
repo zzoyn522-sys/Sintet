@@ -8,7 +8,7 @@
   margin-inline-end: 7px;
   padding: 0;
   flex: none;
-  color: #fff;
+  color: light-dark(#14171c,#fff);
   background: transparent;
   --wails-draggable: no-drag;
 }

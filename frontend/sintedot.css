@@ -34,17 +34,17 @@
 #sintedot-footer-percent { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 #sintedot-footer :is(button, #sintedot-footer-percent) { flex-shrink: 0; }
 #sintedot-footer button { padding: 2px 6px; min-height: 18px; --wails-draggable: no-drag; }
-#sintedot-footer button:hover { color: #eee; }
+#sintedot-footer button:hover { color: light-dark(#1f2227,#eee); }
 #sintedot-footer.sintedot-has-warning #sintedot-footer-stage { color: #efc765; }
 #sintedot-footer-progress {
   position: fixed; inset: auto 0 0; width: 100%; height: 3px; appearance: none;
-  border: 0; border-radius: 0; overflow: hidden; z-index: 20; background: #ffffff0d;
+  border: 0; border-radius: 0; overflow: hidden; z-index: 20; background: light-dark(#14171c0d,#ffffff0d);
 }
 #sintedot-footer-progress[hidden] { display: none; }
-#sintedot-footer-progress::-webkit-progress-bar { background: #ffffff0d; }
-#sintedot-footer-progress::-webkit-progress-value { background: var(--launcher-accent,#ddd); transition: width .25s ease; }
+#sintedot-footer-progress::-webkit-progress-bar { background: light-dark(#14171c0d,#ffffff0d); }
+#sintedot-footer-progress::-webkit-progress-value { background: var(--launcher-accent,light-dark(#2a2d32,#ddd)); transition: width .25s ease; }
 #sintedot-footer-progress:not([value])::-webkit-progress-bar {
-  background: linear-gradient(90deg,transparent,var(--launcher-accent,#ddd),transparent) -50% 0 / 35% 100% no-repeat,#ffffff0d;
+  background: linear-gradient(90deg,transparent,var(--launcher-accent,light-dark(#2a2d32,#ddd)),transparent) -50% 0 / 35% 100% no-repeat,light-dark(#14171c0d,#ffffff0d);
   animation: install-wait 1.5s linear infinite;
 }
 @media(prefers-reduced-motion:reduce) { #sintedot-footer-progress:not([value])::-webkit-progress-bar { animation: none; } }

@@ -1,13 +1,13 @@
-.header-profile{--wails-draggable:no-drag;padding:6px 9px;border-radius:9px;cursor:pointer}.header-profile:hover{background:#232323;color:#eeeeee}.account-chevron{height:14px;width:14px;fill:none;stroke:#888888;stroke-width:1.5;margin-left:3px}.account-dialog{width:440px;max-width:calc(100vw - 40px);max-height:calc(100vh - 40px);overflow-y:auto;background:#141414;color:#ededed;border:0;border-radius:22px;padding:29px 28px 23px;box-shadow:0 30px 100px #000b;animation:account-enter .18s ease-out}.account-dialog::backdrop{background:#0009;backdrop-filter:blur(9px)}.account-close{position:absolute;top:15px;right:15px;display:grid;place-items:center;width:28px;height:28px;padding:0;border-radius:50%;background:#272727;color:#aaaaaa;font-size:21px;font-weight:400;line-height:1}.account-close:hover{background:#363636;color:#ffffff}.account-identity{display:flex;flex-direction:column;align-items:center;padding:1px 0 23px}.account-avatar{width:64px;height:64px;display:grid;place-items:center;border-radius:50%;background:#2b2b2b;color:#dddddd;font-weight:700;font-size:28px;margin-bottom:14px}.account-identity h1{font-size:25px;font-weight:750;letter-spacing:-.7px;margin:0 0 6px}.account-identity>span{font-size:12px;color:#808080}.sintet-id-card{display:flex;align-items:center;gap:13px;width:100%;min-height:80px;padding:16px;background:#ededed;color:#111111;text-align:left;border-radius:13px}.sintet-id-card:hover{background:#d7d7d7}.sintet-id-logo{display:grid;place-content:center;grid-auto-flow:column;width:43px;height:43px;border-radius:11px;background:#151515;color:#ffffff;font-size:29px;font-weight:800;letter-spacing:-2px;padding-right:2px;flex-shrink:0}.sintet-id-logo>span{color:#aaaaaa}.sintet-id-copy{display:flex;flex:1;flex-direction:column;gap:5px}.sintet-id-copy strong{font-size:15px;font-weight:750;letter-spacing:-.25px}.sintet-id-copy>span{font-size:11px;color:#6b6b6b}.sintet-id-card>svg{width:18px;height:18px;stroke:#666666;fill:none;stroke-width:1.6;flex-shrink:0}.skin-sources{border:0;padding:0;margin:23px 0 0;min-width:0}.skin-sources legend{font-size:12px;color:#919191;font-weight:600;margin-bottom:10px;padding:0 4px}.skin-source{position:relative;display:flex;align-items:center;gap:12px;padding:11px 12px;background:#202020;cursor:pointer;min-height:63px}.skin-source:first-of-type{border-radius:12px 12px 0 0}.skin-source:last-of-type{border-radius:0 0 12px 12px}.skin-source:hover{background:#292929}.skin-source:has(input:checked){background:#2a2a2a}.skin-source input{position:absolute;opacity:0;width:1px!important;height:1px!important;margin:0;padding:0!important}.skin-provider-icon{display:grid;place-items:center;width:35px;height:35px;border-radius:9px;background:#373737;color:#d3d3d3;font-size:20px;font-weight:750;flex-shrink:0}.skin-provider-icon svg{height:25px;width:25px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}.ely-icon{font-style:italic}.skin-provider-copy{display:flex;flex-direction:column;gap:4px;flex:1}.skin-provider-copy strong{font-size:13px;font-weight:650}.skin-provider-copy>span{font-size:10px;color:#909090}.radio-mark{width:17px;height:17px;border-radius:50%;background:#444444;display:grid;place-items:center;flex-shrink:0}.skin-source input:checked~.radio-mark{background:#ededed}.skin-source input:checked~.radio-mark:after{content:'';width:7px;height:7px;border-radius:50%;background:#222222}.account-status{font-size:10px;line-height:1.5;color:#808080;min-height:38px;padding:13px 3px 5px}.account-done{width:100%;height:39px;background:#292929;color:#dddddd;border-radius:10px;font-size:13px;font-weight:650;margin-top:9px}.account-done:hover{background:#363636}.account-dialog:focus{outline:none}@keyframes account-enter{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.account-dialog{animation:none}}
+.header-profile{--wails-draggable:no-drag;padding:6px 9px;border-radius:9px;cursor:pointer}.header-profile:hover{background:light-dark(#e8ebf0,#232323);color:light-dark(#1f2227,#eeeeee)}.account-chevron{height:14px;width:14px;fill:none;stroke:light-dark(#606368,#888888);stroke-width:1.5;margin-left:3px}.account-dialog{width:440px;max-width:calc(100vw - 40px);max-height:calc(100vh - 40px);overflow-y:auto;background:light-dark(#f1f4f9,#141414);color:light-dark(#202328,#ededed);border:0;border-radius:22px;padding:29px 28px 23px;box-shadow:0 30px 100px #000b;animation:account-enter .18s ease-out}.account-dialog::backdrop{background:#0009;backdrop-filter:blur(9px)}.account-close{position:absolute;top:15px;right:15px;display:grid;place-items:center;width:28px;height:28px;padding:0;border-radius:50%;background:light-dark(#e5e8ed,#272727);color:light-dark(#45484d,#aaaaaa);font-size:21px;font-weight:400;line-height:1}.account-close:hover{background:light-dark(#d6d9de,#363636);color:light-dark(#14171c,#ffffff)}.account-identity{display:flex;flex-direction:column;align-items:center;padding:1px 0 23px}.account-avatar{width:64px;height:64px;display:grid;place-items:center;border-radius:50%;background:light-dark(#e1e4e9,#2b2b2b);color:light-dark(#2a2d32,#dddddd);font-weight:700;font-size:28px;margin-bottom:14px}.account-identity h1{font-size:25px;font-weight:750;letter-spacing:-.7px;margin:0 0 6px}.account-identity>span{font-size:12px;color:light-dark(#686b70,#808080)}.sintet-id-card{display:flex;align-items:center;gap:13px;width:100%;min-height:80px;padding:16px;background:light-dark(#202328,#ededed);color:light-dark(#eff2f7,#111111);text-align:left;border-radius:13px}.sintet-id-card:hover{background:light-dark(#2e3136,#d7d7d7)}.sintet-id-logo{display:grid;place-content:center;grid-auto-flow:column;width:43px;height:43px;border-radius:11px;background:light-dark(#f2f5fa,#151515);color:light-dark(#14171c,#ffffff);font-size:29px;font-weight:800;letter-spacing:-2px;padding-right:2px;flex-shrink:0}.sintet-id-logo>span{color:light-dark(#45484d,#aaaaaa)}.sintet-id-copy{display:flex;flex:1;flex-direction:column;gap:5px}.sintet-id-copy strong{font-size:15px;font-weight:750;letter-spacing:-.25px}.sintet-id-copy>span{font-size:11px;color:light-dark(#888b90,#6b6b6b)}.sintet-id-card>svg{width:18px;height:18px;stroke:light-dark(#909398,#666666);fill:none;stroke-width:1.6;flex-shrink:0}.skin-sources{border:0;padding:0;margin:23px 0 0;min-width:0}.skin-sources legend{font-size:12px;color:light-dark(#595c61,#919191);font-weight:600;margin-bottom:10px;padding:0 4px}.skin-source{position:relative;display:flex;align-items:center;gap:12px;padding:11px 12px;background:light-dark(#ebeef3,#202020);cursor:pointer;min-height:63px}.skin-source:first-of-type{border-radius:12px 12px 0 0}.skin-source:last-of-type{border-radius:0 0 12px 12px}.skin-source:hover{background:light-dark(#e3e6eb,#292929)}.skin-source:has(input:checked){background:light-dark(#e2e5ea,#2a2a2a)}.skin-source input{position:absolute;opacity:0;width:1px!important;height:1px!important;margin:0;padding:0!important}.skin-provider-icon{display:grid;place-items:center;width:35px;height:35px;border-radius:9px;background:light-dark(#d4d7dc,#373737);color:light-dark(#313439,#d3d3d3);font-size:20px;font-weight:750;flex-shrink:0}.skin-provider-icon svg{height:25px;width:25px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}.ely-icon{font-style:italic}.skin-provider-copy{display:flex;flex-direction:column;gap:4px;flex:1}.skin-provider-copy strong{font-size:13px;font-weight:650}.skin-provider-copy>span{font-size:10px;color:light-dark(#595c61,#909090)}.radio-mark{width:17px;height:17px;border-radius:50%;background:light-dark(#c5c8cd,#444444);display:grid;place-items:center;flex-shrink:0}.skin-source input:checked~.radio-mark{background:light-dark(#202328,#ededed)}.skin-source input:checked~.radio-mark:after{content:'';width:7px;height:7px;border-radius:50%;background:light-dark(#e9ecf1,#222222)}.account-status{font-size:10px;line-height:1.5;color:light-dark(#686b70,#808080);min-height:38px;padding:13px 3px 5px}.account-done{width:100%;height:39px;background:light-dark(#e3e6eb,#292929);color:light-dark(#2a2d32,#dddddd);border-radius:10px;font-size:13px;font-weight:650;margin-top:9px}.account-done:hover{background:light-dark(#d6d9de,#363636)}.account-dialog:focus{outline:none}@keyframes account-enter{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.account-dialog{animation:none}}
 
-.sintet-id-card{min-height:65px;padding:12px 16px;background:transparent;border:1px solid #424242;color:#ededed;border-radius:12px}.sintet-id-card:hover{background:#202020;border-color:#656565}.sintet-id-copy strong{font-size:15px;font-weight:650}.sintet-id-logo{width:35px;height:35px;font-size:26px;background:transparent;border-radius:0;color:#ededed}
+.sintet-id-card{min-height:65px;padding:12px 16px;background:transparent;border:1px solid light-dark(#c8cbd0,#424242);color:light-dark(#202328,#ededed);border-radius:12px}.sintet-id-card:hover{background:light-dark(#ebeef3,#202020);border-color:light-dark(#919499,#656565)}.sintet-id-copy strong{font-size:15px;font-weight:650}.sintet-id-logo{width:35px;height:35px;font-size:26px;background:transparent;border-radius:0;color:light-dark(#202328,#ededed)}
 
-.skin-source:has(input:disabled){opacity:.4;cursor:not-allowed}.skin-source:has(input:disabled):hover{background:#202020}.skin-source:has(input:disabled):has(input:checked){background:#242424}
-.identity-wait{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:90px 25px 40px;border:0;border-radius:0;background:#101010f5;backdrop-filter:blur(25px);color:#eee;text-align:center;box-sizing:border-box;--wails-draggable:no-drag}.identity-wait::backdrop{background:#090909}.identity-orbit{width:90px;height:90px;margin:0 auto 32px;position:relative;display:grid;place-items:center}.identity-orbit:before{content:'';position:absolute;inset:0;border:2px solid #303030;border-top-color:#dedede;border-radius:50%;animation:identity-spin 1.3s linear infinite}.identity-orbit>span{font-size:40px;font-weight:750;letter-spacing:-3px}.identity-eyebrow{font-size:10px;letter-spacing:2px;color:#777}.identity-wait h1{font-size:38px;line-height:1.1;letter-spacing:-1.5px;font-weight:700;margin:20px 0}.identity-wait p{font-size:15px;line-height:1.8;color:#888;margin:0}.identity-wait-status{display:block;color:#aaa;font-size:12px;margin:30px 0}.identity-wait-status>span{display:inline-block;letter-spacing:3px;margin-left:8px;animation:identity-pulse 1.6s ease infinite}.identity-wait button{background:#252525;color:#bbb;font-size:13px;padding:12px 22px;border-radius:30px;border:0;cursor:pointer}.identity-wait button:hover{background:#303030}.account-dialog [hidden]{display:none!important}#nickname[readonly]{color:#aaa;cursor:default}@keyframes identity-spin{to{transform:rotate(360deg)}}@keyframes identity-pulse{50%{opacity:.2}}@media(prefers-reduced-motion:reduce){.identity-orbit:before,.identity-wait-status>span{animation:none}}
+.skin-source:has(input:disabled){opacity:.4;cursor:not-allowed}.skin-source:has(input:disabled):hover{background:light-dark(#ebeef3,#202020)}.skin-source:has(input:disabled):has(input:checked){background:light-dark(#e7eaef,#242424)}
+.identity-wait{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:90px 25px 40px;border:0;border-radius:0;background:light-dark(#eef1f6f5,#101010f5);backdrop-filter:blur(25px);color:light-dark(#1f2227,#eee);text-align:center;box-sizing:border-box;--wails-draggable:no-drag}.identity-wait::backdrop{background:#090909}.identity-orbit{width:90px;height:90px;margin:0 auto 32px;position:relative;display:grid;place-items:center}.identity-orbit:before{content:'';position:absolute;inset:0;border:2px solid light-dark(#dcdfe4,#303030);border-top-color:light-dark(#292c31,#dedede);border-radius:50%;animation:identity-spin 1.3s linear infinite}.identity-orbit>span{font-size:40px;font-weight:750;letter-spacing:-3px}.identity-eyebrow{font-size:10px;letter-spacing:2px;color:light-dark(#717479,#777)}.identity-wait h1{font-size:38px;line-height:1.1;letter-spacing:-1.5px;font-weight:700;margin:20px 0}.identity-wait p{font-size:15px;line-height:1.8;color:light-dark(#606368,#888);margin:0}.identity-wait-status{display:block;color:light-dark(#45484d,#aaa);font-size:12px;margin:30px 0}.identity-wait-status>span{display:inline-block;letter-spacing:3px;margin-left:8px;animation:identity-pulse 1.6s ease infinite}.identity-wait button{background:light-dark(#e6e9ee,#252525);color:light-dark(#42454a,#bbb);font-size:13px;padding:12px 22px;border-radius:30px;border:0;cursor:pointer}.identity-wait button:hover{background:light-dark(#dcdfe4,#303030)}.account-dialog [hidden]{display:none!important}#nickname[readonly]{color:light-dark(#45484d,#aaa);cursor:default}@keyframes identity-spin{to{transform:rotate(360deg)}}@keyframes identity-pulse{50%{opacity:.2}}@media(prefers-reduced-motion:reduce){.identity-orbit:before,.identity-wait-status>span{animation:none}}
 .launcher-brand{display:block;width:94px;height:32px;object-fit:contain}.sintet-id-logo{display:block;width:40px;height:40px;object-fit:contain;background:none;padding:0}.identity-orbit>img{width:53px;height:53px;object-fit:contain}.identity-wait-brand{display:block;width:148px;height:auto;margin:0 auto 19px}
 .account-identity-brand{display:block;width:115px;height:31px;object-fit:contain;margin-top:3px}.skin-sintet-icon{display:block;width:28px;height:28px;object-fit:contain}.nickname-field{position:relative;width:100%}.nickname-field #nickname{width:100%;box-sizing:border-box}.nickname-field.has-identity #nickname{padding-right:48px}.nickname-source{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:25px;height:25px;object-fit:contain;pointer-events:none}.nickname-source[hidden]{display:none!important}
-.ely-login-card{margin-top:12px}.provider-section-label{display:block;font-size:12px;font-weight:550;color:#888;margin:23px 0 12px}.provider-source{display:flex;align-items:center;gap:12px;padding:15px;background:#222;border-radius:12px}.provider-source>img{width:33px;height:33px;object-fit:contain}.provider-source>div{display:flex;flex:1;flex-direction:column;gap:6px}.provider-source strong{font-size:13px;font-weight:650}.provider-source>div>span{font-size:11px;color:#888;line-height:1.5}.provider-bound{font-size:9px;color:#777}.ely-form-brand{display:block;width:128px;height:45px;object-fit:contain;object-position:left;margin:0 0 20px}.ely-auth-dialog h1{font-size:28px;letter-spacing:-.8px;margin:0 0 11px}.ely-auth-intro{font-size:13px;color:#888;margin:0 0 24px}.ely-auth-dialog form>label,.ely-auth-dialog #ely-totp-group>label{display:block;font-size:12px;color:#aaa;margin:17px 0 9px}.ely-auth-dialog input{display:block;width:100%;height:43px;padding:0 13px;color:#eee;background:#252525;border:0;border-radius:9px;box-sizing:border-box;outline-offset:3px}.ely-auth-error{font-size:12px;line-height:1.6;color:#b99;min-height:20px;margin:16px 0 10px}.ely-auth-cancel{display:block;margin:18px auto 0;background:none;border:0;color:#888;font-size:12px;cursor:pointer}.ely-password-note{text-align:center;font-size:10px;color:#666;line-height:1.7;margin:24px 0 0}.ely-auth-dialog [hidden],.account-provider-details[hidden]{display:none!important}
-.ely-signup{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:23px;font-size:12px;color:#777}.ely-signup button{border:0;background:none;padding:3px 0;color:#ddd;font-size:12px;font-weight:550;cursor:pointer}.ely-signup button:hover{color:#fff;text-decoration:underline}
+.ely-login-card{margin-top:12px}.provider-section-label{display:block;font-size:12px;font-weight:550;color:light-dark(#606368,#888);margin:23px 0 12px}.provider-source{display:flex;align-items:center;gap:12px;padding:15px;background:light-dark(#e9ecf1,#222);border-radius:12px}.provider-source>img{width:33px;height:33px;object-fit:contain}.provider-source>div{display:flex;flex:1;flex-direction:column;gap:6px}.provider-source strong{font-size:13px;font-weight:650}.provider-source>div>span{font-size:11px;color:light-dark(#606368,#888);line-height:1.5}.provider-bound{font-size:9px;color:light-dark(#717479,#777)}.ely-form-brand{display:block;width:128px;height:45px;object-fit:contain;object-position:left;margin:0 0 20px}.ely-auth-dialog h1{font-size:28px;letter-spacing:-.8px;margin:0 0 11px}.ely-auth-intro{font-size:13px;color:light-dark(#606368,#888);margin:0 0 24px}.ely-auth-dialog form>label,.ely-auth-dialog #ely-totp-group>label{display:block;font-size:12px;color:light-dark(#45484d,#aaa);margin:17px 0 9px}.ely-auth-dialog input{display:block;width:100%;height:43px;padding:0 13px;color:light-dark(#1f2227,#eee);background:light-dark(#e6e9ee,#252525);border:0;border-radius:9px;box-sizing:border-box;outline-offset:3px}.ely-auth-error{font-size:12px;line-height:1.6;color:#b99;min-height:20px;margin:16px 0 10px}.ely-auth-cancel{display:block;margin:18px auto 0;background:none;border:0;color:light-dark(#606368,#888);font-size:12px;cursor:pointer}.ely-password-note{text-align:center;font-size:10px;color:light-dark(#909398,#666);line-height:1.7;margin:24px 0 0}.ely-auth-dialog [hidden],.account-provider-details[hidden]{display:none!important}
+.ely-signup{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:23px;font-size:12px;color:light-dark(#717479,#777)}.ely-signup button{border:0;background:none;padding:3px 0;color:light-dark(#2a2d32,#ddd);font-size:12px;font-weight:550;cursor:pointer}.ely-signup button:hover{color:light-dark(#14171c,#fff);text-decoration:underline}
 #avatar,#account-avatar{overflow:hidden}#avatar img,#account-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .account-stack {
   position: relative;
@@ -69,8 +69,8 @@
   place-items: center;
   overflow: hidden;
   border-radius: 50%;
-  background: #303030;
-  color: #eee;
+  background: light-dark(#dcdfe4,#303030);
+  color: light-dark(#1f2227,#eee);
   font-size: 24px;
   font-weight: 700;
   transition: transform .24s, filter .17s;
@@ -82,15 +82,15 @@
   box-shadow: 0 0 0 2px #171717;
   filter: brightness(.72);
 }
-.account-stack.expanded .account-choice:hover .account-choice-avatar {background: #444}
+.account-stack.expanded .account-choice:hover .account-choice-avatar {background: light-dark(#c5c8cd,#444)}
 .account-stack.expanded .account-choice[aria-pressed=true] .account-choice-avatar {
-  outline: 2px solid #929292;
+  outline: 2px solid light-dark(#616469,#929292);
   outline-offset: 2px;
 }
 .account-choice-name {
   max-width: 100%;
   overflow: hidden;
-  color: #aaa;
+  color: light-dark(#45484d,#aaa);
   font-size: 11px;
   font-weight: 600;
   text-overflow: ellipsis;
@@ -108,8 +108,8 @@
   border-radius: 50%;
   transition: background-color .17s;
 }
-.account-stack.expanded .account-add-icon {background: #242424}
-.account-stack.expanded .account-choice-add:not(:disabled):hover .account-add-icon {background: #444}
+.account-stack.expanded .account-add-icon {background: light-dark(#e7eaef,#242424)}
+.account-stack.expanded .account-choice-add:not(:disabled):hover .account-add-icon {background: light-dark(#c5c8cd,#444)}
 .account-add-mark {
   width: 24px;
   height: 24px;
@@ -141,16 +141,16 @@
   padding: 0;
   display: grid;
   place-items: center;
-  border: 2px solid #171717;
+  border: 2px solid light-dark(#f2f5fa,#171717);
   border-radius: 50%;
-  background: #393939;
-  color: #ddd;
+  background: light-dark(#d2d5da,#393939);
+  color: light-dark(#2a2d32,#ddd);
   font-size: 13px;
   line-height: 1;
   visibility: hidden;
 }
 .account-stack.expanded .account-choice-remove {visibility: visible}
-.account-choice-remove:hover {background: #683b3b; color: #fff}
+.account-choice-remove:hover {background: #683b3b; color: light-dark(#14171c,#fff)}
 .account-stack.expanded.overflow .account-choices {
   display: flex;
   gap: 3px;
@@ -168,7 +168,7 @@
   --account-card-width:min(440px,calc(100vw - 40px));
   --account-details-width:322px;
   --account-card-radius:22px;
-  --account-card-surface:#141414;
+  --account-card-surface:light-dark(#f1f4f9,#141414);
   width:max-content;
   max-width:calc(100vw - 40px);
   height: fit-content;
@@ -245,23 +245,23 @@
 #account-profile-card > .account-close {z-index:1}
 #account-details-toggle {right:52px;--wails-draggable:no-drag}
 #account-details-toggle[hidden] {display:none}
-#account-details-toggle[aria-expanded="true"] {color:var(--launcher-accent,#eee)}
+#account-details-toggle[aria-expanded="true"] {color:var(--launcher-accent,light-dark(#1f2227,#eee))}
 #account-details-toggle svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .account-details-heading {display:flex;align-items:center;gap:11px;min-width:0}
 .account-details-heading > div {min-width:0}
 .account-details-heading h2 {margin:0;font-size:calc(18px * var(--text-scale,1));font-weight:var(--text-weight,700)}
 .account-details-heading p {margin:4px 0 0;overflow-wrap:anywhere}
-.account-details-mark {display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:var(--button-radius,10px);background:var(--profile-tile,#242424)}
+.account-details-mark {display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:var(--button-radius,10px);background:var(--profile-tile,light-dark(#e7eaef,#242424))}
 .account-details-mark img {width:21px;height:21px;filter:var(--profile-tile-logo,none)}
 .account-details-facts {display:grid;gap:7px;margin:0}
 .account-details-facts > div {
   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-items:baseline;
   padding:9px 11px;border-radius:var(--button-radius,9px);
-  background:var(--profile-tile,#222);color:var(--profile-control-ink,inherit)
+  background:var(--profile-tile,light-dark(#e9ecf1,#222));color:var(--profile-control-ink,inherit)
 }
-.account-details-heading p,.account-details-facts dt,.account-details-badges h3 {color:var(--profile-secondary,var(--custom-muted,#aaa));font-size:calc(12px * var(--text-scale,1))}
+.account-details-heading p,.account-details-facts dt,.account-details-badges h3 {color:var(--profile-secondary,var(--custom-muted,light-dark(#45484d,#aaa)));font-size:calc(12px * var(--text-scale,1))}
 .account-details-facts dd {margin:0;font-size:calc(14px * var(--text-scale,1));font-weight:var(--text-weight,680);font-variant-numeric:tabular-nums}
-.account-details-facts small {grid-column:1 / -1;font-size:calc(11px * var(--text-scale,1));color:var(--profile-secondary,var(--custom-muted,#aaa))}
+.account-details-facts small {grid-column:1 / -1;font-size:calc(11px * var(--text-scale,1));color:var(--profile-secondary,var(--custom-muted,light-dark(#45484d,#aaa)))}
 .account-details-section {
   --account-chart-line:color-mix(in srgb,currentColor 12%,transparent);
   padding-top:11px;border-top:1px solid var(--account-chart-line);
@@ -285,8 +285,8 @@ html[data-launcher-accent] #account-details-card {--profile-chart-minecraft-defa
   background-image:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),color-mix(in srgb,currentColor 16%,transparent) calc(25% - 1px) 25%);
 }
 .account-details-track span {display:block;width:0;height:100%;border-radius:inherit;background:var(--series-color);transition:width .3s ease}
-.account-details-average {padding:5px 0 0;color:var(--profile-secondary,var(--custom-muted,#aaa))}
-.account-details-average strong {color:var(--profile-auto-ink,var(--custom-text,#eee))}
+.account-details-average {padding:5px 0 0;color:var(--profile-secondary,var(--custom-muted,light-dark(#45484d,#aaa)))}
+.account-details-average strong {color:var(--profile-auto-ink,var(--custom-text,light-dark(#1f2227,#eee)))}
 .account-milestones progress {appearance:none;height:4px}
 .account-milestones progress::-webkit-progress-bar {background:transparent}
 .account-milestones progress::-webkit-progress-value {border-radius:4px;background:var(--series-color)}
@@ -322,8 +322,8 @@ html[data-launcher-accent] #account-details-card {--profile-chart-minecraft-defa
   margin: 3px 0 10px;
   padding: 6px 9px;
   border-radius: 7px;
-  background: #222;
-  color: #b2b2b2;
+  background: light-dark(#e9ecf1,#222);
+  color: light-dark(#494c51,#b2b2b2);
   font: 11px Consolas,monospace;
   display: flex;
   align-items: center;
@@ -331,9 +331,9 @@ html[data-launcher-accent] #account-details-card {--profile-chart-minecraft-defa
 }
 .account-add-dialog h1 {font-size: 22px; margin: 0 0 20px; letter-spacing: -.5px}
 #account-add-dialog {
-  --add-surface: #181818;
-  --add-control: #232323;
-  --add-control-ink: #ededed;
+  --add-surface: light-dark(#f1f4f9,#181818);
+  --add-control: light-dark(#e8ebf0,#232323);
+  --add-control-ink: light-dark(#202328,#ededed);
   --add-control-hover: color-mix(in srgb,var(--add-control) 89%,var(--add-control-ink));
   --add-control-muted: color-mix(in srgb,var(--add-control-ink) 72%,var(--add-control));
   --add-muted: color-mix(in srgb,currentColor 73%,var(--add-surface));
@@ -394,7 +394,7 @@ html[data-launcher-accent] #account-details-card {--profile-chart-minecraft-defa
 .account-local-row {display: flex; flex-wrap: wrap; gap: 8px}
 .account-local-row input {min-width: 0; flex: 1 1 100px; padding: 9px 10px; border: 0; border-radius: var(--button-radius,9px); background: var(--add-control-hover); color: inherit}
 .account-local-row input::placeholder {color: var(--add-control-muted)}
-.account-local-row button {padding: 9px 12px; border-radius: var(--button-radius,9px); background: var(--launcher-accent,#ededed); color: var(--launcher-accent-text,#191919); font-weight: 650}
+.account-local-row button {padding: 9px 12px; border-radius: var(--button-radius,9px); background: var(--launcher-accent,light-dark(#202328,#ededed)); color: var(--launcher-accent-text,light-dark(#f1f4f9,#191919)); font-weight: 650}
 #account-local-error {color: inherit; margin: 8px 0 0; font-size: calc(12px * var(--text-scale,1))}
 #account-local-error:empty {display: none}
 @media(prefers-reduced-motion:reduce) {.account-method-chevron {transition: none}}
@@ -406,57 +406,57 @@ html[data-launcher-accent] #account-details-card {--profile-chart-minecraft-defa
 #account-dialog {user-select: none; -webkit-user-select: none}
 #account-dialog img,#account-button img {-webkit-user-drag: none}
 #account-id-value {user-select: text; -webkit-user-select: text}
-#account-id-copy {padding: 0 3px; font-size: 14px; line-height: 1; color: #aaa}
-#account-id-copy:hover {color: #eee}
+#account-id-copy {padding: 0 3px; font-size: 14px; line-height: 1; color: light-dark(#45484d,#aaa)}
+#account-id-copy:hover {color: light-dark(#1f2227,#eee)}
 #account-dialog .account-id::before {content: 'ID · '; user-select: none; -webkit-user-select: none}
 
 .microsoft-wordmark {display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 650}
 .microsoft-wordmark img {width: 19px; height: 19px; flex: none; pointer-events: none}
 .account-add-note {margin: 12px 0 0; font-size: calc(12px * var(--text-scale,1)); line-height: 1.5; color: var(--add-muted)}
-.microsoft-login-status {font-size: 12px; line-height: 1.5; margin: 10px 0 0; color: #d5d5d5}
+.microsoft-login-status {font-size: 12px; line-height: 1.5; margin: 10px 0 0; color: light-dark(#303338,#d5d5d5)}
 #account-add-dialog .microsoft-login-status {color: var(--add-muted); font-size: calc(12px * var(--text-scale,1))}
-#microsoft-device-dialog > p:first-of-type {font-size: 13px; line-height: 1.5; color: #aaa}
-.microsoft-code {display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px; border-radius: 9px; background: #252525; margin: 12px 0 16px}
+#microsoft-device-dialog > p:first-of-type {font-size: 13px; line-height: 1.5; color: light-dark(#45484d,#aaa)}
+.microsoft-code {display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px; border-radius: 9px; background: light-dark(#e6e9ee,#252525); margin: 12px 0 16px}
 .microsoft-code code {font-size: 20px; letter-spacing: .05em; user-select: text}
-.microsoft-code button {border: 0; border-radius: 6px; padding: 6px 9px; background: #383838; color: #eee; font-size: 12px; cursor: pointer}
+.microsoft-code button {border: 0; border-radius: 6px; padding: 6px 9px; background: light-dark(#d3d6db,#383838); color: light-dark(#1f2227,#eee); font-size: 12px; cursor: pointer}
 #microsoft-device-dialog .ely-auth-cancel {margin: 8px 0 0}
 .account-brand-line { display: flex; align-items: center; justify-content: center; gap: 3px; }
 .account-brand-line:has(.account-web-settings:not([hidden])) { padding-left: 27px; }
-.account-web-settings { display: grid; width: 24px; height: 24px; place-items: center; padding: 0; border-radius: 7px; color: #a0a0a0; }
-.account-web-settings:hover { background: #292929; color: #eee; }
+.account-web-settings { display: grid; width: 24px; height: 24px; place-items: center; padding: 0; border-radius: 7px; color: light-dark(#4c4f54,#a0a0a0); }
+.account-web-settings:hover { background: light-dark(#e3e6eb,#292929); color: light-dark(#1f2227,#eee); }
 .account-web-settings svg { width: 14px; height: 14px; }
 .account-activity { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 18px; }
-.account-activity > div { min-width: 0; padding: 11px 13px; border-radius: 10px; background: #212121; }
-.account-activity dt { color: #a0a0a0; font-size: 11px; }
-.account-activity dd { margin: 4px 0 0; color: #ededed; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.account-activity > div { min-width: 0; padding: 11px 13px; border-radius: 10px; background: light-dark(#eaedf2,#212121); }
+.account-activity dt { color: light-dark(#4c4f54,#a0a0a0); font-size: 11px; }
+.account-activity dd { margin: 4px 0 0; color: light-dark(#202328,#ededed); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .account-web-settings[hidden], .account-activity[hidden] { display: none; }
 
-.account-email{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 10px;margin:0 0 10px;border-radius:8px;background:#222;color:#aaa;font-size:12px}
+.account-email{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 10px;margin:0 0 10px;border-radius:8px;background:light-dark(#e9ecf1,#222);color:light-dark(#45484d,#aaa);font-size:12px}
 .account-email[hidden]{display:none}
-.account-email strong{min-width:0;color:#ddd;text-align:right;overflow-wrap:anywhere;font-weight:600}
+.account-email strong{min-width:0;color:light-dark(#2a2d32,#ddd);text-align:right;overflow-wrap:anywhere;font-weight:600}
 .account-display-name{display:flex;align-items:center;gap:6px;min-width:0}
 .account-display-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .account-role-badge{display:block;flex:none;width:1.08em;height:1.08em;object-fit:contain}
 #account-title.account-display-name{max-width:100%}
-.account-badge-hint{position:fixed;inset:auto;display:flex;flex-direction:column;gap:3px;width:max-content;max-width:min(250px,calc(100vw - 20px));margin:0;padding:9px 11px;border:1px solid rgb(255 255 255 / .1);border-radius:9px;background:#242424;color:#eee;box-shadow:0 8px 24px #0007;font:inherit;font-size:12px;line-height:1.35;pointer-events:none}
-.account-badge-hint strong{font-weight:650;color:#f1f1f1}
-.account-badge-hint span{color:#aaa}
+.account-badge-hint{position:fixed;inset:auto;display:flex;flex-direction:column;gap:3px;width:max-content;max-width:min(250px,calc(100vw - 20px));margin:0;padding:9px 11px;border:1px solid light-dark(rgb(28 34 45 / .1),rgb(255 255 255 / .1));border-radius:9px;background:light-dark(#e7eaef,#242424);color:light-dark(#1f2227,#eee);box-shadow:0 8px 24px #0007;font:inherit;font-size:12px;line-height:1.35;pointer-events:none}
+.account-badge-hint strong{font-weight:650;color:light-dark(#1d2025,#f1f1f1)}
+.account-badge-hint span{color:light-dark(#45484d,#aaa)}
 .account-badge-hint:not(:popover-open){display:none}
 
 .account-dialog.account-deletion-dialog{width:min(410px,calc(100vw - 32px));padding:26px;max-height:calc(100dvh - 32px);overflow:auto;text-align:left}
 .account-deletion-heading{display:flex;align-items:center;gap:8px;margin-bottom:20px}
 .account-deletion-brand{display:block;width:92px;height:auto}
 .account-deletion-mark{position:relative;flex:none;width:22px;height:22px;border-radius:50%;background:#dc343e}
-.account-deletion-mark::before,.account-deletion-mark::after{content:"";position:absolute;inset:0;margin:auto;width:10px;height:2px;border-radius:2px;background:#fff;transform:rotate(45deg)}
+.account-deletion-mark::before,.account-deletion-mark::after{content:"";position:absolute;inset:0;margin:auto;width:10px;height:2px;border-radius:2px;background:light-dark(#14171c,#fff);transform:rotate(45deg)}
 .account-deletion-mark::after{transform:rotate(-45deg)}
 .account-deletion-dialog h1{font-size:23px;line-height:1.2;margin:0}
-.account-deletion-dialog p{font-size:13px;line-height:1.5;color:var(--ui-muted,#aaa);margin:10px 0}
-.account-deletion-dialog .account-deletion-user{color:var(--ui-text,#ececec);font-weight:650}
-.account-deletion-reason{background:var(--ui-control,#272727);padding:12px 14px;border-radius:9px;margin-top:16px}
-.account-deletion-reason h2{font-size:12px;margin:0;color:var(--ui-muted,#aaa)}
-.account-deletion-reason p{white-space:pre-wrap;overflow-wrap:anywhere;max-height:140px;overflow:auto;margin:4px 0 0;color:var(--ui-text,#ececec)}
+.account-deletion-dialog p{font-size:13px;line-height:1.5;color:var(--ui-muted,light-dark(#45484d,#aaa));margin:10px 0}
+.account-deletion-dialog .account-deletion-user{color:var(--ui-text,light-dark(#202328,#ececec));font-weight:650}
+.account-deletion-reason{background:var(--ui-control,light-dark(#e5e8ed,#272727));padding:12px 14px;border-radius:9px;margin-top:16px}
+.account-deletion-reason h2{font-size:12px;margin:0;color:var(--ui-muted,light-dark(#45484d,#aaa))}
+.account-deletion-reason p{white-space:pre-wrap;overflow-wrap:anywhere;max-height:140px;overflow:auto;margin:4px 0 0;color:var(--ui-text,light-dark(#202328,#ececec))}
 .account-deletion-links{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
-.account-deletion-links button{padding:8px 11px;border-radius:7px;background:var(--ui-control,#272727);color:var(--ui-text,#ececec)}
-.account-deletion-links button:hover{background:var(--ui-control-hover,#333)}
+.account-deletion-links button{padding:8px 11px;border-radius:7px;background:var(--ui-control,light-dark(#e5e8ed,#272727));color:var(--ui-text,light-dark(#202328,#ececec))}
+.account-deletion-links button:hover{background:var(--ui-control-hover,light-dark(#d9dce1,#333))}
 .account-deletion-dialog .account-deletion-error:empty{display:none}
 .account-deletion-dialog .account-deletion-error{color:#f39b95}
