@@ -31,7 +31,7 @@ body:has(.nav.active[data-page="workshop"]) {
   --glow-middle: #965abd;
   --glow-end: #5b6ab5;
 }
-html:not([data-profile-gradient-off]) #account-dialog[open] {
+html:not([data-profile-gradient-off]) #account-dialog[open] :is(#account-profile-card,#account-details-card) {
   --glow-start: var(--avatar-glow-start,#a167b5);
   --glow-middle: var(--avatar-glow-middle,#9c5fb3);
   --glow-end: var(--avatar-glow-end,#78378c);
@@ -45,5 +45,5 @@ html:not([data-profile-gradient-off]) #account-dialog[open] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body, html:not([data-profile-gradient-off]) #account-dialog[open] {transition: none}
+  body, html:not([data-profile-gradient-off]) #account-dialog[open] :is(#account-profile-card,#account-details-card) {transition: none}
 }
