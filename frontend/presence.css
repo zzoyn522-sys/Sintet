@@ -105,8 +105,24 @@
   border-radius: 10px;
   background: #85858513;
 }
-html:not([data-launcher-panels]) #home :is(.launch-settings,.rich-presence) {background-color:#141414}
-html:not([data-launcher-panels]) #home :is(.panel-heading,.launchbar) {background-color:#181818}
+html:not([data-launcher-panels]) #home {
+  --home-heading-height: 57px;
+}
+html[data-compact-layout]:not([data-launcher-panels]) #home {
+  --home-heading-height: 44px;
+}
+html:not([data-launcher-panels]) #home :is(.launch-settings,.rich-presence) {
+  background: linear-gradient(transparent var(--home-heading-height), #141414 0);
+}
+html:not([data-launcher-panels]) #home :is(.launch-settings-heading,.presence-heading) {
+  height: var(--home-heading-height);
+  background-color: #181818d1;
+  backdrop-filter: blur(10px);
+}
+html:not([data-launcher-panels]) #home .launchbar {
+  background-color: #141414ed;
+  backdrop-filter: blur(14px);
+}
 html:not([data-launcher-panels]) #home .presence-friends .presence-friend {background-color:#85858510}
 .presence-friend .friend-avatar {width: 37px; height: 37px; border-radius: 9px}
 .presence-friend .friend-details {gap: 3px}
