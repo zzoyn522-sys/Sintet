@@ -203,7 +203,7 @@
 }
 .account-details-inner {display:flex;min-height:0;min-width:0}
 #account-details-card {
-  display:flex;flex:none;flex-direction:column;gap:17px;
+  display:flex;flex:none;flex-direction:column;gap:12px;
   width:var(--account-details-width);margin-left:12px;padding:22px;
   transform:translateX(-8px);
   transition:transform .26s cubic-bezier(.2,.75,.25,1);
@@ -223,7 +223,28 @@
 .account-details-facts {display:grid;gap:7px;margin:0}
 .account-details-facts > div {padding:10px 12px;border-radius:var(--button-radius,9px);background:var(--profile-tile,#222);color:var(--profile-control-ink,inherit)}
 .account-details-heading p,.account-details-facts dt,.account-details-badges h3 {color:var(--profile-secondary,var(--custom-muted,#aaa));font-size:calc(12px * var(--text-scale,1))}
-.account-details-facts dd {margin:4px 0 0;font-size:calc(14px * var(--text-scale,1));font-weight:var(--text-weight,680);font-variant-numeric:tabular-nums}
+.account-details-facts dd {margin:4px 0;font-size:calc(17px * var(--text-scale,1));font-weight:var(--text-weight,680);font-variant-numeric:tabular-nums}
+.account-details-facts small {font-size:calc(11px * var(--text-scale,1));color:var(--profile-secondary,var(--custom-muted,#aaa))}
+.account-details-section h3,.account-details-badges h3 {margin:0 0 7px;font-size:calc(12px * var(--text-scale,1));font-weight:var(--text-weight,650)}
+.account-details-chart,.account-milestones {
+  display:grid;gap:6px;padding:10px 12px;border-radius:var(--button-radius,9px);
+  background:var(--profile-tile,#222);color:var(--profile-control-ink,inherit);
+}
+.account-details-stat,.account-details-average {display:flex;align-items:baseline;justify-content:space-between;gap:9px;font-size:calc(11px * var(--text-scale,1))}
+.account-details-stat > span,.account-details-average > span {min-width:0;overflow-wrap:anywhere}
+.account-details-stat strong,.account-details-average strong {text-align:right;font-variant-numeric:tabular-nums;font-weight:var(--text-weight,680)}
+.account-details-track,.account-milestones progress {
+  display:block;width:100%;height:4px;overflow:hidden;border:0;border-radius:4px;
+  background:color-mix(in srgb,currentColor 13%,transparent);
+}
+.account-details-track + .account-details-stat {margin-top:4px}
+.account-details-track span {display:block;width:0;height:100%;border-radius:inherit;background:var(--launcher-accent,#ededed);transition:width .3s ease}
+.account-details-track [data-activity-bar="launcher"] {opacity:.5}
+.account-details-average {margin-top:3px;padding-top:7px;border-top:1px solid color-mix(in srgb,currentColor 13%,transparent)}
+.account-milestones {gap:8px}
+.account-milestones progress {appearance:none;margin-top:5px}
+.account-milestones progress::-webkit-progress-bar {background:transparent}
+.account-milestones progress::-webkit-progress-value {border-radius:4px;background:var(--launcher-accent,#ededed)}
 .account-details-badges h3 {margin:0 0 9px;font-weight:var(--text-weight,600)}
 .account-details-badges > div {display:flex;flex-wrap:wrap;gap:9px}
 .account-details-badges img {width:22px;height:22px;object-fit:contain}
@@ -236,7 +257,7 @@
   .account-details-inner {overflow:hidden}
 }
 @media (prefers-reduced-motion:reduce){
-  #account-details,#account-details-card {transition:none!important;transform:none}
+  #account-details,#account-details-card,.account-details-track span {transition:none!important;transform:none}
 }
 @keyframes account-profile-fade {from {opacity:0} to {opacity:1}}
 .account-audio-wave{opacity:var(--profile-wave-alpha,1);position:absolute;inset:0 0 auto;width:100%;height:130px;pointer-events:none;border-radius:inherit}

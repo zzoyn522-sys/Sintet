@@ -822,6 +822,13 @@ Object.assign(window.SintetLanguageCatalog, {
  "О профиле":["About this profile","О профиле","Про профіль","Sobre o perfil","Acerca del perfil"],
  "В Sintet с":["On Sintet since","В Sintet с","У Sintet з","No Sintet desde","En Sintet desde"],
  "Значки профиля":["Profile badges","Значки профиля","Значки профілю","Emblemas do perfil","Insignias del perfil"],
+ "Возраст аккаунта":["Account age","Возраст аккаунта","Вік облікового запису","Idade da conta","Antigüedad de la cuenta"],
+ "Время активности":["Activity time","Время активности","Час активності","Tempo de atividade","Tiempo de actividad"],
+ "Среднее в Minecraft за день с регистрации":["Average daily Minecraft time since sign-up","Среднее в Minecraft за день с регистрации","Середній час у Minecraft за день з реєстрації","Média diária no Minecraft desde o registo","Media diaria en Minecraft desde el registro"],
+ "Следующие значки":["Next badges","Следующие значки","Наступні значки","Próximos emblemas","Próximas insignias"],
+ "Все ступени пройдены":["All tiers reached","Все ступени пройдены","Усі рівні пройдено","Todos os níveis concluídos","Todos los niveles completados"],
+ "Прогресс значка Minecraft":["Minecraft badge progress","Прогресс значка Minecraft","Прогрес значка Minecraft","Progresso do emblema do Minecraft","Progreso de la insignia de Minecraft"],
+ "Прогресс значка лаунчера":["Launcher badge progress","Прогресс значка лаунчера","Прогрес значка лаунчера","Progresso do emblema do launcher","Progreso de la insignia del lanzador"],
  "Создать сборку из версии":["Create modpack from version","Создать сборку из версии","Створити збірку з версії","Criar modpack a partir da versão","Crear modpack a partir de la versión"],
  "Сборка создана":["Modpack created","Сборка создана","Збірку створено","Modpack criado","Modpack creado"],
  "Миры, моды и настройки будут скопированы в отдельную сборку. Исходная версия останется на месте. Копии файлов займут дополнительное место на диске.":["Worlds, mods, and settings will be copied into a separate modpack. The original installation stays in place. The copies will use additional disk space.","Миры, моды и настройки будут скопированы в отдельную сборку. Исходная версия останется на месте. Копии файлов займут дополнительное место на диске.","Світи, моди й налаштування буде скопійовано в окрему збірку. Початкова версія залишиться на місці. Копії займуть додаткове місце на диску.","Os mundos, mods e definições serão copiados para um modpack separado. A instalação original mantém-se. As cópias ocupam espaço adicional no disco.","Los mundos, mods y ajustes se copiarán en un modpack separado. La instalación original se conserva. Las copias ocuparán espacio adicional en el disco."]

@@ -165,11 +165,26 @@
     <span class="account-details-mark"><img src="assets/brand/sintet-id-icon-light.svg" alt=""></span>
     <div><h2 id="account-details-title">О профиле</h2><p data-account-details-handle data-no-translate>Sintet ID</p></div>
    </header>
-   <dl class="account-details-facts">
-    <div data-account-date-row hidden><dt>В Sintet с</dt><dd data-account-date data-no-translate></dd></div>
-    <div><dt>В Minecraft</dt><dd data-account-minecraft>–</dd></div>
-    <div><dt>В лаунчере</dt><dd data-account-launcher>–</dd></div>
+   <dl class="account-details-facts" data-account-date-row hidden>
+    <div><dt>Возраст аккаунта</dt><dd data-account-age data-no-translate></dd><small><span>В Sintet с</span> <time data-account-date data-no-translate></time></small></div>
    </dl>
+   <section class="account-details-section" aria-labelledby="account-activity-title">
+    <h3 id="account-activity-title">Время активности</h3>
+    <div class="account-details-chart">
+     <div class="account-details-stat"><span>В Minecraft</span><strong data-account-minecraft data-no-translate>–</strong></div>
+     <div class="account-details-track" aria-hidden="true"><span data-activity-bar="minecraft"></span></div>
+     <div class="account-details-stat"><span>В лаунчере</span><strong data-account-launcher data-no-translate>–</strong></div>
+     <div class="account-details-track" aria-hidden="true"><span data-activity-bar="launcher"></span></div>
+     <div class="account-details-average" hidden><span>Среднее в Minecraft за день с регистрации</span><strong data-account-average data-no-translate></strong></div>
+    </div>
+   </section>
+   <section class="account-details-section" aria-labelledby="account-milestones-title" hidden>
+    <h3 id="account-milestones-title">Следующие значки</h3>
+    <div class="account-milestones">
+     <div data-time-milestone="minecraft"><div class="account-details-stat"><span>Minecraft</span><strong></strong></div><progress max="1" aria-label="Прогресс значка Minecraft"></progress></div>
+     <div data-time-milestone="launcher"><div class="account-details-stat"><span>Лаунчер</span><strong></strong></div><progress max="1" aria-label="Прогресс значка лаунчера"></progress></div>
+    </div>
+   </section>
    <div class="account-details-badges" hidden><h3>Значки профиля</h3><div></div></div>
    <button type="button" class="account-done account-details-settings">Настройки Sintet ID</button>
   </section>
@@ -179,11 +194,17 @@
  profileCard.append(document.querySelector('#account-close'),detailsToggle,content);
  dialog.append(profileCard,details);
  const detailsDate=details.querySelector('[data-account-date]');
+ const detailsAge=details.querySelector('[data-account-age]');
+ const average=details.querySelector('.account-details-average');
+ const milestoneSection=details.querySelector('[aria-labelledby="account-milestones-title"]');
  const detailsBadges=details.querySelector('.account-details-badges');
  const minecraftTimes=[document.querySelector('#account-time-minecraft'),details.querySelector('[data-account-minecraft]')];
  const launcherTimes=[document.querySelector('#account-time-launcher'),details.querySelector('[data-account-launcher]')];
  let detailBadgeKey='';
+ let registrationDate=null;
  let activityAccount='',activityPending=false,activityTimer;
+ const dayMs=86400000,hourMs=3600000;
+ const timeMilestones=[24,100,500];
 
  function setDetailsOpen(open){
   if(open&&detailsToggle.hidden)return;
@@ -195,12 +216,27 @@
  detailsToggle.addEventListener('click',()=>setDetailsOpen(!dialog.hasAttribute('data-details-open')));
  details.querySelector('.account-details-settings').addEventListener('click',()=>settingsLink.click());
 
+ function accountAge(date,now=new Date()){
+  const lang=document.documentElement.lang;
+  const unit=(value,name)=>new Intl.NumberFormat(lang,{style:'unit',unit:name,unitDisplay:'long'}).format(value);
+  let months=(now.getUTCFullYear()-date.getUTCFullYear())*12+now.getUTCMonth()-date.getUTCMonth();
+  const monthEnd=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,0)).getUTCDate();
+  if(now.getUTCDate()<Math.min(date.getUTCDate(),monthEnd))months--;
+  const years=Math.floor(Math.max(0,months)/12);
+  const remainder=Math.max(0,months)%12;
+  const parts=[years&&unit(years,'year'),remainder&&unit(remainder,'month')].filter(Boolean);
+  return parts.length?parts.join(' · '):unit(Math.max(0,Math.floor((now-date)/dayMs)),'day');
+ }
  function syncDetails(lobby){
   details.querySelector('[data-account-details-handle]').textContent=account?.handle?'@'+account.handle:'Sintet ID';
   const created=account?.created_at?new Date(account.created_at):null;
-  const hasDate=created&&Number.isFinite(created.getTime());
-  detailsDate.parentElement.hidden=!hasDate;
-  detailsDate.textContent=hasDate?new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'long'}).format(created):'';
+  registrationDate=created&&Number.isFinite(created.getTime())&&created<=new Date()?created:null;
+  detailsDate.closest('dl').hidden=!registrationDate;
+  if(registrationDate){
+   detailsAge.textContent=accountAge(registrationDate);
+   detailsDate.dateTime=registrationDate.toISOString();
+   detailsDate.textContent=new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'medium'}).format(registrationDate);
+  }
   const badges=[...new Set(lobby?.badges||[])].filter(id=>badgeCatalog.has(id));
   const key=JSON.stringify([badges.map(id=>badgeCatalog.get(id)),document.documentElement.lang]);
   if(key===detailBadgeKey)return;
@@ -219,6 +255,29 @@
   return window.SintetLanguage.formatDuration(minutes,{lessThanMinute:milliseconds>0&&minutes===0});
  }
 
+ function renderActivityDetails(totals){
+  const values={minecraft:Math.max(0,Number(totals?.minecraftMs)||0),launcher:Math.max(0,Number(totals?.launcherMs)||0)};
+  const scale=Math.max(1,...Object.values(values));
+  const elapsed=registrationDate?(Date.now()-registrationDate.getTime())/dayMs:0;
+  average.hidden=!totals||elapsed<1;
+  if(!average.hidden){
+   const daily=formatTime(values.minecraft/elapsed);
+   const value=average.querySelector('strong');
+   if(value.textContent!==daily)value.textContent=daily;
+  }
+  milestoneSection.hidden=!totals;
+  for(const [kind,value] of Object.entries(values)){
+   const bar=details.querySelector('[data-activity-bar="'+kind+'"]');
+   bar.style.width=value/scale*100+'%';
+   const milestone=details.querySelector('[data-time-milestone="'+kind+'"]');
+   const targetHours=timeMilestones.find(hours=>value<hours*hourMs);
+   const label=milestone.querySelector('strong');
+   const text=targetHours?formatTime(targetHours*hourMs):translate('Все ступени пройдены');
+   if(label.textContent!==text)label.textContent=text;
+   milestone.querySelector('progress').value=targetHours?value/(targetHours*hourMs):1;
+  }
+ }
+
  async function refreshActivity(){
   if(activityPending||!dialog.open||!activityAccount)return;
   const id=activityAccount;
@@ -229,6 +288,7 @@
     const minecraft=formatTime(totals.minecraftMs),launcher=formatTime(totals.launcherMs);
     for(const node of minecraftTimes)if(node.textContent!==minecraft)node.textContent=minecraft;
     for(const node of launcherTimes)if(node.textContent!==launcher)node.textContent=launcher;
+    renderActivityDetails(totals);
    }
   }catch{}finally{
    activityPending=false;
@@ -313,6 +373,7 @@
   if(activityAccount!==statsID){
    activityAccount=statsID;
    for(const value of [...minecraftTimes,...launcherTimes])value.textContent='–';
+   renderActivityDetails(null);
    void refreshActivity();
   }
   void syncAvatarGlow(avatarURL);
