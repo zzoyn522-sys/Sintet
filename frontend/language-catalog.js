@@ -819,6 +819,9 @@ Object.assign(window.SintetLanguageCatalog, {
  "Время в лаунчере · 100 ч":["Launcher activity · 100 h","Время в лаунчере · 100 ч","Час у лаунчері · 100 год","Atividade no launcher · 100 h","Tiempo en el launcher · 100 h"],
  "Время в лаунчере · 500 ч":["Launcher activity · 500 h","Время в лаунчере · 500 ч","Час у лаунчері · 500 год","Atividade no launcher · 500 h","Tiempo en el launcher · 500 h"],
  "Действия":["Actions","Действия","Дії","Ações","Acciones"],
+ "О профиле":["About this profile","О профиле","Про профіль","Sobre o perfil","Acerca del perfil"],
+ "В Sintet с":["On Sintet since","В Sintet с","У Sintet з","No Sintet desde","En Sintet desde"],
+ "Значки профиля":["Profile badges","Значки профиля","Значки профілю","Emblemas do perfil","Insignias del perfil"],
  "Создать сборку из версии":["Create modpack from version","Создать сборку из версии","Створити збірку з версії","Criar modpack a partir da versão","Crear modpack a partir de la versión"],
  "Сборка создана":["Modpack created","Сборка создана","Збірку створено","Modpack criado","Modpack creado"],
  "Миры, моды и настройки будут скопированы в отдельную сборку. Исходная версия останется на месте. Копии файлов займут дополнительное место на диске.":["Worlds, mods, and settings will be copied into a separate modpack. The original installation stays in place. The copies will use additional disk space.","Миры, моды и настройки будут скопированы в отдельную сборку. Исходная версия останется на месте. Копии файлов займут дополнительное место на диске.","Світи, моди й налаштування буде скопійовано в окрему збірку. Початкова версія залишиться на місці. Копії займуть додаткове місце на диску.","Os mundos, mods e definições serão copiados para um modpack separado. A instalação original mantém-se. As cópias ocupam espaço adicional no disco.","Los mundos, mods y ajustes se copiarán en un modpack separado. La instalación original se conserva. Las copias ocuparán espacio adicional en el disco."]

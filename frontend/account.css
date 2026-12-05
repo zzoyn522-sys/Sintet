@@ -164,17 +164,83 @@
   transform: none;
 }
 #account-dialog {
+  --account-card-width:min(440px,calc(100vw - 40px));
+  --account-details-width:304px;
+  --account-card-radius:22px;
+  --account-card-surface:#141414;
+  width:max-content;
+  max-width:calc(100vw - 40px);
   height: fit-content;
   max-height: calc(100dvh - 32px);
+  padding:0;
+  background:transparent;
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #454545 transparent;
 }
+#account-dialog[open] {display:flex}
+#account-profile-card,#account-details-card {
+  position:relative;
+  box-sizing:border-box;
+  border-radius:var(--account-card-radius);
+  background:var(--account-card-surface);
+}
+#account-profile-card {flex:none;width:var(--account-card-width);padding:29px 28px 23px;overflow:hidden}
+#account-details {
+  display:flex;
+  flex:none;
+  width:0;
+  overflow:hidden;
+  opacity:0;
+  visibility:hidden;
+  transition:width .26s cubic-bezier(.2,.75,.25,1),opacity .18s ease,visibility .26s allow-discrete;
+}
+#account-dialog[data-details-open] #account-details {
+  width:calc(var(--account-details-width) + 12px);
+  opacity:1;
+  visibility:visible;
+}
+.account-details-inner {display:flex;min-height:0;min-width:0}
+#account-details-card {
+  display:flex;flex:none;flex-direction:column;gap:17px;
+  width:var(--account-details-width);margin-left:12px;padding:22px;
+  transform:translateX(-8px);
+  transition:transform .26s cubic-bezier(.2,.75,.25,1);
+}
+#account-dialog[data-details-open] #account-details-card {transform:none}
+#account-profile-card > .account-close {z-index:1}
+#account-details-toggle {right:52px;--wails-draggable:no-drag}
+#account-details-toggle[hidden] {display:none}
+#account-details-toggle[aria-expanded="true"] {color:var(--launcher-accent,#eee)}
+#account-details-toggle svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.account-details-heading {display:flex;align-items:center;gap:11px;min-width:0}
+.account-details-heading > div {min-width:0}
+.account-details-heading h2 {margin:0;font-size:calc(18px * var(--text-scale,1));font-weight:var(--text-weight,700)}
+.account-details-heading p {margin:4px 0 0;overflow-wrap:anywhere}
+.account-details-mark {display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:var(--button-radius,10px);background:var(--profile-tile,#242424)}
+.account-details-mark img {width:21px;height:21px;filter:var(--profile-tile-logo,none)}
+.account-details-facts {display:grid;gap:7px;margin:0}
+.account-details-facts > div {padding:10px 12px;border-radius:var(--button-radius,9px);background:var(--profile-tile,#222);color:var(--profile-control-ink,inherit)}
+.account-details-heading p,.account-details-facts dt,.account-details-badges h3 {color:var(--profile-secondary,var(--custom-muted,#aaa));font-size:calc(12px * var(--text-scale,1))}
+.account-details-facts dd {margin:4px 0 0;font-size:calc(14px * var(--text-scale,1));font-weight:var(--text-weight,680);font-variant-numeric:tabular-nums}
+.account-details-badges h3 {margin:0 0 9px;font-weight:var(--text-weight,600)}
+.account-details-badges > div {display:flex;flex-wrap:wrap;gap:9px}
+.account-details-badges img {width:22px;height:22px;object-fit:contain}
+.account-details-settings.account-done {margin:auto 0 0;min-height:39px;height:auto;padding:9px}
+@media (max-width:800px){
+  #account-dialog[open] {flex-direction:column}
+  #account-details,#account-dialog[data-details-open] #account-details {display:grid;width:var(--account-card-width);grid-template-rows:0fr;transition:grid-template-rows .26s ease,opacity .18s ease,margin-top .26s ease,visibility .26s allow-discrete}
+  #account-dialog[data-details-open] #account-details {grid-template-rows:1fr;margin-top:10px}
+  #account-details-card {width:100%;min-height:0;overflow:hidden;box-sizing:border-box;margin-left:0;transform:none}
+  .account-details-inner {overflow:hidden}
+}
+@media (prefers-reduced-motion:reduce){
+  #account-details,#account-details-card {transition:none!important;transform:none}
+}
 @keyframes account-profile-fade {from {opacity:0} to {opacity:1}}
 .account-audio-wave{opacity:var(--profile-wave-alpha,1);position:absolute;inset:0 0 auto;width:100%;height:130px;pointer-events:none;border-radius:inherit}
 #account-dialog-content{position:relative}
-#account-dialog>#account-close{z-index:1}
 @media (prefers-reduced-motion:no-preference) {
   #account-dialog[open] {animation:account-profile-fade .12s ease-out both}
 }

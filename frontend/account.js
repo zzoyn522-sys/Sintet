@@ -144,7 +144,75 @@
  let avatarHighlight='#ffffff';
  const activity=document.querySelector('#account-activity');
  const settingsLink=document.querySelector('#account-web-settings');
+ const content=document.querySelector('#account-dialog-content');
+ const detailsToggle=document.createElement('button');
+ detailsToggle.type='button';
+ detailsToggle.id='account-details-toggle';
+ detailsToggle.className='account-close';
+ detailsToggle.hidden=true;
+ detailsToggle.setAttribute('aria-label','О профиле');
+ detailsToggle.setAttribute('aria-expanded','false');
+ detailsToggle.setAttribute('aria-controls','account-details');
+ detailsToggle.title='О профиле';
+ detailsToggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M14 5v14M17 9h1m-1 4h1"/></svg>';
+ const details=document.createElement('div');
+ details.id='account-details';
+ details.inert=true;
+ details.setAttribute('aria-hidden','true');
+ details.innerHTML=`<div class="account-details-inner">
+  <section id="account-details-card" aria-labelledby="account-details-title">
+   <header class="account-details-heading">
+    <span class="account-details-mark"><img src="assets/brand/sintet-id-icon-light.svg" alt=""></span>
+    <div><h2 id="account-details-title">О профиле</h2><p data-account-details-handle data-no-translate>Sintet ID</p></div>
+   </header>
+   <dl class="account-details-facts">
+    <div data-account-date-row hidden><dt>В Sintet с</dt><dd data-account-date data-no-translate></dd></div>
+    <div><dt>В Minecraft</dt><dd data-account-minecraft>–</dd></div>
+    <div><dt>В лаунчере</dt><dd data-account-launcher>–</dd></div>
+   </dl>
+   <div class="account-details-badges" hidden><h3>Значки профиля</h3><div></div></div>
+   <button type="button" class="account-done account-details-settings">Настройки Sintet ID</button>
+  </section>
+ </div>`;
+ const profileCard=document.createElement('div');
+ profileCard.id='account-profile-card';
+ profileCard.append(document.querySelector('#account-close'),detailsToggle,content);
+ dialog.append(profileCard,details);
+ const detailsDate=details.querySelector('[data-account-date]');
+ const detailsBadges=details.querySelector('.account-details-badges');
+ const minecraftTimes=[document.querySelector('#account-time-minecraft'),details.querySelector('[data-account-minecraft]')];
+ const launcherTimes=[document.querySelector('#account-time-launcher'),details.querySelector('[data-account-launcher]')];
+ let detailBadgeKey='';
  let activityAccount='',activityPending=false,activityTimer;
+
+ function setDetailsOpen(open){
+  if(open&&detailsToggle.hidden)return;
+  dialog.toggleAttribute('data-details-open',open);
+  detailsToggle.setAttribute('aria-expanded',String(open));
+  details.setAttribute('aria-hidden',String(!open));
+  details.inert=!open;
+ }
+ detailsToggle.addEventListener('click',()=>setDetailsOpen(!dialog.hasAttribute('data-details-open')));
+ details.querySelector('.account-details-settings').addEventListener('click',()=>settingsLink.click());
+
+ function syncDetails(lobby){
+  details.querySelector('[data-account-details-handle]').textContent=account?.handle?'@'+account.handle:'Sintet ID';
+  const created=account?.created_at?new Date(account.created_at):null;
+  const hasDate=created&&Number.isFinite(created.getTime());
+  detailsDate.parentElement.hidden=!hasDate;
+  detailsDate.textContent=hasDate?new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'long'}).format(created):'';
+  const badges=[...new Set(lobby?.badges||[])].filter(id=>badgeCatalog.has(id));
+  const key=JSON.stringify([badges.map(id=>badgeCatalog.get(id)),document.documentElement.lang]);
+  if(key===detailBadgeKey)return;
+  detailBadgeKey=key;
+  detailsBadges.hidden=!badges.length;
+  detailsBadges.lastElementChild.replaceChildren(...badges.map(id=>{
+   const item=badgeCatalog.get(id),image=document.createElement('img');
+   image.src=item.src;
+   image.alt=image.title=translate(item.label);
+   return image;
+  }));
+ }
 
  function formatTime(milliseconds){
   const minutes=Math.floor(milliseconds/60000);
@@ -158,8 +226,9 @@
   try{
    const totals=await window.go?.main?.App?.ProfileActivity(id);
    if(totals&&activityAccount===id){
-    document.querySelector('#account-time-minecraft').textContent=formatTime(totals.minecraftMs);
-    document.querySelector('#account-time-launcher').textContent=formatTime(totals.launcherMs);
+    const minecraft=formatTime(totals.minecraftMs),launcher=formatTime(totals.launcherMs);
+    for(const node of minecraftTimes)if(node.textContent!==minecraft)node.textContent=minecraft;
+    for(const node of launcherTimes)if(node.textContent!==launcher)node.textContent=launcher;
    }
   }catch{}finally{
    activityPending=false;
@@ -167,6 +236,11 @@
   }
  }
  window.addEventListener('sintet:settings',()=>void refreshActivity());
+ window.addEventListener('sintet:settings',()=>{
+  if(provider==='sintet'&&account?.id)syncProfile();
+  detailsToggle.title=translate('О профиле');
+  detailsToggle.setAttribute('aria-label',detailsToggle.title);
+ });
  document.querySelector('#account-handle').addEventListener('click',async()=>{
   if(provider==='sintet'){settingsLink.click();return;}
   const handle=window.SintetLobbyProfile?.handle;
@@ -229,13 +303,16 @@
   document.querySelector('#account-id-value').textContent=account?.publicID||'';
   const avatarURL=(provider==='sintet'?account?.avatarURL:lobby?.avatarUrl)||'';
   const statsID=provider==='sintet'?account?.id||'':'';
+  detailsToggle.hidden=!statsID;
+  if(statsID)syncDetails(lobby);
+  else setDetailsOpen(false);
   document.querySelector('#account-email').hidden=!statsID;
   document.querySelector('#account-email-value').textContent=statsID?(account.email||'Не указана'):'';
   settingsLink.hidden=!statsID;
   activity.hidden=!statsID;
   if(activityAccount!==statsID){
    activityAccount=statsID;
-   for(const value of activity.querySelectorAll('dd'))value.textContent='–';
+   for(const value of [...minecraftTimes,...launcherTimes])value.textContent='–';
    void refreshActivity();
   }
   void syncAvatarGlow(avatarURL);
@@ -256,11 +333,10 @@
   try{await navigator.clipboard.writeText(account.publicID);toast('ID скопирован')}
   catch{toast('Не удалось скопировать ID')}
  });
- const content=document.querySelector('#account-dialog-content');
  const spectrum=document.createElement('canvas');
  spectrum.className='account-audio-wave';
  spectrum.setAttribute('aria-hidden','true');
- dialog.prepend(spectrum);
+ profileCard.prepend(spectrum);
  const wave=spectrum.getContext('2d');
  let drawProfileWave;
  import('./background-wave.js').then(module=>{drawProfileWave=module.drawProfileWave}).catch(()=>{});
@@ -365,16 +441,16 @@
 
   new ResizeObserver(()=>{
    if(!dialog.open)return;
-   const style=getComputedStyle(dialog);
+   const style=getComputedStyle(profileCard);
    const padding=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom);
-   const limit=parseFloat(style.maxHeight)||window.innerHeight-32;
+   const limit=window.innerHeight-32;
    const target=Math.min(content.offsetHeight+padding,limit);
    const start=resizeAnimation?dialog.offsetHeight:previousHeight;
    previousHeight=target;
 
    // The avatar strip already animates its own height. Let the dialog follow it.
    const stackMoving=stack.getAnimations().some(animation=>animation.transitionProperty==='height');
-   if(!start||stackMoving||Math.abs(target-start)<2||matchMedia('(prefers-reduced-motion: reduce)').matches){
+   if(!start||stackMoving||dialog.hasAttribute('data-details-open')||Math.abs(target-start)<2||motion.matches){
     stopResize();
     return;
    }
@@ -418,7 +494,7 @@
   clearInterval(activityTimer);
   activityTimer=setInterval(refreshActivity,3000);
  });
- dialog.addEventListener('close',()=>{requestedAvatar=undefined;clearInterval(activityTimer)});
+ dialog.addEventListener('close',()=>{setDetailsOpen(false);requestedAvatar=undefined;clearInterval(activityTimer)});
  if(typeof MutationObserver==='function'){
   new MutationObserver(()=>{
    syncSpectrum();

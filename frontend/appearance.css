@@ -49,7 +49,14 @@ html[data-launcher-panels] :is(.minecraft-panel,.launch-settings,.rich-presence,
 html[data-launcher-panels] :is(.panel-heading,.settings-actions,.launcher-chrome) {
   background-color: color-mix(in srgb,var(--launcher-bar,#101010) var(--launcher-opacity),transparent);
 }
-html[data-launcher-panels] :is(#account-dialog,#account-add-dialog) {
+html[data-launcher-panels] #account-dialog {
+  --account-card-radius:calc(var(--launcher-radius) + 8px);
+  --account-card-surface:color-mix(in srgb,var(--launcher-surface,#171717) max(65%,var(--launcher-opacity)),transparent);
+}
+html[data-launcher-panels] #account-dialog :is(#account-profile-card,#account-details-card) {
+  backdrop-filter:blur(var(--launcher-blur));
+}
+html[data-launcher-panels] #account-add-dialog {
   border-radius: calc(var(--launcher-radius) + 8px);
   background-color: color-mix(in srgb,var(--launcher-surface,#171717) max(65%,var(--launcher-opacity)),transparent);
   backdrop-filter: blur(var(--launcher-blur));
@@ -161,7 +168,7 @@ html[data-custom-canvas] #appearance-background {background-color: var(--custom-
 html[data-custom-panel] {--launcher-surface: var(--custom-panel)}
 html[data-custom-text] {color: var(--custom-text)}
 html[data-custom-text] :is(.minecraft-panel h1,.panel-heading,.preference-card h2,.current-game strong,.mods-toolbar h2,.mod-info h2,.account-identity h1,.settings-heading h1) {color: var(--custom-text)}
-html[data-panel-borders] :is(.minecraft-panel,.launch-settings,.rich-presence,.launchbar,.preference-card,.mod-card,.workshop-empty,.account-dialog,.appearance-editor-tabs,.logs-dialog) {
+html[data-panel-borders] :is(.minecraft-panel,.launch-settings,.rich-presence,.launchbar,.preference-card,.mod-card,.workshop-empty,.account-dialog:not(#account-dialog),#account-profile-card,#account-details-card,.appearance-editor-tabs,.logs-dialog) {
   outline: var(--border-width) solid rgb(255 255 255 / var(--border-opacity));
   outline-offset: -1px;
 }
@@ -405,9 +412,10 @@ html[data-custom-profile] :is(#account-dialog,#account-add-dialog) {
   --profile-secondary:color-mix(in srgb,var(--profile-auto-ink) 73%,var(--profile-base));
   --profile-tile:var(--profile-control,color-mix(in srgb,var(--profile-base) 91%,var(--profile-auto-ink)));
   --profile-tile-hover:color-mix(in srgb,var(--profile-tile) 88%,var(--profile-control-ink));
-  background-color:var(--profile-base);
   color:var(--profile-auto-ink);
 }
+html[data-custom-profile] #account-dialog {--account-card-surface:var(--profile-base)}
+html[data-custom-profile] #account-add-dialog {background-color:var(--profile-base)}
 html[data-launcher-panels] #account-add-dialog {
   --add-surface:var(--launcher-surface,#171717);
 }
