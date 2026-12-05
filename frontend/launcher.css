@@ -71,6 +71,12 @@
 #delete-version-home[hidden] { display: none; }
 #delete-version-home:hover:not(:disabled) { color: #f1aaa5; background: #5c353455; }
 #version-delete-dialog { --utility-width: 448px; }
+.launchbar-tools {display:flex;align-items:center;gap:3px;flex:none}
+.launchbar-tools .profile-folder-button {margin-left:0}
+.launchbar-tools .profile-folder-button[hidden] {display:none}
+#version-copy-dialog {--utility-width:440px}
+#version-copy-dialog .ws-utility-body p {margin:0;color:var(--build-muted);font-size:13px;line-height:1.5}
+#version-copy-dialog [role="alert"]:not(:empty) {color:var(--build-danger);margin-top:10px}
 .version-delete-game { display: grid; place-items: center; }
 .version-delete-game .minecraft-game-icon {
   position: static;

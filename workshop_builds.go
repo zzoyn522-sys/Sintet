@@ -201,7 +201,7 @@ func (a *App) CopyVersionToWorkshopBuild(id string) (WorkshopBuild, error) {
 		return WorkshopBuild{}, errors.New("закройте игру и дождитесь завершения текущей операции")
 	}
 	profile, err := service.ProfileIdentity(id)
-	if err != nil || strings.HasPrefix(id, "build-") || !service.Installed(id) {
+	if err != nil || strings.HasPrefix(id, "build-") || profile.Base == "" || profile.Loader == "" {
 		return WorkshopBuild{}, errors.New("выбери установленную версию Minecraft")
 	}
 	source, err := service.ProfileDirectory(id, mode)
