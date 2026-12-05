@@ -758,20 +758,6 @@
   }
  }
 
- function musicCard(music){
-  const player=element('div','presence-music');
-  const vinyl=element('div','presence-vinyl');vinyl.setAttribute('aria-hidden','true');
-  const center=element('span','presence-vinyl-label');
-  center.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12M9 18c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2Zm11-2c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2Z"/></svg>';
-  const recordArt=element('img','presence-vinyl-cover');recordArt.alt='';recordArt.hidden=true;
-  vinyl.append(center,recordArt);
-  const track=element('div','presence-music-track');
-  track.append(element('span','','Слушает сейчас'),element('strong','',music.title));
-  if(music.artist)track.append(element('small','',music.artist));
-  player.append(vinyl,track);
-  return player;
- }
-
  function loadMusicCovers(){
   for(const player of presenceList.querySelectorAll('.is-expanded [data-cover-digest]')){
    if(player.dataset.coverLoading||Number(player.dataset.coverRetry||0)>Date.now())continue;
@@ -865,7 +851,7 @@
     const backdrop=element('img','presence-music-backdrop');backdrop.alt='';backdrop.hidden=true;
     content.prepend(backdrop);
    }
-   content.append(musicCard(music));
+   content.append(window.SintetMusicCard(music));
   }
   const actions=element('div','presence-card-actions');
   if(friend.joinableLobby&&!state.room)actions.append(presenceButton('Присоединиться','join-friend',account.id));

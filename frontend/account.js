@@ -168,6 +168,7 @@
    <dl class="account-details-facts" data-account-date-row hidden>
     <div><dt>Возраст аккаунта</dt><dd data-account-age data-no-translate></dd><small><span>В Sintet с</span> <time data-account-date data-no-translate></time></small></div>
    </dl>
+   <div class="account-details-music" hidden></div>
    <section class="account-details-section" aria-labelledby="account-activity-title">
     <h3 id="account-activity-title">Время активности</h3>
     <div class="account-details-chart">
@@ -202,11 +203,13 @@
  const average=details.querySelector('.account-details-average');
  const milestoneSection=details.querySelector('[aria-labelledby="account-milestones-title"]');
  const detailsBadges=details.querySelector('.account-details-badges');
+ const detailsMusic=details.querySelector('.account-details-music');
  const minecraftTimes=[document.querySelector('#account-time-minecraft'),details.querySelector('[data-account-minecraft]')];
  const launcherTimes=[document.querySelector('#account-time-launcher'),details.querySelector('[data-account-launcher]')];
  let detailBadgeKey='';
  let registrationDate=null;
  let activityAccount='',activityPending=false,activityTimer;
+ let trackTimer,trackPending=false,trackKey='',trackDigest='',trackCover='';
  const dayMs=86400000,hourMs=3600000;
  const timeMilestones=[24,100,500];
 
@@ -219,10 +222,54 @@
   if(open){
    syncProfile();
    void refreshActivity();
+   if(dialog.hasAttribute('data-details-open')&&!trackTimer){
+    void refreshProfileTrack();
+    trackTimer=setInterval(refreshProfileTrack,1500);
+   }
+  }else{
+   const wasReading=Boolean(trackTimer);
+   clearInterval(trackTimer);trackTimer=undefined;
+   applyProfileTrack(null);
+   if(wasReading&&!trackPending)void window.go?.main?.App?.ProfileCurrentTrack?.(false,'').catch(()=>{});
   }
  }
  detailsToggle.addEventListener('click',()=>setDetailsOpen(!dialog.hasAttribute('data-details-open')));
  details.querySelector('.account-details-settings').addEventListener('click',()=>settingsLink.click());
+
+ function applyProfileTrack(track){
+  if(track?.digest!==trackDigest)trackCover='';
+  trackDigest=track?.digest||'';
+  if(track?.cover)trackCover=track.cover;
+  const key=track?.title?JSON.stringify([track.title,track.artist,trackDigest,trackCover]):'';
+  if(key===trackKey)return;
+  trackKey=key;
+  detailsMusic.hidden=!key;
+  detailsMusic.replaceChildren();
+  if(!key)return;
+  const card=window.SintetMusicCard(track,'Сейчас играет');
+  if(trackCover){
+   const image=card.querySelector('.presence-vinyl-cover');
+   image.src=trackCover;
+   image.hidden=false;
+   card.classList.add('has-music-cover');
+  }
+  detailsMusic.append(card);
+ }
+ async function refreshProfileTrack(){
+  const api=window.go?.main?.App;
+  if(!dialog.open||!dialog.hasAttribute('data-details-open')||trackPending||!api?.ProfileCurrentTrack)return;
+  const id=account?.id;
+  trackPending=true;
+  try{
+   const track=await api.ProfileCurrentTrack(true,trackDigest);
+   if(dialog.open&&dialog.hasAttribute('data-details-open')&&account?.id===id)applyProfileTrack(track);
+  }catch{
+   applyProfileTrack(null);
+  }finally{
+   trackPending=false;
+   if(!dialog.open||!dialog.hasAttribute('data-details-open'))void api.ProfileCurrentTrack(false,'').catch(()=>{});
+  }
+ }
 
  function accountAge(date,now=new Date()){
   const lang=document.documentElement.lang;

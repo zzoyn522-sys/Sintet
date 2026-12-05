@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"image"
 	"image/png"
@@ -34,9 +35,42 @@ func (a *App) presenceMedia(enabled bool) (*presenceMusic, []byte) {
 	bridge.presenceMediaEnabled = enabled
 	bridge.updateMedia()
 	if !enabled {
-		bridge.mediaCover = nil
+		if !bridge.mediaEnabled {
+			bridge.mediaCover = nil
+		}
 		return nil, nil
 	}
+	return bridge.readPresenceMedia()
+}
+
+func (a *App) ProfileCurrentTrack(active bool, knownDigest string) *presenceMusic {
+	a.overlayMu.Lock()
+	bridge := a.overlay
+	a.overlayMu.Unlock()
+	if bridge == nil {
+		return nil
+	}
+	bridge.mu.Lock()
+	defer bridge.mu.Unlock()
+	if bridge.handle == 0 || bridge.mediaEnable == 0 || bridge.mediaRead == 0 {
+		return nil
+	}
+	bridge.profileTrackEnabled = active
+	bridge.updateMedia()
+	if !active {
+		if !bridge.mediaEnabled {
+			bridge.mediaCover = nil
+		}
+		return nil
+	}
+	track, cover := bridge.readPresenceMedia()
+	if track != nil && track.Digest != knownDigest && len(cover) > 0 {
+		track.Cover = "data:image/png;base64," + base64.StdEncoding.EncodeToString(cover)
+	}
+	return track
+}
+
+func (bridge *overlayBridge) readPresenceMedia() (*presenceMusic, []byte) {
 	var sample presenceMediaSample
 	read, _, _ := syscall.SyscallN(bridge.mediaRead, uintptr(unsafe.Pointer(&sample)), unsafe.Sizeof(sample))
 	if read == 0 {
@@ -73,7 +107,7 @@ func (a *App) presenceMedia(enabled bool) (*presenceMusic, []byte) {
 }
 
 func (b *overlayBridge) updateMedia() {
-	enabled := b.presenceMediaEnabled || b.profileAudioEnabled
+	enabled := b.presenceMediaEnabled || b.profileAudioEnabled || b.profileTrackEnabled
 	if b.mediaEnable == 0 || b.mediaEnabled == enabled {
 		return
 	}

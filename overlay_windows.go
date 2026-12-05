@@ -40,6 +40,7 @@ type overlayBridge struct {
 	mediaEnable, mediaRead                uintptr
 	profileSpectrum                       uintptr
 	profileAudioEnabled                   bool
+	profileTrackEnabled                   bool
 	presenceMediaEnabled                  bool
 	mediaEnabled                          bool
 	mediaCover                            []byte

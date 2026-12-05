@@ -277,6 +277,17 @@ html:not([data-launcher-panels]) #home .presence-friends .presence-friend {backg
 .presence-music-track span,.presence-music-track small {font-size: 11px; color: #dedede}
 .presence-music-track strong {font-size: 15px; font-weight: 720}
 .presence-music-track :is(strong,small) {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.account-details-music .presence-music {
+  min-height:0;gap:11px;padding:8px 10px;
+  border-radius:var(--button-radius,10px);
+  background:var(--profile-tile,#242424)
+}
+.account-details-music .presence-music::before {display:none}
+.account-details-music .presence-vinyl {width:52px;height:52px}
+.account-details-music :is(.presence-vinyl-cover,.presence-vinyl-label) {width:32px;height:32px}
+.account-details-music .presence-music-track {gap:2px;color:var(--profile-control-ink,var(--custom-text,#eee))}
+.account-details-music .presence-music-track strong {font-size:calc(13px * var(--text-scale,1));font-weight:var(--text-weight,680)}
+.account-details-music .presence-music-track :is(span,small) {font-size:calc(11px * var(--text-scale,1));color:var(--profile-secondary,var(--custom-muted,#aaa))}
 .presence-card.is-expanded .presence-vinyl {will-change: transform}
 @keyframes presence-record-spin {from {transform: rotate(0turn)} to {transform: rotate(1turn)}}
 .presence-updated {animation: presence-status-change .8s ease-out}
