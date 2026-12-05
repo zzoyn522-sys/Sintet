@@ -1270,6 +1270,7 @@ async function refreshBuildList(request){
   const latest=builds.find(build=>build.id===activeBuild.id);
   if(latest&&(!!latest.installing!==!!activeBuild.installing||!!latest.installed!==!!activeBuild.installed)){
    const busy=!!latest.installing;
+   q('#ws-build-sintedot').hidden=!activeSintedotBuild&&(busy||!latest.installed);
    q('#ws-build-save').disabled=busy;
    q('#ws-build-duplicate').disabled=busy||!latest.installed;
    q('#ws-build-optimization-card').hidden=!activeSintedotBuild&&(busy||!latest.installed);
@@ -1308,6 +1309,31 @@ q('#workshop-clear').onclick=()=>{q('#workshop-search').value='';state.query='';
 q('#ws-more').onclick=()=>load(true);q('#ws-open-folder').onclick=()=>api.OpenWorkshopFolder(state.target,contentFolder(state.category)).catch(e=>message(error(e)));
 let activeSintedotBuild;
 const createBuildDialog=q('#ws-create-build-dialog'),manageBuildDialog=q('#ws-build-manage-dialog'),deleteBuildDialog=q('#ws-build-delete-dialog');let activeBuild=null,buildSystemMemory=8192;
+const buildActionsToggle=q('#ws-build-actions-toggle'),buildActionsMenu=q('#ws-build-actions-menu');
+
+function positionBuildActions(){
+ if(!buildActionsMenu.matches(':popover-open'))return;
+ const anchor=buildActionsToggle.getBoundingClientRect();
+ const {width,height}=buildActionsMenu.getBoundingClientRect();
+ buildActionsMenu.style.left=Math.max(8,Math.min(anchor.left,innerWidth-width-8))+'px';
+ buildActionsMenu.style.top=Math.max(8,anchor.top-height-8)+'px';
+}
+buildActionsMenu.addEventListener('toggle',event=>{
+ const open=event.newState==='open';
+ buildActionsToggle.setAttribute('aria-expanded',String(open));
+ if(open){
+  positionBuildActions();
+  buildActionsMenu.dataset.positioned='';
+  [...buildActionsMenu.querySelectorAll('button:enabled')].find(button=>button.getClientRects().length)?.focus({preventScroll:true});
+ }else delete buildActionsMenu.dataset.positioned;
+});
+buildActionsMenu.addEventListener('click',event=>{
+ if(event.target.closest('button:enabled')&&buildActionsMenu.matches(':popover-open'))buildActionsMenu.hidePopover();
+},true);
+manageBuildDialog.addEventListener('close',()=>{
+ if(buildActionsMenu.matches(':popover-open'))buildActionsMenu.hidePopover();
+});
+window.addEventListener('resize',positionBuildActions);
 
 const packImportButton=q('#ws-import-pack'),packImportDialog=q('#ws-pack-import-dialog');
 const packImportName=q('#ws-pack-import-name'),packImportStatus=q('#ws-pack-import-status');
@@ -1823,7 +1849,7 @@ function configureSharedBuildSettings(shared){
  q('#ws-build-tab-performance').hidden=unprepared;
  const optimizationCard=q('#ws-build-optimization-card');
  if(unprepared)q('#ws-build-panel-mods').prepend(optimizationCard);
- else q('#ws-build-sintedot').before(optimizationCard);
+ else q('#ws-build-panel-general').append(optimizationCard);
  optimizationCard.hidden=!shared&&(!activeBuild.installed||!!activeBuild.installing);
  q('#ws-build-optimize').disabled=!shared&&(!activeBuild.installed||!!activeBuild.installing);
  q('#ws-build-optimization-description').textContent=unprepared
@@ -1831,6 +1857,7 @@ function configureSharedBuildSettings(shared){
   :'Подбирает моды для рендера, загрузки и памяти под эту версию Minecraft.';
  q('#ws-build-tab-general').hidden=unprepared;
  activeSintedotBuild=shared;
+ q('#ws-build-sintedot').hidden=!shared&&(!activeBuild.installed||activeBuild.installing);
  q('#ws-shared-sintedot').hidden=!shared;
  q('#ws-build-tab-access').hidden=!shared&&!canShareBuild(activeBuild);
  q('#ws-build-name-input').disabled=external;
@@ -1866,7 +1893,6 @@ window.addEventListener('sintet:mods-changed',event=>{
  if(state.scope==='local'&&state.category==='mods'&&!q('#workshop').classList.contains('hidden'))void load();
 });
 async function openBuild(build,shared=null,initialTab){
- q('#ws-build-sintedot').hidden=!shared&&(!build.installed||build.installing);
  if(manageBuildDialog.open)return;
  activeBuild=build;
  configureSharedBuildSettings(shared);

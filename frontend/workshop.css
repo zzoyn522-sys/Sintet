@@ -1455,7 +1455,7 @@ html[data-compact-layout] #workshop :is(.ws-skeleton--mod,.ws-skeleton--theme){m
 #ws-pack-import-status {font-size:12px; color:#efaaaa; overflow-wrap:anywhere}
 
 .shader-language-label {margin-top:14px!important}
-.ws-dialog.ws-workshop-settings,#ws-build-manage-dialog {
+.ws-dialog.ws-workshop-settings,:is(#ws-build-manage-dialog,#ws-world-dialog) {
  --shader-surface:var(--launcher-surface,#171717);
  --shader-bar:var(--launcher-bar,#141414);
  --shader-muted:var(--custom-muted,#a6a6a6);
@@ -1481,7 +1481,7 @@ html[data-panel-borders] .ws-workshop-settings {
 html:not([data-panel-borders],[data-launcher-panels]) .ws-dialog.ws-workshop-settings {border-color:#303030}
 #ws-shader-options.ws-workshop-settings {border:0;outline:0}
 
-#ws-build-manage-dialog {
+:is(#ws-build-manage-dialog,#ws-world-dialog) {
  --build-surface:var(--shader-surface);
  --build-bar:var(--shader-bar);
  --build-ink:var(--shader-ink);
@@ -1495,16 +1495,44 @@ html:not([data-panel-borders],[data-launcher-panels]) .ws-dialog.ws-workshop-set
  --build-selected-ink:var(--shader-ink);
  background:color-mix(in srgb,var(--shader-surface) var(--build-opacity),transparent);
 }
-#ws-build-manage-dialog :is(.ws-build-header,.ws-build-footer) {background:transparent}
-#ws-build-manage-dialog .ws-build-tabs {
+:is(#ws-build-manage-dialog,#ws-world-dialog) :is(.ws-build-header,.ws-build-footer) {background:transparent}
+:is(#ws-build-manage-dialog,#ws-world-dialog) .ws-build-tabs {
  background:color-mix(in srgb,var(--shader-bar) 25%,transparent);
 }
-#ws-build-manage-dialog .ws-build-tabs button[aria-selected=true] {
+:is(#ws-build-manage-dialog,#ws-world-dialog) .ws-build-tabs button[aria-selected=true] {
  box-shadow:inset 2px 0 var(--build-accent);
 }
-#ws-build-manage-dialog .s-select-menu {
+:is(#ws-build-manage-dialog,#ws-world-dialog) .s-select-menu {
  background:color-mix(in srgb,var(--build-surface),var(--build-ink) 5%);
 }
+#ws-build-manage-dialog:not([data-active-build-tab=general]) #ws-build-actions-toggle {display:none}
+#ws-build-actions-toggle {
+ display:flex;align-items:center;gap:8px;flex:none;height:36px;padding:0 11px;
+ font-size:12px;font-weight:650;
+}
+#ws-build-actions-menu {
+ position:fixed;inset:auto;margin:0;box-sizing:border-box;
+ width:min(270px,calc(100vw - 16px));max-height:min(380px,calc(100dvh - 90px));overflow:auto;
+ padding:6px;border:0;border-radius:var(--build-radius);outline:var(--build-outline);
+ background:color-mix(in srgb,var(--build-surface),var(--build-ink) 5%);
+ color:var(--build-ink);box-shadow:0 12px 36px #0008;
+}
+#ws-build-actions-menu:not([data-positioned]) {visibility:hidden}
+#ws-build-actions-menu button {
+ display:flex;align-items:center;gap:9px;width:100%;min-height:35px;padding:6px 9px;
+ background:transparent;border-radius:var(--build-control-radius);text-align:left;font-size:12px;font-weight:650;
+}
+#ws-build-actions-menu button:disabled {opacity:.45;cursor:default}
+#ws-build-actions-menu button:hover:enabled {background:var(--build-control)}
+:is(#ws-build-actions-toggle,#ws-build-actions-menu) svg {
+ width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;
+ stroke-linecap:round;stroke-linejoin:round;
+}
+#ws-build-sintedot,#ws-build-actions-menu #ws-build-delete {
+ margin-top:4px;padding-top:5px;border-top:1px solid var(--build-line);
+}
+#ws-build-actions-menu #ws-build-delete {background:transparent;color:var(--build-danger)}
+#ws-build-actions-menu #ws-build-delete:hover:enabled {background:color-mix(in srgb,var(--build-danger) 13%,transparent)}
 html[data-panel-shadow] .ws-dialog.ws-workshop-settings {box-shadow:var(--panel-shadow)}
 .ws-workshop-settings[open] {display:flex; flex-direction:column}
 .ws-workshop-settings :is(button,input,select) {font-family:inherit}

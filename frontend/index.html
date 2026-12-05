@@ -763,11 +763,6 @@
     </div>
     <button type="button" id="ws-build-optimize" class="soft-button"><span>Оптимизировать</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
    </section>
-   <div id="ws-build-sintedot" data-sintedot-launcher class="ws-build-actions ws-build-wide">
-    <button type="button" data-build-maintenance="update">Автоматически обновить все моды</button>
-    <button type="button" data-build-maintenance="repair">Найти и устранить проблемы</button>
-   </div>
-   <div class="ws-build-actions ws-build-wide"><button type="button" id="ws-build-folder">Открыть папку сборки</button><button type="button" id="ws-build-duplicate">Дублировать</button><button type="button" id="ws-build-export-pack" title="Моды, ресурспаки, шейдеры и конфиги сборки">Экспорт .mrpack</button><button type="button" id="ws-build-delete" class="danger">Удалить сборку</button></div>
  </section>
  <section id="ws-build-panel-performance" class="ws-build-panel ws-build-grid" data-build-panel="performance" role="tabpanel" aria-labelledby="ws-build-tab-performance" hidden>
    <div class="ws-build-section ws-build-control-card ws-build-wide">
@@ -796,6 +791,20 @@
  </section>
  </div>
  <footer class="ws-build-footer">
+  <button type="button" id="ws-build-actions-toggle" popovertarget="ws-build-actions-menu" aria-controls="ws-build-actions-menu" aria-expanded="false">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+   <span>Действия</span>
+  </button>
+  <div id="ws-build-actions-menu" popover="auto" role="group" aria-labelledby="ws-build-actions-toggle">
+   <button type="button" id="ws-build-folder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z"/></svg><span>Открыть папку сборки</span></button>
+   <button type="button" id="ws-build-duplicate"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></svg><span>Дублировать</span></button>
+   <button type="button" id="ws-build-export-pack" title="Моды, ресурспаки, шейдеры и конфиги сборки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/></svg><span>Экспорт .mrpack</span></button>
+   <div id="ws-build-sintedot" data-sintedot-launcher>
+    <button type="button" data-build-maintenance="update"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 0 0-13-2L4 8m0-4v4h4m-3 8a8 8 0 0 0 13 2l2-2m0 4v-4h-4"/></svg><span>Автоматически обновить все моды</span></button>
+    <button type="button" data-build-maintenance="repair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6a5 5 0 0 0-6 6l-5 5 4 4 5-5a5 5 0 0 0 6-6l-3 3-3-3z"/></svg><span>Найти и устранить проблемы</span></button>
+   </div>
+   <button type="button" id="ws-build-delete" class="danger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg><span>Удалить сборку</span></button>
+  </div>
   <div class="ws-build-footer-copy">
    <div id="ws-build-manage-status" role="status"></div>
    <div id="ws-build-shared-actions" hidden></div>

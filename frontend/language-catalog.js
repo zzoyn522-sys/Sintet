@@ -817,5 +817,6 @@ Object.assign(window.SintetLanguageCatalog, {
  "Время в Minecraft · 500 ч":["Minecraft playtime · 500 h","Время в Minecraft · 500 ч","Час у Minecraft · 500 год","Tempo de jogo no Minecraft · 500 h","Tiempo en Minecraft · 500 h"],
  "Время в лаунчере · 24 ч":["Launcher activity · 24 h","Время в лаунчере · 24 ч","Час у лаунчері · 24 год","Atividade no launcher · 24 h","Tiempo en el launcher · 24 h"],
  "Время в лаунчере · 100 ч":["Launcher activity · 100 h","Время в лаунчере · 100 ч","Час у лаунчері · 100 год","Atividade no launcher · 100 h","Tiempo en el launcher · 100 h"],
- "Время в лаунчере · 500 ч":["Launcher activity · 500 h","Время в лаунчере · 500 ч","Час у лаунчері · 500 год","Atividade no launcher · 500 h","Tiempo en el launcher · 500 h"]
+ "Время в лаунчере · 500 ч":["Launcher activity · 500 h","Время в лаунчере · 500 ч","Час у лаунчері · 500 год","Atividade no launcher · 500 h","Tiempo en el launcher · 500 h"],
+ "Действия":["Actions","Действия","Дії","Ações","Acciones"]
 });
