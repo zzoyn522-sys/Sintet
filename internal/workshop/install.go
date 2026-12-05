@@ -29,6 +29,7 @@ import (
 type Target struct {
 	ID               string `json:"id"`
 	Name             string `json:"name,omitempty"`
+	Icon             string `json:"icon,omitempty"`
 	Game             string `json:"game"`
 	Loader           string `json:"loader"`
 	LoaderVersion    string `json:"loaderVersion,omitempty"`

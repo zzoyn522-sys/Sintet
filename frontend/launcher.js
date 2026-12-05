@@ -2,6 +2,14 @@
  const q=s=>document.querySelector(s),popover=q('#versions-dialog');
  let api,catalog=[],variants=[],installs=[],selected=null,busy=false,running=false,resolving=false,previousStage='',catalogLoading=false,selectionRequest=0;
  let deleteTarget=null,deletingVersion=false;
+ let copyingVersion=false;
+ const copyVersionButton=document.createElement('button');
+ copyVersionButton.type='button';
+ copyVersionButton.id='copy-version-to-build';
+ copyVersionButton.className='profile-folder-button';
+ copyVersionButton.hidden=true;
+ copyVersionButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M12 9v7m-3.5-3.5h7"/></svg>';
+ q('#open-profile-folder').after(copyVersionButton);
  try{selected=JSON.parse(localStorage.getItem('sintet.selectedProfile'))}catch{}
  const names={vanilla:'Vanilla',fabric:'Fabric',forge:'Forge',neoforge:'NeoForge'};
  const profileID=p=>p.id|| (p.loader==='vanilla'?p.base:`${p.loader}-${p.loaderVersion}-${p.base}`);
@@ -19,11 +27,21 @@
  const isBuild=p=>p?.id?.startsWith('build-');
  const installed=p=>!!p&&installs.some(item=>item.id===profileID(p));
  const canDeleteVersion=()=>!!api&&installed(selected)&&!isBuild(selected)&&!busy&&!running&&!resolving&&!deletingVersion&&!window.Sintedot.active();
+ function updateButton(){
+  paintLaunchControls();
+  copyVersionButton.hidden=!installed(selected)||isBuild(selected);
+  copyVersionButton.disabled=!canDeleteVersion()||copyingVersion;
+  const label=window.SintetText?.translate('Создать сборку из версии')??'Создать сборку из версии';
+  copyVersionButton.title=label;
+  copyVersionButton.setAttribute('aria-label',label);
+  q('#play').disabled||=copyingVersion;
+  q('#delete-version-home').disabled||=copyingVersion;
+ }
  const label=p=>p.name?`${p.name} · ${p.base}`:`${p.base} · ${names[p.loader]}`;
  const isOpen=()=>popover.matches(':popover-open');
  function closeVersions(){if(isOpen())popover.hidePopover();q('#version').setAttribute('aria-expanded','false')}
  function positionVersions(){if(!isOpen())return;const rect=q('#version').getBoundingClientRect(),gap=7;const width=Math.min(Math.max(rect.width,280),innerWidth-24);const height=Math.max(0,Math.min(350,innerHeight-rect.bottom-gap-12));popover.style.width=width+'px';popover.style.height=height+'px';popover.style.left=Math.max(12,Math.min(rect.right-width,innerWidth-width-12))+'px';popover.style.top=(rect.bottom+gap)+'px'}
- function updateButton(){const remove=q('#delete-version-home');remove.hidden=isBuild(selected);remove.disabled=!canDeleteVersion();q('#sintedot-home').disabled=!api||!selected||!installed(selected)||busy||running||resolving;q('#open-profile-folder').disabled=!api||!selected||!installed(selected)||resolving;q('#play').disabled=!selected||busy||running||resolving||window.Sintedot.active();q('#play').textContent=running?'Игра запущена':(busy||window.Sintedot.active())?'Подождите…':resolving?'Выбор версии…':selected?(installed(selected)?'Играть':'Установить'):'Выберите версию';window.SintetBuildIcon.render(q('#launch-game-icon'),isBuild(selected)?selected.icon||'grass':'minecraft');if(selected){q('#version-text').textContent=label(selected);const icon=q('#version-icon');icon.hidden=!isBuild(selected);window.SintetBuildIcon.render(icon,isBuild(selected)?selected.icon||'grass':'');q('#selected-version').textContent=selected.base;q('#version').classList.toggle('installed',installed(selected));q('.current-game>div>span').textContent=`${names[selected.loader]} · Java Edition`}}
+ function paintLaunchControls(){const remove=q('#delete-version-home');remove.hidden=isBuild(selected);remove.disabled=!canDeleteVersion();q('#sintedot-home').disabled=!api||!selected||!installed(selected)||busy||running||resolving;q('#open-profile-folder').disabled=!api||!selected||!installed(selected)||resolving;q('#play').disabled=!selected||busy||running||resolving||window.Sintedot.active();q('#play').textContent=running?'Игра запущена':(busy||window.Sintedot.active())?'Подождите…':resolving?'Выбор версии…':selected?(installed(selected)?'Играть':'Установить'):'Выберите версию';window.SintetBuildIcon.render(q('#launch-game-icon'),isBuild(selected)?selected.icon||'grass':'minecraft');if(selected){q('#version-text').textContent=label(selected);const icon=q('#version-icon');icon.hidden=!isBuild(selected);window.SintetBuildIcon.render(icon,isBuild(selected)?selected.icon||'grass':'');q('#selected-version').textContent=selected.base;q('#version').classList.toggle('installed',installed(selected));q('.current-game>div>span').textContent=`${names[selected.loader]} · Java Edition`}}
  function seedVariants(){const keys=new Set();const list=[];for(const installedProfile of installs){const p=installedProfile.id?.startsWith('build-')?{...installedProfile}:{base:installedProfile.base,loader:installedProfile.loader,loaderVersion:installedProfile.loaderVersion};const key=p.id||p.base+'/'+p.loader;if(!keys.has(key)){keys.add(key);list.push(p)}}for(const p of [...variants,...catalog.map(v=>({base:v.id,loader:'vanilla',loaderVersion:''}))]){const key=p.base+'/'+p.loader;if(!keys.has(key)){keys.add(key);list.push(p)}}const order=new Map(catalog.map((v,i)=>[v.id,i])),rank={forge:0,fabric:1,neoforge:2,vanilla:3};list.sort((a,b)=>(order.get(a.base)??9999)-(order.get(b.base)??9999)||rank[a.loader]-rank[b.loader]||String(a.name||'').localeCompare(String(b.name||''),'ru'));variants=list}
  async function choose(entry){const request=++selectionRequest;closeVersions();resolving=true;updateButton();try{const value={...entry};if(value.loader!=='vanilla'&&!value.loaderVersion){const builds=await api.LoaderVersions(value.base,value.loader);if(!builds?.length)throw Error('Для этой версии загрузчик недоступен');value.loaderVersion=builds[0]}if(request!==selectionRequest)return;selected=value;void refreshMemory();try{localStorage.setItem('sintet.selectedProfile',JSON.stringify(selected))}catch{}q('#version').focus()}catch(e){if(request===selectionRequest)toast(String(e))}finally{if(request===selectionRequest){resolving=false;updateButton()}}}
  function visibleVersion(version,type,settings){
@@ -206,6 +224,22 @@
   }
  };
  q('#open-profile-folder').onclick=async()=>{if(!api||!selected||!installed(selected)||resolving)return;try{await api.OpenProfileFolder(profileID(selected))}catch(error){toast(String(error))}};
+ copyVersionButton.onclick=async()=>{
+  if(!canDeleteVersion()||copyingVersion)return;
+  const sourceID=profileID(selected);
+  copyingVersion=true;
+  updateButton();
+  try{
+   const build=await api.CopyVersionToWorkshopBuild(sourceID);
+   await refreshInstalled();
+   const entry=installs.find(item=>item.id===build.id);
+   if(entry&&selected&&profileID(selected)===sourceID)await choose(entry);
+   window.dispatchEvent(new CustomEvent('sintet:profile-copied',{detail:build}));
+   window.dispatchEvent(new Event('sintet:builds'));
+   toast(window.SintetText.translate('Сборка создана'));
+  }catch(error){toast(String(error))}
+  finally{copyingVersion=false;updateButton()}
+ };
  q('#play').onclick=async()=>{if(!selected||busy||running||resolving)return;if(!await saveNick()||busy||running||resolving)return;if(!installed(selected)){await install();return}busy=true;updateButton();try{await api.Launch(profileID(selected),q('#nickname').value.trim());await poll()}catch(e){busy=false;updateButton();toast(String(e))}};
  const logDialog=q('#logs-dialog'),gameLog=q('#game-log'),analysis=q('#journal-analysis');
  const failureDialog=document.createElement('dialog');failureDialog.className='install-error-dialog';

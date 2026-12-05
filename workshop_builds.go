@@ -191,6 +191,93 @@ func (a *App) CreateWorkshopBuild(name, game, loader, loaderVersion string) (Wor
 	return a.CreateWorkshopBuildWithIcon(name, game, loader, loaderVersion, "grass")
 }
 
+func (a *App) CopyVersionToWorkshopBuild(id string) (WorkshopBuild, error) {
+	a.contentMu.Lock()
+	defer a.contentMu.Unlock()
+	a.mu.RLock()
+	service, mode := a.service, a.settings.InstanceMode
+	a.mu.RUnlock()
+	if state := service.State(); state.Busy || state.Running || a.workshopBusy() {
+		return WorkshopBuild{}, errors.New("закройте игру и дождитесь завершения текущей операции")
+	}
+	profile, err := service.ProfileIdentity(id)
+	if err != nil || strings.HasPrefix(id, "build-") || !service.Installed(id) {
+		return WorkshopBuild{}, errors.New("выбери установленную версию Minecraft")
+	}
+	source, err := service.ProfileDirectory(id, mode)
+	if err != nil {
+		return WorkshopBuild{}, err
+	}
+	store, err := a.readWorkshopBuilds()
+	if err != nil {
+		return WorkshopBuild{}, err
+	}
+	name, err := normalizeWorkshopBuildName("Minecraft " + profile.Base)
+	if err != nil {
+		return WorkshopBuild{}, err
+	}
+	var random [5]byte
+	if _, err = rand.Read(random[:]); err != nil {
+		return WorkshopBuild{}, err
+	}
+	build := WorkshopBuild{
+		ID:   "build-" + buildSlug(name) + "-" + hex.EncodeToString(random[:]),
+		Name: name, Icon: "grass", Game: profile.Base, Loader: profile.Loader, LoaderVersion: profile.LoaderVersion,
+		UseGlobalSettings: true, MinMemoryMB: 512, MemoryMB: 4096, Width: 1280, Height: 720,
+	}
+	destination := filepath.Join(service.Root, "instances", build.ID)
+	if err = os.Mkdir(destination, 0700); err != nil {
+		return WorkshopBuild{}, err
+	}
+	committed := false
+	defer func() {
+		if !committed {
+			_ = os.RemoveAll(destination)
+		}
+	}()
+	// Shared folder mode points at the game root. Copy only game content, never the installation cache.
+	for _, folder := range []string{"mods", "config", "defaultconfigs", "saves", "resourcepacks", "shaderpacks", "screenshots", "kubejs", "scripts"} {
+		from := filepath.Join(source, folder)
+		info, err := os.Lstat(from)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+			return WorkshopBuild{}, fmt.Errorf("не удалось скопировать папку %s", folder)
+		}
+		if err = copyWorkshopTree(from, filepath.Join(destination, folder)); err != nil {
+			return WorkshopBuild{}, err
+		}
+	}
+	for _, filename := range []string{"options.txt", "optionsof.txt", "optionsshaders.txt", "servers.dat", ".sintet-mods.json", ".sintet-resourcepacks.json", ".sintet-shaderpacks.json"} {
+		from := filepath.Join(source, filename)
+		info, err := os.Lstat(from)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil || !info.Mode().IsRegular() {
+			return WorkshopBuild{}, fmt.Errorf("не удалось скопировать файл %s", filename)
+		}
+		if err = copyWorkshopFile(from, filepath.Join(destination, filename)); err != nil {
+			return WorkshopBuild{}, err
+		}
+	}
+	if err = writeWorkshopBuildManifestAt(destination, build); err != nil {
+		return WorkshopBuild{}, err
+	}
+	store.Builds = append(store.Builds, build)
+	if err = a.saveWorkshopBuilds(store); err != nil {
+		return WorkshopBuild{}, err
+	}
+	if err = service.CopyInstallation(id, build.ID); err != nil {
+		store.Builds = store.Builds[:len(store.Builds)-1]
+		return WorkshopBuild{}, errors.Join(err, a.saveWorkshopBuilds(store))
+	}
+	committed = true
+	build.Installed = true
+	return build, nil
+}
+
 func (a *App) CreateWorkshopBuildWithIcon(name, game, loader, loaderVersion, icon string) (WorkshopBuild, error) {
 	name, err := normalizeWorkshopBuildName(name)
 	if err != nil {

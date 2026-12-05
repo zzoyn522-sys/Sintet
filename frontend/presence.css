@@ -109,6 +109,7 @@ html:not([data-launcher-panels]) #home :is(.launch-settings,.rich-presence) {bac
 html:not([data-launcher-panels]) #home :is(.panel-heading,.launchbar) {background-color:#181818}
 html:not([data-launcher-panels]) #home .presence-friends .presence-friend {background-color:#85858510}
 .presence-friend .friend-avatar {width: 37px; height: 37px; border-radius: 9px}
+#copy-version-to-build[hidden] {display:none}
 .presence-friend .friend-details {gap: 3px}
 .presence-friend .friend-details strong {
   display: block;

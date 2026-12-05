@@ -818,5 +818,7 @@ Object.assign(window.SintetLanguageCatalog, {
  "Время в лаунчере · 24 ч":["Launcher activity · 24 h","Время в лаунчере · 24 ч","Час у лаунчері · 24 год","Atividade no launcher · 24 h","Tiempo en el launcher · 24 h"],
  "Время в лаунчере · 100 ч":["Launcher activity · 100 h","Время в лаунчере · 100 ч","Час у лаунчері · 100 год","Atividade no launcher · 100 h","Tiempo en el launcher · 100 h"],
  "Время в лаунчере · 500 ч":["Launcher activity · 500 h","Время в лаунчере · 500 ч","Час у лаунчері · 500 год","Atividade no launcher · 500 h","Tiempo en el launcher · 500 h"],
- "Действия":["Actions","Действия","Дії","Ações","Acciones"]
+ "Действия":["Actions","Действия","Дії","Ações","Acciones"],
+ "Создать сборку из версии":["Create modpack from version","Создать сборку из версии","Створити збірку з версії","Criar modpack a partir da versão","Crear modpack a partir de la versión"],
+ "Сборка создана":["Modpack created","Сборка создана","Збірку створено","Modpack criado","Modpack creado"]
 });

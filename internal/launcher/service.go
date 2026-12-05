@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -68,6 +69,37 @@ func (s *Service) ProfileIdentity(id string) (InstalledProfile, error) {
 		return InstalledProfile{}, err
 	}
 	return InstalledProfile{ID: r.ID, Base: r.Base, Loader: r.Loader, LoaderVersion: r.LoaderVersion}, nil
+}
+
+// CopyInstallation reuses the installed game and libraries under a new build ID.
+func (s *Service) CopyInstallation(sourceID, buildID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.state.Busy || s.state.Running {
+		return errors.New("закройте игру и дождитесь завершения установки")
+	}
+	if validateID(buildID) != nil || !strings.HasPrefix(buildID, "build-") {
+		return errors.New("неверная сборка")
+	}
+	r, err := s.readReceipt(sourceID)
+	if err != nil {
+		return err
+	}
+	if _, err = os.Lstat(s.receiptPath(buildID)); !os.IsNotExist(err) {
+		return errors.New("запись сборки уже существует или недоступна")
+	}
+	r.ID = buildID
+	r.Profile.ID = buildID
+	r.GameDir = filepath.Join(s.Root, "instances", buildID)
+	profilePath := filepath.Join(s.Root, ".sintet", "profiles", buildID+".json")
+	if err = saveJSON(profilePath, r.Profile); err != nil {
+		return err
+	}
+	if err = saveJSON(s.receiptPath(buildID), r); err != nil {
+		_ = os.Remove(profilePath)
+		return err
+	}
+	return nil
 }
 func (s *Service) stage(text string) {
 	s.mu.Lock()

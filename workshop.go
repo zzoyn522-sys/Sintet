@@ -223,14 +223,19 @@ func (a *App) WorkshopTargets() ([]workshop.Target, error) {
 	service := a.service
 	mode := a.settings.InstanceMode
 	a.mu.RUnlock()
-	names := a.buildNameMap()
+	store, _ := a.readWorkshopBuilds()
+	builds := make(map[string]WorkshopBuild, len(store.Builds))
+	for _, build := range store.Builds {
+		builds[build.ID] = build
+	}
 	result := []workshop.Target{}
 	for _, profile := range withoutSharedInstallations(service.Installations()) {
 		dir, err := service.ProfileDirectory(profile.ID, mode)
 		if err != nil {
 			return nil, err
 		}
-		result = append(result, workshop.Target{ID: profile.ID, Name: names[profile.ID], Game: profile.Base, Loader: profile.Loader, Directory: dir})
+		build := builds[profile.ID]
+		result = append(result, workshop.Target{ID: profile.ID, Name: build.Name, Icon: build.Icon, Game: profile.Base, Loader: profile.Loader, Directory: dir})
 	}
 	return result, nil
 }

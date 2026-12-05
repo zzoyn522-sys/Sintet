@@ -219,7 +219,8 @@ function catalogSourceBadges(item){
 function selectedTarget(){return state.targets.find(t=>t.id===state.target)}
 function selectedProfile(){try{const p=JSON.parse(localStorage.getItem('sintet.selectedProfile'));return p.id||(p.loader==='vanilla'?p.base:`${p.loader}-${p.loaderVersion}-${p.base}`)}catch{return ''}}
 function image(target,title,url){target.replaceChildren(node('span','',title.slice(0,2).toUpperCase()));if(!url)return;try{if(!['https:','http:'].includes(new URL(url,location.href).protocol))return}catch{return};const img=node('img');img.alt='';img.draggable=false;img.referrerPolicy='no-referrer';img.src=url;img.onerror=()=>img.remove();target.append(img)}
-function options(select,items,desired){select.replaceChildren(...items.map(item=>{const option=node('option','',item.label);option.value=item.value;return option}));if(items.some(i=>i.value===desired))select.value=desired;select.disabled=!items.length;if(!items.length){const empty=node('option','','Нет подходящих вариантов');empty.value='';select.append(empty)}window.SintetUI?.select.refresh(select)}
+function options(select,items,desired){select.replaceChildren(...items.map(item=>{const option=node('option','',item.label);option.value=item.value;return item.icon?window.SintetBuildIcon.labelOption(option,item.icon):option}));if(items.some(i=>i.value===desired))select.value=desired;select.disabled=!items.length;if(!items.length){const empty=node('option','','Нет подходящих вариантов');empty.value='';select.append(empty)}window.SintetUI?.select.refresh(select)}
+const targetOption=target=>({value:target.id,label:targetLabel(target),icon:target.icon||(target.sharedId||target.id.startsWith('build-')?'grass':'minecraft')});
 function remember(){if(catalogKinds.includes(state.category))filterSets[state.category]={...state.filters};try{localStorage.setItem('sintet.workshop',JSON.stringify({scope:state.scope,category:state.category,provider:state.provider,target:state.target,modTarget,filters:state.filters,filterSets,filtersOpen:state.filtersOpen,snapshots:state.snapshots}))}catch{}}
 function updateContentFilters(){
  const {category,filters}=state;
@@ -929,7 +930,7 @@ async function refreshTargets(kind=state.category){
  if(kind==='mods'&&modTarget&&targets.some(t=>t.id===modTarget))state.target=modTarget;
  if(!targets.some(t=>t.id===state.target))state.target=targets.find(t=>t.id===selectedProfile())?.id||targets[0]?.id||'';
  if(kind==='mods')modTarget=state.target;
- options(q('#ws-target'),targets.map(t=>({value:t.id,label:targetLabel(t)})),state.target);
+ options(q('#ws-target'),targets.map(targetOption),state.target);
  paintBulkSelection();
  remember();
 }
@@ -1899,7 +1900,7 @@ async function openBuild(build,shared=null,initialTab){
  modTarget=shared&&(!build.id||build.id.startsWith('build-shared-'))?'shared:'+shared.id:build.id;
  if(state.targets.some(target=>target.id===build.id)){
   state.target=build.id;
-  options(q('#ws-target'),state.targets.map(t=>({value:t.id,label:targetLabel(t)})),state.target);
+  options(q('#ws-target'),state.targets.map(targetOption),state.target);
  }
  remember();
 setBuildIcon(build.icon);q('#ws-build-manage-title').textContent=build.name;q('#ws-build-manage-meta').textContent=`${build.game} · ${names[build.loader]||build.loader}${build.loaderVersion?' · '+build.loaderVersion:''}`;q('#ws-build-header-version').textContent=q('#ws-build-manage-meta').textContent;q('#ws-build-mod-tab-count').textContent='';q('#ws-build-name-input').value=build.name;q('#ws-build-use-global').checked=build.useGlobalSettings!==false;updateBuildPerformance();q('#ws-build-ram').max=Math.max(2048,Math.floor((buildSystemMemory-2048)/512)*512);q('#ws-build-ram-max-label').textContent=window.SintetLanguage.formatSize(Number(q('#ws-build-ram').max)/1024,'gigabyte',Number(q('#ws-build-ram').max)%1024?1:0);q('#ws-build-ram').value=Math.min(build.memoryMB||4096,Number(q('#ws-build-ram').max));q('#ws-build-ram-min').value=String(build.minMemoryMB||512);window.SintetUI?.select.refresh(q('#ws-build-ram-min'));q('#ws-build-ram').dispatchEvent(new Event('input'));q('#ws-build-java-path').value=build.javaPath||'';void loadJavaOptions(build.javaPath||'');q('#ws-build-jvm-args').value=build.jvmArgs||'';q('#ws-build-jvm-preset').value='';q('#ws-build-fullscreen').checked=!!build.fullscreen;q('#ws-build-width').value=build.width||1280;q('#ws-build-height').value=build.height||720;q('#ws-build-version-editor').hidden=true;q('#ws-build-edit-variant').setAttribute('aria-expanded','false');q('#ws-build-manage-status').textContent='';q('#ws-build-save').disabled=!!build.installing;q('#ws-build-duplicate').disabled=!!build.installing||!build.installed;q('#ws-build-delete').disabled=!!build.installing;q('#ws-build-folder').onclick=()=>api.OpenWorkshopBuildFolder(build.id).catch(e=>q('#ws-build-manage-status').textContent=error(e));q('#ws-build-mods-folder').onclick=()=>api.OpenWorkshopFolder(build.id,'mods').catch(e=>q('#ws-build-manage-status').textContent=error(e));q('#ws-build-drop-add').onclick=()=>addMods();q('#ws-build-duplicate').onclick=async()=>{try{const clone=await api.DuplicateWorkshopBuild(build.id);window.toast?.(window.SintetText.format('Копия «%s» создаётся',clone.name));manageBuildDialog.close();await load()}catch(e){q('#ws-build-manage-status').textContent=error(e)}};q('#ws-build-delete').onclick=()=>deleteBuildDialog.showModal();manageBuildDialog.showModal();mountSharedSettings(manageBuildDialog,build,shared);selectBuildTab(initialTab||(shared&&!shared.localProfile&&!build.id?'mods':'general'));if(!shared)await refreshBuildMods()}
@@ -2408,6 +2409,13 @@ async function refreshSharedModList(){
 }
 setInterval(refreshSharedModList,3500);
 window.addEventListener('sintet:shared-mods',refreshSharedModList);
+window.addEventListener('sintet:profile-copied',event=>{
+ if(!api)return;
+ state.target=modTarget=event.detail.id;
+ void refreshTargets().then(()=>{
+  if(!q('#workshop').classList.contains('hidden'))return load();
+ }).catch(e=>message(error(e)));
+});
 window.SintetWorkshop={refresh:load,showTourSection(scope,category){
  if(state.scope===scope&&state.category===category)return;
  state.scope=scope;

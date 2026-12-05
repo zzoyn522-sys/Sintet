@@ -1196,12 +1196,19 @@
   lobbyProfilesAt=Date.now();
   try{const profiles=await api().Installations(),key=JSON.stringify(profiles);if(key===lobbyProfilesKey)return;lobbyProfilesKey=key;
    const preferred=lobbyProfile.value;
-   lobbyProfile.replaceChildren(manualLobbyOption());for(const profile of profiles||[]){const option=element('option','',profile.name?profile.name+' · '+profile.base:profile.base+' · '+(loaderNames[profile.loader]||profile.loader));option.value=profile.id;lobbyProfile.append(option)}
+   lobbyProfile.replaceChildren(manualLobbyOption());
+   for(const profile of profiles||[]){
+    const option=element('option','',profile.name?profile.name+' · '+profile.base:profile.base+' · '+(loaderNames[profile.loader]||profile.loader));
+    option.value=profile.id;
+    const fallback=profile.id.startsWith('build-')?'grass':'minecraft';
+    lobbyProfile.append(window.SintetBuildIcon.labelOption(option,profile.icon||fallback));
+   }
    if([...lobbyProfile.options].some(option=>option.value===preferred))lobbyProfile.value=preferred;
    defaultLobbyVersion();
    window.SintetUI?.select.refresh(lobbyProfile);
   }catch{}
  }
+ window.addEventListener('sintet:builds',()=>{lobbyProfilesAt=0;void refreshLobbyProfiles()});
  document.querySelector('#friends-host').onclick=()=>{defaultLobbyVersion();return act(state?.room?'close':'host',lobbyProfile.value===manualLobbyProfile||!state?.gameRunning?lobbyProfile.value:'')};
  document.querySelector('#friends-copy-room').onclick=()=>{if(state?.room?.code)navigator.clipboard.writeText(state.room.code).then(()=>toast('Код скопирован'))};
  document.querySelector('#friends-auto-join').onclick=()=>act('connect-game');

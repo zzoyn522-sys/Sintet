@@ -44,5 +44,18 @@
   }
   target.append(img);
  }
- window.SintetBuildIcon={render,isCustom,preset,colors,withGradient};
+ function labelOption(option,value){
+  option.sintetRenderLabel=label=>{
+   const row=document.createElement('span'),art=document.createElement('span'),text=document.createElement('span');
+   row.className='build-select-label';
+   art.className='build-select-art';
+   art.setAttribute('aria-hidden','true');
+   text.textContent=option.label;
+   render(art,value);
+   row.append(art,text);
+   label.replaceChildren(row);
+  };
+  return option;
+ }
+ window.SintetBuildIcon={render,labelOption,isCustom,preset,colors,withGradient};
 })();

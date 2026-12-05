@@ -77,6 +77,9 @@ func (a *App) ModWorkshopTargets() ([]workshop.Target, error) {
 			ID: sharedWorkshopPrefix + build.ID, Name: build.Name, Game: build.Game,
 			Loader: build.Loader, SharedID: build.ID, ReadOnly: sharedEditProblem(build), RequiresApproval: build.Role == "editor",
 		}
+		if build.LocalProfile != nil {
+			target.Icon = build.LocalProfile.Icon
+		}
 		linked := false
 		if build.Role == "owner" && build.OriginProfile != "" {
 			for i := range targets {
