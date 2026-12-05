@@ -105,6 +105,9 @@
   border-radius: 10px;
   background: #85858513;
 }
+html:not([data-launcher-panels]) #home :is(.launch-settings,.rich-presence) {background-color:#141414}
+html:not([data-launcher-panels]) #home :is(.panel-heading,.launchbar) {background-color:#181818}
+html:not([data-launcher-panels]) #home .presence-friends .presence-friend {background-color:#85858510}
 .presence-friend .friend-avatar {width: 37px; height: 37px; border-radius: 9px}
 .presence-friend .friend-details {gap: 3px}
 .presence-friend .friend-details strong {

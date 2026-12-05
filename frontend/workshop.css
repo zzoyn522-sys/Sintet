@@ -395,6 +395,7 @@ html[data-panel-shadow] #workshop :is(.ws-sidebar,.ws-toolbar,.ws-filters,.ws-re
   font-size: 12px;
   font-weight: 650;
   text-align: left;
+  transition: none;
 }
 .ws-build-tabs svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
 .ws-build-tabs button:hover { background: #282828; color: #eee; }
