@@ -221,9 +221,11 @@
   #account-details #account-details-card {
     overflow-y:auto;
     overscroll-behavior:contain;
-    scrollbar-width:thin;
-    scrollbar-color:#454545 transparent;
+    scrollbar-width:none;
+    gap:10px;
+    padding-block:19px;
   }
+  #account-details #account-details-card::-webkit-scrollbar {display:none}
   #account-profile-card {transition:border-radius .30s ease}
   #account-dialog[data-details-open] #account-profile-card {
     border-top-right-radius:0;border-bottom-right-radius:0;
