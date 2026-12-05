@@ -171,18 +171,22 @@
    <section class="account-details-section" aria-labelledby="account-activity-title">
     <h3 id="account-activity-title">Время активности</h3>
     <div class="account-details-chart">
-     <div class="account-details-stat"><span>В Minecraft</span><strong data-account-minecraft data-no-translate>–</strong></div>
-     <div class="account-details-track" aria-hidden="true"><span data-activity-bar="minecraft"></span></div>
-     <div class="account-details-stat"><span>В лаунчере</span><strong data-account-launcher data-no-translate>–</strong></div>
-     <div class="account-details-track" aria-hidden="true"><span data-activity-bar="launcher"></span></div>
+     <div class="account-chart-series" data-series="minecraft">
+      <div class="account-details-stat"><span>В Minecraft</span><strong data-account-minecraft data-no-translate>–</strong></div>
+      <div class="account-details-track" aria-hidden="true"><span data-activity-bar="minecraft"></span></div>
+     </div>
+     <div class="account-chart-series" data-series="launcher">
+      <div class="account-details-stat"><span>В лаунчере</span><strong data-account-launcher data-no-translate>–</strong></div>
+      <div class="account-details-track" aria-hidden="true"><span data-activity-bar="launcher"></span></div>
+     </div>
      <div class="account-details-average" hidden><span>Среднее в Minecraft за день с регистрации</span><strong data-account-average data-no-translate></strong></div>
     </div>
    </section>
    <section class="account-details-section" aria-labelledby="account-milestones-title" hidden>
     <h3 id="account-milestones-title">Следующие значки</h3>
     <div class="account-milestones">
-     <div data-time-milestone="minecraft"><div class="account-details-stat"><span>Minecraft</span><strong></strong></div><progress max="1" aria-label="Прогресс значка Minecraft"></progress></div>
-     <div data-time-milestone="launcher"><div class="account-details-stat"><span>Лаунчер</span><strong></strong></div><progress max="1" aria-label="Прогресс значка лаунчера"></progress></div>
+     <div data-time-milestone="minecraft" data-series="minecraft"><div class="account-details-stat"><span>Minecraft</span><strong data-no-translate></strong></div><progress max="1" aria-label="Прогресс значка Minecraft"></progress></div>
+     <div data-time-milestone="launcher" data-series="launcher"><div class="account-details-stat"><span>Лаунчер</span><strong data-no-translate></strong></div><progress max="1" aria-label="Прогресс значка лаунчера"></progress></div>
     </div>
    </section>
    <div class="account-details-badges" hidden><h3>Значки профиля</h3><div></div></div>
@@ -275,15 +279,17 @@
    if(value.textContent!==daily)value.textContent=daily;
   }
   milestoneSection.hidden=false;
+  const percent=new Intl.NumberFormat(document.documentElement.lang,{style:'percent'});
   for(const [kind,value] of Object.entries(values)){
    const bar=details.querySelector('[data-activity-bar="'+kind+'"]');
    bar.style.width=value/scale*100+'%';
    const milestone=details.querySelector('[data-time-milestone="'+kind+'"]');
    const targetHours=timeMilestones.find(hours=>value<hours*hourMs);
    const label=milestone.querySelector('strong');
-   const text=targetHours?formatTime(targetHours*hourMs):translate('Все ступени пройдены');
+   const progress=targetHours?value/(targetHours*hourMs):1;
+   const text=targetHours?percent.format(Math.floor(progress*100)/100)+' · '+formatTime(targetHours*hourMs):translate('Все ступени пройдены');
    if(label.textContent!==text)label.textContent=text;
-   milestone.querySelector('progress').value=targetHours?value/(targetHours*hourMs):1;
+   milestone.querySelector('progress').value=progress;
   }
  }
 

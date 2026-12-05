@@ -70,6 +70,7 @@
  const sectionColors = {
   nav: {navColor:'--nav-surface',navText:'--nav-text',navActive:'--nav-selected'},
   profile: {profileColor:'--profile-surface',profileText:null,profileControl:'--profile-control'},
+  'profile-charts': {profileChartGame:'--profile-chart-game',profileChartLauncher:'--profile-chart-launcher'},
  };
  const sectionFields = Object.values(sectionColors).flatMap(Object.keys);
  const navigationSliders = {
@@ -81,7 +82,7 @@
  const resetPaneFields = {
   style:['theme','font','accent','canvasColor','panelColor','textColor','barColor','mutedColor','textScale','textWeight','buttonRadius','fontFile'],
   nav:['navColor','navText','navActive','navOpacity','navBlur','navHeight','navTabWidth','navTabHeight','navTabRadius','navTabGap','navTextSize'],
-  profile:['profileColor','profileText','profileControl','profileGradientOff','profileWaveOff','profileWaveLine','profileWaveColor','profileWaveOpacity','profileWaveHeight','profileWaveAlpha','profileWaveTrail'],
+  profile:['profileColor','profileText','profileControl','profileChartGame','profileChartLauncher','profileGradientOff','profileWaveOff','profileWaveLine','profileWaveColor','profileWaveOpacity','profileWaveHeight','profileWaveAlpha','profileWaveTrail'],
   background:['gradient','animate','background','backgroundEffect','waveColor','waveStyle','waveIntensity','waveAmplitude','waveTrail','waveOffset','motionSpeed',
    'glintsEnabled','glintCount','glintSize','glintStrength','glintSpeed','glintColor','particlesEnabled','particleCount','particleMinSize','particleMaxSize',
    'particleOpacity','particleFade','particleSpeedX','particleSpeedY','particleDepth','particleColor','particlesSnow','snowSway','fit','position','dim','backgroundBlur','videoEdgeBlur',
@@ -105,6 +106,7 @@
   const swatches = {
    navColor:baseBar,navText:onColor(settings.navColor || baseBar),navActive:'#242424',
    profileColor:baseProfile,profileText:onColor(settings.profileColor || baseProfile),profileControl:'#292929',
+   profileChartGame:settings.accent!==defaults.accent?settings.accent:'#9ed4b4',profileChartLauncher:'#a6bcef',
   };
   for (const [section,values] of Object.entries(sectionColors)) {
    root.toggleAttribute('data-custom-'+section,Object.keys(values).some(key=>settings[key]));
@@ -306,6 +308,7 @@
  }
 
  function fill(settings) {
+  for(const key of sectionFields)fields[key].toggleAttribute('data-override',Boolean(settings[key]));
   const overlay=settings.overlay||defaults.overlay;
   for(const key of Object.keys(overlayFields)){
    const field=overlayField(key);
@@ -319,10 +322,7 @@
   for (const [key, value] of Object.entries(settings)) {
    const field = fields.namedItem(key);
    if (!field) continue;
-   if (sectionFields.includes(key)) {
-    field.toggleAttribute('data-override',Boolean(value));
-    continue;
-   }
+   if (sectionFields.includes(key)) continue;
    if (field.type === 'checkbox') field.checked = value;
    else field.value = value;
    if (field instanceof HTMLSelectElement) window.SintetUI?.select.refresh(field);

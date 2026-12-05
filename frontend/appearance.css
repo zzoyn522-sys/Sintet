@@ -252,6 +252,7 @@ html[data-button-radius] :is(.nav,.primary,.soft-button,.ws-action,.settings-can
 #appearance-form .appearance-effects-color input {width:46px; height:30px; padding:3px; border:0; border-radius:7px; background:#ffffff0d}
 #appearance-form .appearance-depth-controls summary {font-size:13px}
 .appearance-element-colors {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
+.appearance-element-colors.profile-chart-colors {grid-template-columns:repeat(2,minmax(0,1fr))}
 #appearance-form .appearance-element-colors label {margin:0; min-width:0}
 #appearance-form .appearance-element-colors input[type=color] {display:block; height:33px; margin-bottom:6px}
 #appearance-form .appearance-element-colors input[type=color]:not([data-override]) {opacity:.76}

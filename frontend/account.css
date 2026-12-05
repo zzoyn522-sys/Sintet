@@ -229,26 +229,34 @@
 .account-details-heading p,.account-details-facts dt,.account-details-badges h3 {color:var(--profile-secondary,var(--custom-muted,#aaa));font-size:calc(12px * var(--text-scale,1))}
 .account-details-facts dd {margin:4px 0;font-size:calc(17px * var(--text-scale,1));font-weight:var(--text-weight,680);font-variant-numeric:tabular-nums}
 .account-details-facts small {font-size:calc(11px * var(--text-scale,1));color:var(--profile-secondary,var(--custom-muted,#aaa))}
-.account-details-section h3,.account-details-badges h3 {margin:0 0 7px;font-size:calc(12px * var(--text-scale,1));font-weight:var(--text-weight,650)}
-.account-details-chart,.account-milestones {
-  display:grid;gap:6px;padding:10px 12px;border-radius:var(--button-radius,9px);
-  background:var(--profile-tile,#222);color:var(--profile-control-ink,inherit);
+.account-details-section {
+  --account-chart-line:color-mix(in srgb,currentColor 12%,transparent);
+  padding-top:11px;border-top:1px solid var(--account-chart-line);
 }
+.account-details-section h3,.account-details-badges h3 {margin:0 0 9px;font-size:calc(13px * var(--text-scale,1));font-weight:var(--text-weight,650)}
+.account-details-chart,.account-milestones {display:grid;gap:10px}
+#account-details-card [data-series="minecraft"] {--series-color:var(--profile-chart-game,var(--profile-chart-minecraft-default,#9ed4b4))}
+html[data-launcher-accent] #account-details-card {--profile-chart-minecraft-default:var(--launcher-accent)}
+#account-details-card [data-series="launcher"] {--series-color:var(--profile-chart-launcher,#a6bcef)}
 .account-details-stat,.account-details-average {display:flex;align-items:baseline;justify-content:space-between;gap:9px;font-size:calc(11px * var(--text-scale,1))}
 .account-details-stat > span,.account-details-average > span {min-width:0;overflow-wrap:anywhere}
-.account-details-stat strong,.account-details-average strong {text-align:right;font-variant-numeric:tabular-nums;font-weight:var(--text-weight,680)}
-.account-details-track,.account-milestones progress {
-  display:block;width:100%;height:4px;overflow:hidden;border:0;border-radius:4px;
-  background:color-mix(in srgb,currentColor 13%,transparent);
+.account-details-stat strong,.account-details-average strong {flex:none;text-align:right;font-variant-numeric:tabular-nums;font-weight:var(--text-weight,680)}
+.account-chart-series .account-details-stat > span::before {
+  content:"";display:inline-block;width:6px;height:6px;margin-right:6px;vertical-align:1px;border-radius:50%;background:var(--series-color);
 }
-.account-details-track + .account-details-stat {margin-top:4px}
-.account-details-track span {display:block;width:0;height:100%;border-radius:inherit;background:var(--launcher-accent,#ededed);transition:width .3s ease}
-.account-details-track [data-activity-bar="launcher"] {opacity:.5}
-.account-details-average {margin-top:3px;padding-top:7px;border-top:1px solid color-mix(in srgb,currentColor 13%,transparent)}
-.account-milestones {gap:8px}
-.account-milestones progress {appearance:none;margin-top:5px}
+.account-details-track,.account-milestones progress {
+  display:block;width:100%;height:6px;margin-top:6px;overflow:hidden;border:0;border-radius:4px;
+  background:var(--account-chart-line);
+}
+.account-details-track {
+  background-image:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),color-mix(in srgb,currentColor 16%,transparent) calc(25% - 1px) 25%);
+}
+.account-details-track span {display:block;width:0;height:100%;border-radius:inherit;background:var(--series-color);transition:width .3s ease}
+.account-details-average {padding:5px 0 0;color:var(--profile-secondary,var(--custom-muted,#aaa))}
+.account-details-average strong {color:var(--profile-auto-ink,var(--custom-text,#eee))}
+.account-milestones progress {appearance:none;height:4px}
 .account-milestones progress::-webkit-progress-bar {background:transparent}
-.account-milestones progress::-webkit-progress-value {border-radius:4px;background:var(--launcher-accent,#ededed)}
+.account-milestones progress::-webkit-progress-value {border-radius:4px;background:var(--series-color)}
 .account-details-badges h3 {margin:0 0 9px;font-weight:var(--text-weight,600)}
 .account-details-badges > div {display:flex;flex-wrap:wrap;gap:9px}
 .account-details-badges img {width:22px;height:22px;object-fit:contain}

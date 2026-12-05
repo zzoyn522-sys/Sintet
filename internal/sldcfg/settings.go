@@ -105,6 +105,8 @@ type Appearance struct {
 	ProfileColor         string            `json:"profileColor"`
 	ProfileText          string            `json:"profileText"`
 	ProfileControl       string            `json:"profileControl"`
+	ProfileChartGame     string            `json:"profileChartGame,omitempty"`
+	ProfileChartLauncher string            `json:"profileChartLauncher,omitempty"`
 	ProfileGradientOff   bool              `json:"profileGradientOff"`
 	ProfileWaveLine      bool              `json:"profileWaveLine"`
 	ProfileWaveOff       bool              `json:"profileWaveOff"`
@@ -197,7 +199,7 @@ func (p Appearance) Valid() bool {
 	if p.ProfileWaveColor != "" && !themeColor.MatchString(p.ProfileWaveColor) {
 		return false
 	}
-	for _, color := range []string{p.NavColor, p.NavText, p.NavActive, p.ProfileColor, p.ProfileText, p.ProfileControl} {
+	for _, color := range []string{p.NavColor, p.NavText, p.NavActive, p.ProfileColor, p.ProfileText, p.ProfileControl, p.ProfileChartGame, p.ProfileChartLauncher} {
 		if color != "" && !themeColor.MatchString(color) {
 			return false
 		}
