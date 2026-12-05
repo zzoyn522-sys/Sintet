@@ -14,19 +14,19 @@ var trayShcore = windows.NewLazySystemDLL("shcore.dll")
 var trayDWM = windows.NewLazySystemDLL("dwmapi.dll")
 
 type trayMenuItem struct {
-	action string
-	label  string
-	icon   string
+	action    string
+	label     string
+	separator bool
 }
 
 var trayMenuItems = [...]trayMenuItem{
-	{action: "open", label: "Открыть Sintet", icon: "\uE8A7"},
-	{action: "friends", label: "Друзья и лобби", icon: "\uE716"},
-	{action: "workshop", label: "Мастерская", icon: "\uE80A"},
-	{action: "settings", label: "Настройки", icon: "\uE713"},
-	{action: "folder", label: "Папка Minecraft", icon: "\uE8B7"},
-	{action: "logs", label: "Журнал игры", icon: "\uE9F9"},
-	{action: "quit", label: "Выйти", icon: "\uE8BB"},
+	{action: "open", label: "Открыть Sintet"},
+	{action: "friends", label: "Друзья и лобби"},
+	{action: "workshop", label: "Мастерская"},
+	{action: "settings", label: "Настройки"},
+	{action: "folder", label: "Папка Minecraft", separator: true},
+	{action: "logs", label: "Журнал игры"},
+	{action: "quit", label: "Выйти", separator: true},
 }
 
 var trayLabels = map[string][7]string{
@@ -90,7 +90,7 @@ type trayMenu struct {
 	tracking             bool
 	styledWindow         uintptr
 	dpi                  int32
-	font, symbols        uintptr
+	font                 uintptr
 	background, selected uintptr
 }
 
@@ -100,8 +100,11 @@ func (m *trayMenu) measure(item *trayMeasureItem) bool {
 	if item.kind != 1 || item.id == 0 || item.id > uint32(len(trayMenuItems)) {
 		return false
 	}
-	item.width = uint32(m.px(173))
-	item.height = uint32(m.px(32))
+	item.width = uint32(m.px(188))
+	item.height = uint32(m.px(28))
+	if trayMenuItems[item.id-1].separator {
+		item.height += uint32(m.px(8))
+	}
 	return true
 }
 
@@ -114,39 +117,11 @@ func (m *trayMenu) styleWindow(owner, popup uintptr) {
 	if popupThread == 0 || popupThread != ownerThread {
 		return
 	}
-	var window, client trayRect
-	var origin trayPoint
-	outer, _, _ := trayUser32.NewProc("GetWindowRect").Call(popup, uintptr(unsafe.Pointer(&window)))
-	inner, _, _ := trayUser32.NewProc("GetClientRect").Call(popup, uintptr(unsafe.Pointer(&client)))
-	mapped, _, _ := trayUser32.NewProc("ClientToScreen").Call(popup, uintptr(unsafe.Pointer(&origin)))
-	if outer == 0 || inner == 0 || mapped == 0 {
-		return
-	}
-	// Clip the menu's system frame while leaving its native input loop active.
-	inset := m.px(2)
-	left := max(inset, origin.X-window.Left)
-	top := max(inset, origin.Y-window.Top)
-	right := min(window.Right-window.Left-inset, origin.X-window.Left+client.Right)
-	bottom := min(window.Bottom-window.Top-inset, origin.Y-window.Top+client.Bottom)
-	if right <= left || bottom <= top {
-		return
-	}
-	var region uintptr
 	if supportsRoundedWindow() {
-		border := uint32(0xfffffffe) // DWMWA_COLOR_NONE
+		border := uint32(0x343434)
 		trayDWM.NewProc("DwmSetWindowAttribute").Call(popup, 34, uintptr(unsafe.Pointer(&border)), unsafe.Sizeof(border))
-		diameter := uintptr(m.px(20))
-		region, _, _ = trayGDI32.NewProc("CreateRoundRectRgn").Call(uintptr(left), uintptr(top), uintptr(right), uintptr(bottom), diameter, diameter)
-	} else {
-		region, _, _ = trayGDI32.NewProc("CreateRectRgn").Call(uintptr(left), uintptr(top), uintptr(right), uintptr(bottom))
-	}
-	if region == 0 {
-		return
-	}
-	ok, _, _ := trayUser32.NewProc("SetWindowRgn").Call(popup, region, 1)
-	if ok == 0 {
-		trayGDI32.NewProc("DeleteObject").Call(region)
-		return
+		corner := uint32(3) // DWMWCP_ROUNDSMALL
+		trayDWM.NewProc("DwmSetWindowAttribute").Call(popup, 33, uintptr(unsafe.Pointer(&corner)), unsafe.Sizeof(corner))
 	}
 	m.styledWindow = popup
 }
@@ -159,28 +134,23 @@ func (m *trayMenu) paint(item *trayDrawItem) bool {
 	rect := item.rect
 	dc := item.dc
 	trayUser32.NewProc("FillRect").Call(dc, uintptr(unsafe.Pointer(&rect)), m.background)
+	if row.separator {
+		line := trayRect{rect.Left, rect.Top + m.px(3), rect.Right, rect.Top + m.px(3) + 1}
+		trayUser32.NewProc("FillRect").Call(dc, uintptr(unsafe.Pointer(&line)), m.selected)
+		rect.Top += m.px(8)
+	}
 	if item.state&1 != 0 {
-		region, _, _ := trayGDI32.NewProc("CreateRoundRectRgn").Call(
-			uintptr(rect.Left+m.px(3)), uintptr(rect.Top+m.px(1)), uintptr(rect.Right-m.px(3)), uintptr(rect.Bottom-m.px(1)),
-			uintptr(m.px(12)), uintptr(m.px(12)))
-		if region != 0 {
-			trayGDI32.NewProc("FillRgn").Call(dc, region, m.selected)
-			trayGDI32.NewProc("DeleteObject").Call(region)
-		}
+		trayUser32.NewProc("FillRect").Call(dc, uintptr(unsafe.Pointer(&rect)), m.selected)
 	}
 	saved, _, _ := trayGDI32.NewProc("SaveDC").Call(dc)
 	defer trayGDI32.NewProc("RestoreDC").Call(dc, saved)
 	trayGDI32.NewProc("SetBkMode").Call(dc, 1)
-	draw := func(label string, font, color uintptr, bounds trayRect) {
-		trayGDI32.NewProc("SelectObject").Call(dc, font)
-		trayGDI32.NewProc("SetTextColor").Call(dc, color)
-		value, _ := windows.UTF16PtrFromString(label)
-		trayUser32.NewProc("DrawTextW").Call(dc, uintptr(unsafe.Pointer(value)), ^uintptr(0), uintptr(unsafe.Pointer(&bounds)), 0x20|0x4|0x800|0x8000)
-	}
-	if m.symbols != 0 {
-		draw(row.icon, m.symbols, 0xa8a8a8, trayRect{rect.Left + m.px(12), rect.Top, rect.Left + m.px(31), rect.Bottom})
-	}
-	draw(m.label(int(item.id)-1), m.font, 0xebebeb, trayRect{rect.Left + m.px(34), rect.Top, rect.Right - m.px(10), rect.Bottom})
+	trayGDI32.NewProc("SelectObject").Call(dc, m.font)
+	trayGDI32.NewProc("SetTextColor").Call(dc, 0xebebeb)
+	label, _ := windows.UTF16PtrFromString(m.label(int(item.id) - 1))
+	rect.Left += m.px(12)
+	rect.Right -= m.px(12)
+	trayUser32.NewProc("DrawTextW").Call(dc, uintptr(unsafe.Pointer(label)), ^uintptr(0), uintptr(unsafe.Pointer(&rect)), 0x20|0x4|0x800|0x8000)
 	return true
 }
 
@@ -209,11 +179,8 @@ func (m *trayMenu) show(hwnd uintptr, point trayPoint) string {
 	}
 	*m = trayMenu{dpi: int32(dpiX), language: prelaunchLanguage(filepath.Join(documentsFolder(), "Sintet"))}
 	defer func() {
-		if m.styledWindow != 0 {
-			trayUser32.NewProc("SetWindowRgn").Call(m.styledWindow, 0, 0)
-		}
 		trayUser32.NewProc("DestroyMenu").Call(popup)
-		for _, object := range []uintptr{m.font, m.symbols, m.background, m.selected} {
+		for _, object := range []uintptr{m.font, m.background, m.selected} {
 			if object != 0 {
 				trayGDI32.NewProc("DeleteObject").Call(object)
 			}
@@ -225,10 +192,9 @@ func (m *trayMenu) show(hwnd uintptr, point trayPoint) string {
 		handle, _, _ := trayGDI32.NewProc("CreateFontW").Call(uintptr(-m.px(size)), 0, 0, 0, uintptr(weight), 0, 0, 0, 1, 0, 0, 5, 0, uintptr(unsafe.Pointer(name)))
 		return handle
 	}
-	m.font = font("Segoe UI", 16, 550)
-	m.symbols = font("Segoe MDL2 Assets", 15, 400)
-	m.background, _, _ = trayGDI32.NewProc("CreateSolidBrush").Call(0x191919)
-	m.selected, _, _ = trayGDI32.NewProc("CreateSolidBrush").Call(0x2b2b2b)
+	m.font = font("Segoe UI", 13, 400)
+	m.background, _, _ = trayGDI32.NewProc("CreateSolidBrush").Call(0x1e1e1e)
+	m.selected, _, _ = trayGDI32.NewProc("CreateSolidBrush").Call(0x333333)
 	ownerDraw := m.font != 0 && m.background != 0 && m.selected != 0
 	if ownerDraw {
 		info := trayMenuInfo{mask: 0x2, background: m.background}

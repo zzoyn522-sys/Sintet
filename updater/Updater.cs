@@ -38,9 +38,9 @@ namespace SintetUpdater {
   readonly bool officialOnly,testBuild;
   readonly int parentPid;
   public readonly Window Window;
-  readonly TextBlock status,detail,version,bytes;
+  readonly TextBlock status,version,bytes;
   readonly Border track,fill;
-  bool finished,busy;
+  bool finished;
 
   public UpdateWindow(string executable,string versionText,string pidText,string scopedManifest=null,string displayVersion=null)
    :this(executable,versionText,pidText,scopedManifest,displayVersion,false){}
@@ -52,9 +52,8 @@ namespace SintetUpdater {
    using(var input=Resource("view"))Window=(Window)XamlReader.Load(input);
    SetupLanguage.Apply(Window);
    using(var input=Resource("image")){var image=new BitmapImage();image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;image.StreamSource=input;image.EndInit();image.Freeze();Window.Icon=image;}
-   status=Get<TextBlock>("StatusText");detail=Get<TextBlock>("DetailText");version=Get<TextBlock>("VersionText");bytes=Get<TextBlock>("BytesText");track=Get<Border>("ProgressTrack");fill=Get<Border>("ProgressFill");
+   status=Get<TextBlock>("StatusText");version=Get<TextBlock>("VersionText");bytes=Get<TextBlock>("BytesText");track=Get<Border>("ProgressTrack");fill=Get<Border>("ProgressFill");
    version.Text="v"+(String.IsNullOrEmpty(displayVersion)?currentVersion:displayVersion);
-    Get<Button>("CloseButton").Click+=delegate{if(!busy)StartCurrent();};
    Window.Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e){if(!finished)e.Cancel=true;};
    Window.Loaded+=delegate{AnimateIndeterminate();Begin();};
   }
@@ -69,21 +68,20 @@ namespace SintetUpdater {
   void SetProgress(int percent,string text){
    DispatcherUpdate(delegate{
     fill.BeginAnimation(FrameworkElement.WidthProperty,null);fill.Width=Math.Max(2,track.ActualWidth*Math.Max(0,Math.Min(100,percent))/100.0);
-    detail.Text=SetupLanguage.T("Скачиваем Sintet");bytes.Text=text;
+    status.Text=SetupLanguage.T("Скачиваем Sintet");bytes.Text=text;
    });
   }
   void DispatcherUpdate(Action action){Window.Dispatcher.BeginInvoke(action);}
   async void Begin(){
-   busy=true;
    try{
     await Task.Run(delegate{WaitForParent();});
     var release=await Task.Run(delegate{return FetchUpdate();});
-    if(release==null){status.Text=SetupLanguage.T("Sintet актуален");detail.Text=SetupLanguage.T("Запускаем лаунчер");bytes.Text="";await Task.Delay(420);StartCurrent();return;}
-    status.Text=SetupLanguage.T("Проверяем обновление");detail.Text=SetupLanguage.T("Проверяем подпись и целостность");version.Text="v"+release.DisplayVersion;fill.BeginAnimation(FrameworkElement.WidthProperty,null);fill.Width=track.ActualWidth*.96;
+    if(release==null){status.Text=SetupLanguage.T("Sintet актуален");await Task.Delay(420);StartCurrent();return;}
+    status.Text=SetupLanguage.T("Проверяем обновление");version.Text="v"+release.DisplayVersion;fill.BeginAnimation(FrameworkElement.WidthProperty,null);fill.Width=track.ActualWidth*.96;
     await Task.Run(delegate{Apply(release);});
-    status.Text=SetupLanguage.T("Готово");detail.Text=SetupLanguage.T("Запускаем Sintet ")+release.DisplayVersion;bytes.Text="";await Task.Delay(180);StartCurrent();
+    status.Text=SetupLanguage.T("Готово");bytes.Text="";await Task.Delay(180);StartCurrent();
    }catch(Exception){
-    status.Text=SetupLanguage.T("Продолжаем без обновления");detail.Text=SetupLanguage.T("Запускаем установленную версию");bytes.Text="";Task.Delay(650).Wait();StartCurrent();
+    status.Text=SetupLanguage.T("Продолжаем без обновления");bytes.Text="";Task.Delay(650).Wait();StartCurrent();
    }
   }
   void WaitForParent(){if(parentPid<=0)return;try{using(var parent=Process.GetProcessById(parentPid))parent.WaitForExit(15000);}catch{} }
