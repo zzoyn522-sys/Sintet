@@ -31,6 +31,8 @@
       this.menu.className = 's-select-menu';
       this.compact = source.hasAttribute('data-compact-select');
       this.floating = this.compact || source.hasAttribute('data-floating-select');
+      this.buildMenu = source.hasAttribute('data-build-select');
+      if (this.buildMenu) this.menu.classList.add('s-select-build-menu');
       if (this.compact) this.menu.classList.add('s-select-menu-compact');
       if (this.floating) this.menu.popover = 'manual';
       if (source.hasAttribute('data-lobby-recipient')) this.menu.classList.add('s-select-lobby-recipient');
@@ -44,7 +46,9 @@
       this.button.addEventListener('click', () => active === this ? this.close() : this.open());
       this.button.addEventListener('keydown', event => this.keydown(event));
       this.button.addEventListener('blur', () => this.close());
-      this.menu.addEventListener('pointerdown', event => event.preventDefault());
+      this.menu.addEventListener('pointerdown', event => {
+        if (event.target.closest('[role="option"]')) event.preventDefault();
+      });
       source.addEventListener('change', () => this.refresh());
       source.form?.addEventListener('reset', () => setTimeout(() => this.refresh()));
       this.observer = new MutationObserver(() => this.refresh());
@@ -142,7 +146,7 @@
       this.items.forEach((item, i) => item.classList.toggle('is-focused', i === index));
       if (this.items[index]) {
         this.button.setAttribute('aria-activedescendant', this.items[index].id);
-        if (this.floating) {
+        if (this.floating || this.buildMenu) {
           const item = this.items[index].getBoundingClientRect();
           const menu = this.menu.getBoundingClientRect();
           if (item.top < menu.top) this.menu.scrollTop += item.top - menu.top;
@@ -172,6 +176,11 @@
       const open = active === this;
       if (event.key === 'Tab') { this.close(); return; }
       if (event.key === 'Escape') { if (open) { event.preventDefault(); event.stopPropagation(); this.close(); } return; }
+      if (open && this.buildMenu && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        event.preventDefault();
+        this.menu.scrollLeft += event.key === 'ArrowLeft' ? -36 : 36;
+        return;
+      }
       if (['Enter', ' ', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
         event.preventDefault();
         if (!open) { this.open(); if (event.key !== 'Home' && event.key !== 'End') return; }

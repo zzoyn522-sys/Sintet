@@ -1170,7 +1170,7 @@
   guideLink,
  );
  lobbySettings.append(lobbySettingsOptions,lobbyConnection);
- const lobbyProfile=element('select','');lobbyProfile.setAttribute('data-floating-select','');lobbyProfile.setAttribute('aria-label','Версия или сборка');lobbySetup.append(lobbyProfile);
+ const lobbyProfile=element('select','');lobbyProfile.setAttribute('data-floating-select','');lobbyProfile.setAttribute('data-build-select','');lobbyProfile.setAttribute('aria-label','Версия или сборка');lobbySetup.append(lobbyProfile);
  const manualLobbyOption=()=>{const option=element('option','','Версия из запущенной игры');option.value=manualLobbyProfile;return option};
  lobbyProfile.append(manualLobbyOption());
  const changePack=element('button','pack-cancel','Сменить сборку');changePack.type='button';changePack.hidden=true;

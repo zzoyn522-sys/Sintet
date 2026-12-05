@@ -1,12 +1,12 @@
 /* Shared dropdown tokens: every single select uses this component. */
 .s-select-menu[popover] {margin:0;inset:auto;box-sizing:border-box}
 .s-select-menu-compact .s-select-option {min-height:30px;padding:6px 8px;font-size:12px}
-.s-select-menu[popover] {overflow-x:hidden;scrollbar-width:auto;scrollbar-color:auto}
-.s-select-menu::-webkit-scrollbar {width:4px}
+.s-select-menu::-webkit-scrollbar {width:3px;height:3px}
 .s-select-menu::-webkit-scrollbar-track {background:transparent}
 .s-select-menu::-webkit-scrollbar-thumb {border-radius:4px;background:#8887}
 .s-select-menu::-webkit-scrollbar-thumb:hover {background:#888b}
-.s-select-menu::-webkit-scrollbar-button {display:none}
+.s-select-menu::-webkit-scrollbar-button {display:none;width:0;height:0}
+.s-select-menu::-webkit-scrollbar-corner {background:transparent}
 .s-select-option > span:first-child {min-width:0}
 .build-select-label {display:flex;align-items:center;gap:8px;min-width:0}
 .build-select-label > span:last-child {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -17,3 +17,10 @@
 .s-select-trigger{width:100%;height:45px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 13px;background:var(--select-surface);color:var(--select-text);border:0;border-radius:var(--select-radius);font-size:15px;font-weight:600;text-align:left;transition:background var(--select-motion)}
 .s-select-trigger>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.s-select-trigger:hover,.s-select-trigger[aria-expanded=true]{background:#303030}.s-select-trigger:disabled{opacity:.4;cursor:not-allowed}.s-select-trigger svg{width:16px;height:16px;fill:none;stroke:#aaaaaa;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;transition:transform var(--select-motion)}.s-select-trigger[aria-expanded=true] svg{transform:rotate(180deg)}
 .s-select-menu{position:fixed;z-index:1000;padding:6px;overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:12px;background:var(--select-menu);box-shadow:0 15px 50px #0009,0 4px 12px #0006;font-size:14px;font-weight:600;scrollbar-width:thin;scrollbar-color:#505050 transparent;animation:select-appear var(--select-motion) ease-out;transform-origin:top center}.s-select-menu[data-direction=up]{transform-origin:bottom center}.s-select-menu[hidden]{display:none}.s-select-option{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:41px;padding:10px 11px;border-radius:7px;color:#bdbdbd;cursor:pointer;line-height:1.35;transition:background 80ms,color 80ms}.s-select-option>span:first-child{overflow-wrap:anywhere}.s-select-option[aria-selected=true]{color:#ffffff}.s-select-option.is-focused{background:var(--select-hover);color:#ffffff}.s-select-option[aria-disabled=true]{opacity:.35;cursor:not-allowed}.s-select-check{font-size:13px;visibility:hidden;flex-shrink:0}.s-select-option[aria-selected=true] .s-select-check{visibility:visible}@keyframes select-appear{from{opacity:0;transform:translateY(-3px) scale(.98)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.s-select-menu{animation:none}.s-select-trigger svg{transition:none}}
+.s-select-menu.s-select-menu-compact,.s-select-menu {
+ overflow-x:hidden;scrollbar-width:auto;scrollbar-color:auto;
+}
+.s-select-menu.s-select-build-menu {overflow-x:auto}
+.s-select-build-menu .s-select-option {width:max-content;min-width:100%;box-sizing:border-box;white-space:nowrap}
+.s-select-build-menu .s-select-option > span:first-child {overflow-wrap:normal}
+.s-select-build-menu .build-select-label > span:last-child {overflow:visible}
