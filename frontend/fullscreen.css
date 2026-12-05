@@ -14,8 +14,8 @@
 
 html[data-window-fullscreen] {
   --fullscreen-width: 1680px;
-  --fullscreen-padding: clamp(16px,2.5vw,44px);
-  --fullscreen-gutter: max(var(--fullscreen-padding),calc((100vw - var(--fullscreen-width)) / 2));
+  --fullscreen-padding: clamp(16px,2.1vw,24px);
+  --fullscreen-gutter: var(--fullscreen-padding);
 }
 html[data-window-fullscreen] .titlebar {
   --wails-draggable: no-drag;
@@ -30,11 +30,10 @@ html[data-window-fullscreen] #skin-wardrobe {
 html[data-window-fullscreen] body > main {padding: 20px var(--fullscreen-padding) 18px}
 html[data-window-fullscreen] body > .app-footer {
   width: 100%;
-  max-width: calc(var(--fullscreen-width) + 2 * var(--fullscreen-padding));
   margin-inline: auto;
   padding-inline: var(--fullscreen-padding);
 }
-html[data-window-fullscreen] :is(#home,#workshop) {
+html[data-window-fullscreen] #workshop {
   width: 100%;
   max-width: var(--fullscreen-width);
   margin-inline: auto;
@@ -54,7 +53,31 @@ html[data-window-fullscreen] #play-workspace.news-collapsed:not(.presence-open) 
   min-height: min(100%,420px);
   max-height: 100%;
 }
-html[data-window-fullscreen] #play-workspace .news-card {max-width: min(680px,calc(100% - 65px))}
+html[data-window-fullscreen] #play-workspace .news-panel:not(.news-offline) .news-card {max-width: 100%}
+html[data-window-fullscreen] #play-workspace .news-panel .news-card h1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: clamp(21px,2.1vw,31px);
+}
+
+@media (min-width: 761px) {
+  html[data-window-fullscreen] #play-workspace {
+    --fullscreen-news-width: min(670px,calc(100% - var(--settings-width) - var(--news-gap)));
+    --fullscreen-news-height: min(100%,420px);
+  }
+  html[data-window-fullscreen] #play-workspace .news-panel {
+    bottom: auto;
+    width: var(--fullscreen-news-width);
+    height: var(--fullscreen-news-height);
+  }
+  html[data-window-fullscreen] #play-workspace:not(.news-collapsed) .launch-settings {
+    left: calc(var(--fullscreen-news-width) + var(--news-gap));
+    bottom: auto;
+    height: var(--fullscreen-news-height);
+  }
+}
 html[data-window-fullscreen] #settings.settings-page {max-width: 1260px}
 html[data-window-fullscreen] #screenshots {max-width: var(--fullscreen-width)}
 
