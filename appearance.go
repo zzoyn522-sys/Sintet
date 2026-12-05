@@ -47,6 +47,7 @@ func savedAppearanceDefaults() Appearance {
 }
 
 func restoreLegacyAppearance(settings Appearance) (Appearance, bool) {
+	settings = settings.WithSupportedFont()
 	settings.Overlay = settings.Overlay.WithCurrentDefaults()
 	if settings.BackgroundEffect != "" {
 		return settings, false

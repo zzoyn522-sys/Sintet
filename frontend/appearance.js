@@ -37,7 +37,6 @@
   arial: 'Arial, sans-serif',
   georgia: 'Georgia, serif',
   verdana: 'Verdana, sans-serif',
-  pixelify: '"Pixelify Sans", "Segoe UI", sans-serif',
   calibri: 'Calibri, sans-serif',
   mono: '"Cascadia Mono", Consolas, monospace',
  };

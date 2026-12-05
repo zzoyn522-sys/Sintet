@@ -189,6 +189,14 @@ func Default() Appearance {
 		ParticleSpeedX: -18, ParticleSpeedY: 0, ParticleDepth: 70, ParticleColor: "#e1ebff"}
 }
 
+// WithSupportedFont maps the retired TEST font to the default font.
+func (p Appearance) WithSupportedFont() Appearance {
+	if p.Font == "pixelify" {
+		p.Font = Default().Font
+	}
+	return p
+}
+
 func (p Appearance) Valid() bool {
 	if p.ProfileWaveAlpha < 0 || p.ProfileWaveAlpha > 101 || p.ProfileWaveTrail < 0 || p.ProfileWaveTrail > 101 {
 		return false
@@ -205,7 +213,7 @@ func (p Appearance) Valid() bool {
 		}
 	}
 	return p.Overlay.Valid() && (p.Theme == "original" || p.Theme == "slate" || p.Theme == "midnight" || p.Theme == "warm") &&
-		(p.Font == "default" || p.Font == "segoe" || p.Font == "arial" || p.Font == "georgia" || p.Font == "mono" || p.Font == "verdana" || p.Font == "calibri" || p.Font == "pixelify" || (p.Font == "custom" && p.FontFile != "")) &&
+		(p.Font == "default" || p.Font == "segoe" || p.Font == "arial" || p.Font == "georgia" || p.Font == "mono" || p.Font == "verdana" || p.Font == "calibri" || (p.Font == "custom" && p.FontFile != "")) &&
 		themeColor.MatchString(p.Accent) && themeColor.MatchString(p.CanvasColor) &&
 		themeColor.MatchString(p.PanelColor) && themeColor.MatchString(p.TextColor) &&
 		(p.Position == "center" || p.Position == "top" || p.Position == "bottom" || p.Position == "left" || p.Position == "right") &&

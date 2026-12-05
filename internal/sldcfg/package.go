@@ -690,6 +690,7 @@ func decode(data []byte, version int) (Package, error) {
 			d.bad = true
 		}
 	}
+	p.Settings = p.Settings.WithSupportedFont()
 	if d.bad || len(d.data) != 0 || version < 7 && p.Settings.BackgroundSaturation > 180 {
 		return Package{}, errFormat
 	}
