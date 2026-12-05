@@ -58,19 +58,16 @@ func main() {
 	}
 	backgroundMode, backdrop := launcherBackground()
 	nativeBackdrop := backdrop != windows.None
-	theme := windows.Dark
 	background := &options.RGBA{R: 13, G: 13, B: 13, A: 255}
-	switch app.settings.ColorMode {
-	case "light":
-		theme = windows.Light
-		background = &options.RGBA{R: 232, G: 235, B: 241, A: 255}
-	case "system":
-		theme = windows.SystemDefault
-	}
 	if nativeBackdrop {
 		background.A = 0
 	}
+	windowStartState := options.Normal
+	if app.settings.LauncherFullscreen {
+		windowStartState = options.Fullscreen
+	}
 	err := wails.Run(&options.App{
+		WindowStartState: windowStartState,
 		SingleInstanceLock: &options.SingleInstanceLock{UniqueId: "sintet.launcher." + previewDataDirectory, OnSecondInstanceLaunch: func(data options.SecondInstanceData) {
 			if !hasLauncherArg(data.Args, "--startup") {
 				app.ShowLauncher()
@@ -98,7 +95,7 @@ func main() {
 		Frameless:        true,
 		BackgroundColour: background,
 		AssetServer:      &assetserver.Options{Assets: assets, Middleware: app.serveLauncherAssets},
-		Windows:          &windows.Options{Theme: theme, WebviewUserDataPath: webviewPath, DisableFramelessWindowDecorations: !supportsRoundedWindow(), WebviewIsTransparent: nativeBackdrop, WindowIsTranslucent: nativeBackdrop, BackdropType: backdrop},
+		Windows:          &windows.Options{Theme: windows.Dark, WebviewUserDataPath: webviewPath, DisableFramelessWindowDecorations: !supportsRoundedWindow(), WebviewIsTransparent: nativeBackdrop, WindowIsTranslucent: nativeBackdrop, BackdropType: backdrop},
 	})
 	if err != nil {
 		println(err.Error())

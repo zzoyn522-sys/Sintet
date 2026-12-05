@@ -63,6 +63,22 @@ func (a *App) minimizeToTrayEnabled() bool {
 	return a.settings.MinimizeToTray
 }
 
+func (a *App) LauncherIsFullscreen() bool {
+	return a.ctx != nil && runtime.WindowIsFullscreen(a.ctx)
+}
+
+func (a *App) SetLauncherFullscreen(enabled bool) bool {
+	if a.ctx == nil {
+		return false
+	}
+	if enabled {
+		runtime.WindowFullscreen(a.ctx)
+	} else {
+		runtime.WindowUnfullscreen(a.ctx)
+	}
+	return a.LauncherIsFullscreen()
+}
+
 func (a *App) MinimizeLauncher() {
 	if a.ctx == nil {
 		return

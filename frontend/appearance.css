@@ -1,16 +1,16 @@
 .settings-tabs {margin-bottom: 22px}
 .settings-tabs .workshop-category strong {font-size: 14px}
 #settings.settings-page {height: auto}
-html {background: var(--theme-canvas)}
+html {background: #0d0d0d}
 .appearance-fields {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px}
 .appearance-fields > div {min-width: 0}
 .appearance-fields select, .appearance-fields .s-select {width: 100%}
 #appearance-form input[type=color] {width: 100%; padding: 5px 8px; cursor: pointer}
 .appearance-file {display: flex; flex-wrap: wrap; align-items: center; gap: 8px}
-#appearance-file-label {font-size: 12px; color: light-dark(#45484d,#aaa)}
+#appearance-file-label {font-size: 12px; color: #aaa}
 .appearance-background-options {margin-top: 16px; align-items: end}
 .appearance-background-options > .check-label {min-height: 32px}
-#appearance-background {position: fixed; inset: 0; z-index: -3; overflow: hidden; pointer-events: none; background: var(--custom-canvas,light-dark(#eceff4,#0d0d0d))}
+#appearance-background {position: fixed; inset: 0; z-index: -3; overflow: hidden; pointer-events: none; background: var(--custom-canvas,#0d0d0d)}
 #appearance-background :is(img,video,canvas) {position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: var(--background-fit,cover)}
 #appearance-background [hidden] {display: none}
 #appearance-background > .appearance-media-edges {
@@ -44,52 +44,52 @@ html[data-launcher-panels] :is(.minecraft-panel,.launch-settings,.rich-presence,
   backdrop-filter: blur(var(--launcher-blur));
 }
 html[data-launcher-panels] :is(.minecraft-panel,.launch-settings,.rich-presence,.launchbar,.preference-card,.mod-card,.workshop-empty,.appearance-editor-tabs,.launcher-settings-nav,.appearance-library) {
-  background-color: color-mix(in srgb,var(--launcher-surface,light-dark(#f1f4f9,#191919)) var(--launcher-opacity),transparent);
+  background-color: color-mix(in srgb,var(--launcher-surface,#191919) var(--launcher-opacity),transparent);
 }
 html[data-launcher-panels] :is(.panel-heading,.settings-actions,.launcher-chrome) {
-  background-color: color-mix(in srgb,var(--launcher-bar,light-dark(#eef1f6,#101010)) var(--launcher-opacity),transparent);
+  background-color: color-mix(in srgb,var(--launcher-bar,#101010) var(--launcher-opacity),transparent);
 }
 html[data-launcher-panels] #account-dialog {
   --account-card-radius:calc(var(--launcher-radius) + 8px);
-  --account-card-surface:color-mix(in srgb,var(--profile-surface,var(--launcher-surface,light-dark(#f2f5fa,#171717))) var(--launcher-opacity),transparent);
+  --account-card-surface:color-mix(in srgb,var(--profile-surface,var(--launcher-surface,#171717)) var(--launcher-opacity),transparent);
 }
 html[data-launcher-panels] #account-dialog :is(#account-profile-card,#account-details-card) {
   backdrop-filter:blur(var(--launcher-blur));
 }
 html[data-launcher-panels] #account-add-dialog {
   border-radius: calc(var(--launcher-radius) + 8px);
-  background-color: color-mix(in srgb,var(--launcher-surface,light-dark(#f2f5fa,#171717)) max(65%,var(--launcher-opacity)),transparent);
+  background-color: color-mix(in srgb,var(--launcher-surface,#171717) max(65%,var(--launcher-opacity)),transparent);
   backdrop-filter: blur(var(--launcher-blur));
 }
 html[data-launcher-panels] .version-popover {
-  background-color: color-mix(in srgb,var(--launcher-surface,light-dark(#eef1f6,#1d1d1d)) max(75%,var(--launcher-opacity)),transparent);
+  background-color: color-mix(in srgb,var(--launcher-surface,#1d1d1d) max(75%,var(--launcher-opacity)),transparent);
 }
-html[data-launcher-theme="slate"] {background: light-dark(#e0e9f0,#11171a); --launcher-surface: light-dark(#f1f6fa,#20292f); --launcher-bar: light-dark(#e2eaf0,#141d22)}
-html[data-launcher-theme="midnight"] {background: light-dark(#e3e6f4,#0d1120); --launcher-surface: light-dark(#eff0fb,#1c2239); --launcher-bar: light-dark(#e5e8f7,#12172a)}
-html[data-launcher-theme="warm"] {background: light-dark(#efe3dc,#181210); --launcher-surface: light-dark(#f8f0ea,#302522); --launcher-bar: light-dark(#f0e6df,#201714)}
+html[data-launcher-theme="slate"] {background: #11171a; --launcher-surface: #20292f; --launcher-bar: #141d22}
+html[data-launcher-theme="midnight"] {background: #0d1120; --launcher-surface: #1c2239; --launcher-bar: #12172a}
+html[data-launcher-theme="warm"] {background: #181210; --launcher-surface: #302522; --launcher-bar: #201714}
 @media(max-width: 920px) {
   .top-navigation {gap: 16px}
   #appearance-form .preference-card {padding: 16px}
 }
 
 .appearance-library {
-  --library-ink: var(--custom-text,light-dark(#202328,#ededed));
-  --editor-control: color-mix(in srgb,var(--library-ink) 6%,var(--launcher-surface,light-dark(#f1f4f9,#191919)));
-  --editor-control-hover: color-mix(in srgb,var(--library-ink) 12%,var(--launcher-surface,light-dark(#f1f4f9,#191919)));
+  --library-ink: var(--custom-text,#ededed);
+  --editor-control: color-mix(in srgb,var(--library-ink) 6%,var(--launcher-surface,#191919));
+  --editor-control-hover: color-mix(in srgb,var(--library-ink) 12%,var(--launcher-surface,#191919));
   --editor-control-ink: var(--library-ink);
   color: var(--library-ink);
   border-radius: 14px;
-  background: var(--launcher-surface, light-dark(#f1f4f9,#191919));
+  background: var(--launcher-surface, #191919);
 }
 .appearance-library-header {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
-  gap: 12px 16px; padding-bottom: 15px; margin-bottom: 16px; border-bottom: 1px solid light-dark(#14171c14,#ffffff14);
+  gap: 12px 16px; padding-bottom: 15px; margin-bottom: 16px; border-bottom: 1px solid #ffffff14;
 }
 .appearance-library-header h2 {
   display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 700; letter-spacing: -.35px;
 }
 .appearance-library-header h2 svg {
-  padding: 8px; border-radius: 9px; background: light-dark(#14171c0d,#ffffff0d); color: var(--launcher-accent, light-dark(#202328,#ededed));
+  padding: 8px; border-radius: 9px; background: #ffffff0d; color: var(--launcher-accent, #ededed);
 }
 .appearance-library-header .soft-button {display: inline-flex; align-items: center; gap: 7px}
 .appearance-library-header svg,.appearance-slot svg:not(.appearance-slot-thumbnail) {
@@ -105,19 +105,19 @@ html[data-launcher-theme="warm"] {background: light-dark(#efe3dc,#181210); --lau
   background: color-mix(in srgb,var(--library-ink) 3%,transparent);
   transition: background-color .16s ease, border-color .16s ease;
 }
-.appearance-slot:hover {background-color: light-dark(#14171c09,#ffffff09); border-color: light-dark(#14171c2b,#ffffff2b)}
+.appearance-slot:hover {background-color: #ffffff09; border-color: #ffffff2b}
 .appearance-slot[data-active] {border-color: color-mix(in srgb,var(--slot-accent) 64%,transparent)}
 .appearance-slot-preview {
   grid-column: 1/-1; display: grid; place-items: center; position: relative; width: 100%; padding: 0;
   height: clamp(96px, 11vw, 122px); overflow: hidden; isolation: isolate; border-radius: 9px;
   background: radial-gradient(ellipse at 74% 12%, color-mix(in srgb,var(--slot-accent) 22%,transparent),transparent 70%),
-              linear-gradient(150deg,var(--slot-panel,light-dark(#e3e6eb,#292929)),var(--slot-canvas,light-dark(#f1f4f9,#141414)));
+              linear-gradient(150deg,var(--slot-panel,#292929),var(--slot-canvas,#141414));
 }
 .appearance-slot-cover {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .74;
 }
 .appearance-slot-thumbnail {
-  position: relative; width: 80%; height: auto; max-height: 88px; color: light-dark(#14171c55,#fff5);
+  position: relative; width: 80%; height: auto; max-height: 88px; color: #fff5;
   filter: drop-shadow(0 8px 10px #0007); transition: transform .2s ease;
 }
 .appearance-slot-preview:hover:not(:disabled) .appearance-slot-thumbnail {transform: translateY(-3px)}
@@ -125,14 +125,14 @@ html[data-launcher-theme="warm"] {background: light-dark(#efe3dc,#181210); --lau
   position: absolute; left: 8px; bottom: 8px; width: 34px; height: 34px; object-fit: cover;
   border-radius: 8px; box-shadow: 0 0 0 1px #fff3, 0 3px 10px #0009;
 }
-.slot-window {fill: var(--slot-canvas,light-dark(#f1f4f9,#191919)); stroke: currentColor}
+.slot-window {fill: var(--slot-canvas,#191919); stroke: currentColor}
 .slot-divider {fill: none; stroke: currentColor}
-.slot-panel {fill: var(--slot-panel,light-dark(#dcdfe4,#303030))}
-.slot-accent {fill: var(--slot-accent,light-dark(#202328,#ededed))}
-.slot-detail {stroke: var(--slot-accent,light-dark(#202328,#ededed)); stroke-width: 2.5; stroke-linecap: round; opacity: .45}
+.slot-panel {fill: var(--slot-panel,#303030)}
+.slot-accent {fill: var(--slot-accent,#ededed)}
+.slot-detail {stroke: var(--slot-accent,#ededed); stroke-width: 2.5; stroke-linecap: round; opacity: .45}
 .appearance-slot-active {
   position: absolute; display: flex; align-items: center; gap: 4px; top: 6px; right: 6px;
-  padding: 4px 7px; border-radius: 20px; background: light-dark(#f0f3f8eb,#121212eb); color: light-dark(#1c1f24,#f2f2f2);
+  padding: 4px 7px; border-radius: 20px; background: #121212eb; color: #f2f2f2;
   font-size: 11px; font-weight: 650; line-height: 1.2;
 }
 .appearance-slot .appearance-slot-active svg {width: 12px; height: 12px; color: var(--slot-accent)}
@@ -141,13 +141,13 @@ html[data-launcher-theme="warm"] {background: light-dark(#efe3dc,#181210); --lau
   background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 650; line-height: 16px;
   resize: none; overflow: hidden; overflow-wrap: anywhere;
 }
-#appearance-form .appearance-slot-name:hover,#appearance-form .appearance-slot-name:focus {background: light-dark(#14171c0b,#ffffff0b)}
+#appearance-form .appearance-slot-name:hover,#appearance-form .appearance-slot-name:focus {background: #ffffff0b}
 .appearance-slot-tools {grid-column: 2; display: flex; gap: 4px}
 .appearance-slot-tools button {
   display: grid; place-items: center; width: 25px; height: 21px; padding: 0;
   border-radius: 6px; color: var(--custom-muted,var(--library-ink));
 }
-.appearance-slot-tools button:hover:not(:disabled) {background: light-dark(#14171c14,#ffffff14); color: light-dark(#14171c,#fff)}
+.appearance-slot-tools button:hover:not(:disabled) {background: #ffffff14; color: #fff}
 .appearance-slot-tools [data-clear]:hover:not(:disabled) {color: #ffb3b3}
 .appearance-slot button:disabled {opacity: .5}
 .appearance-slot[data-empty] {grid-template-columns: 1fr; grid-template-rows: 1fr; border-style: dashed}
@@ -157,9 +157,9 @@ html[data-launcher-theme="warm"] {background: light-dark(#efe3dc,#181210); --lau
 }
 .appearance-slot-add > span {
   display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px;
-  background: light-dark(#14171c0b,#ffffff0b); color: var(--launcher-accent,light-dark(#202328,#ededed));
+  background: #ffffff0b; color: var(--launcher-accent,#ededed);
 }
-.appearance-slot-add:hover:not(:disabled) {color: light-dark(#14171c,#fff)}
+.appearance-slot-add:hover:not(:disabled) {color: #fff}
 @media (prefers-reduced-motion: reduce) {
   .appearance-slot,.appearance-slot-thumbnail {transition: none}
 }
@@ -190,7 +190,7 @@ html[data-compact-layout] .workshop-panel .mod-card {min-height: 58px; padding: 
 .appearance-accent {margin-top: 16px}
 .appearance-accent-row,#appearance-accent-presets {display: flex; align-items: center; flex-wrap: wrap; gap: 9px}
 #appearance-form #appearance-accent {width: 46px; height: 32px; padding: 3px 5px}
-#appearance-accent-presets button {width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--swatch); border: 2px solid light-dark(#14171c22,#ffffff22)}
+#appearance-accent-presets button {width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--swatch); border: 2px solid #ffffff22}
 #appearance-accent-presets button[aria-pressed=true] {outline: 2px solid var(--swatch); outline-offset: 2px}
 .appearance-shadow-options {margin-top: 12px}
 .appearance-atmosphere {position: fixed; z-index: -2; inset: 0; pointer-events: none}
@@ -203,7 +203,7 @@ html[data-compact-layout] .workshop-panel .mod-card {min-height: 58px; padding: 
 html[data-launcher-accent] :is(input[type=checkbox],input[type=range],progress) {accent-color: var(--launcher-accent) !important}
 html[data-launcher-accent] {--focus-ring: var(--launcher-accent)}
 html[data-launcher-accent] :is(.badge,.mods-count,.news-counter) {
-  background-color: color-mix(in srgb,var(--launcher-accent) 15%,light-dark(#f3f6fb,#161616));
+  background-color: color-mix(in srgb,var(--launcher-accent) 15%,#161616);
   color: color-mix(in srgb,var(--launcher-accent) 68%,white);
   box-shadow: 0 0 12px color-mix(in srgb,var(--launcher-accent) 16%,transparent);
 }
@@ -226,18 +226,18 @@ html[data-panel-shadow] #play-workspace {overflow-clip-margin: 24px}
 #appearance-form .check-label {font-size: 13px !important}
 #appearance-form .preference-hint,
 #appearance-form .soft-button:not(.settings-actions .soft-button) {height: 38px; font-size: 13px}
-#appearance-form .soft-button:not(.settings-actions .soft-button) {background: var(--editor-control,light-dark(#e6e9ee,#252525)); color: var(--editor-control-ink,light-dark(#282b30,#e0e0e0))}
-#appearance-form .soft-button:hover:not(:disabled,.settings-actions .soft-button) {background: var(--editor-control-hover,light-dark(#d9dce1,#333))}
+#appearance-form .soft-button:not(.settings-actions .soft-button) {background: var(--editor-control,#252525); color: var(--editor-control-ink,#e0e0e0)}
+#appearance-form .soft-button:hover:not(:disabled,.settings-actions .soft-button) {background: var(--editor-control-hover,#333)}
 #appearance-background :is(img,video,canvas){
   filter:blur(var(--media-blur,0px)) brightness(var(--media-brightness,1)) contrast(var(--media-contrast,1))
     sepia(var(--media-sepia,0)) hue-rotate(var(--media-hue,0deg)) saturate(var(--media-saturation,1)) grayscale(var(--media-grayscale,0));
   opacity:var(--media-opacity,1);
   transform:scale(var(--media-zoom,1));
 }
-.appearance-media-filters {margin-top: 12px; padding: 0 13px; border-radius: 10px; background: light-dark(rgb(28 34 45 / .045),rgb(255 255 255 / .045))}
-.appearance-media-filters > summary {display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; list-style: none; cursor: pointer; color: light-dark(#2a2d32,#ddd); font-size: 13px; font-weight: 600}
+.appearance-media-filters {margin-top: 12px; padding: 0 13px; border-radius: 10px; background: rgb(255 255 255 / .045)}
+.appearance-media-filters > summary {display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; list-style: none; cursor: pointer; color: #ddd; font-size: 13px; font-weight: 600}
 .appearance-media-filters > summary::-webkit-details-marker {display: none}
-.appearance-media-filters > summary::after {content: ''; flex: none; width: 6px; height: 6px; margin-right: 2px; border: solid light-dark(#616469,#929292); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .16s ease}
+.appearance-media-filters > summary::after {content: ''; flex: none; width: 6px; height: 6px; margin-right: 2px; border: solid #929292; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .16s ease}
 .appearance-media-filters[open] {padding-bottom: 10px}
 .appearance-media-filters[open] > summary::after {transform: rotate(225deg)}
 html[data-text-scale] :is(.top-navigation .nav,.panel-body label,.parameter-line,.launchbar .primary,.current-game strong,.ws-action){font-size:calc(14px * var(--text-scale,1))}
@@ -254,39 +254,39 @@ html[data-button-radius] :is(.nav,.primary,.soft-button,.ws-action,.settings-can
 .appearance-depth-controls > .appearance-panel-options {margin:4px 0 8px}
 .appearance-particle-style {display:grid; gap:6px; max-width:260px; margin:0 0 8px}
 #appearance-snow-sway[hidden] {display:none}
-.appearance-effects-color {display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:38px; color:light-dark(#34373c,#cfcfcf); font-size:13px}
-#appearance-form .appearance-effects-color input {width:46px; height:30px; padding:3px; border:0; border-radius:7px; background:light-dark(#14171c0d,#ffffff0d)}
+.appearance-effects-color {display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:38px; color:#cfcfcf; font-size:13px}
+#appearance-form .appearance-effects-color input {width:46px; height:30px; padding:3px; border:0; border-radius:7px; background:#ffffff0d}
 #appearance-form .appearance-depth-controls summary {font-size:13px}
 .appearance-element-colors {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
 .appearance-element-colors.profile-chart-colors {grid-template-columns:repeat(2,minmax(0,1fr))}
 #appearance-form .appearance-element-colors label {margin:0; min-width:0}
 #appearance-form .appearance-element-colors input[type=color] {display:block; height:33px; margin-bottom:6px}
 #appearance-form .appearance-element-colors input[type=color]:not([data-override]) {opacity:.76}
-#settings .overlay-font-switch {display:flex; align-items:center; gap:8px; color:light-dark(#2a2d32,#ddd); font-size:13px; margin:18px 0 0}
+#settings .overlay-font-switch {display:flex; align-items:center; gap:8px; color:#ddd; font-size:13px; margin:18px 0 0}
 #settings .overlay-font-switch input {
   appearance:none; position:relative; display:block; flex:none; box-sizing:border-box;
   width:34px; height:20px; margin:0; padding:0; border:0; border-radius:20px;
-  background:light-dark(#d0d3d8,#3b3b3b); cursor:pointer; transition:background .18s;
+  background:#3b3b3b; cursor:pointer; transition:background .18s;
 }
 #settings .overlay-font-switch input::before {
   content:''; position:absolute; inset:3px auto 3px 3px; width:14px; border-radius:50%;
-  background:light-dark(#2a2d32,#ddd); transition:transform .18s;
+  background:#ddd; transition:transform .18s;
 }
-#settings .overlay-font-switch input:checked {background:var(--launcher-accent,light-dark(#202328,#ededed))}
-#settings .overlay-font-switch input:checked::before {transform:translateX(14px); background:var(--launcher-accent-text,light-dark(#eef1f6,#101010))}
+#settings .overlay-font-switch input:checked {background:var(--launcher-accent,#ededed)}
+#settings .overlay-font-switch input:checked::before {transform:translateX(14px); background:var(--launcher-accent-text,#101010)}
 @media(prefers-reduced-motion:reduce) {
   #settings .overlay-font-switch input, #settings .overlay-font-switch input::before,
   .appearance-media-filters > summary::after {transition:none}
 }
 
 .appearance-editor {display: grid; grid-template-columns: 182px minmax(0,1fr); gap: 12px; align-items: start}
-:is(.appearance-editor-tabs,.launcher-settings-nav) {background: light-dark(#f3f6fb,#161616)}
+:is(.appearance-editor-tabs,.launcher-settings-nav) {background: #161616}
 .appearance-editor-tabs {display: grid; gap: 4px; padding: 7px; border-radius: 12px}
-.appearance-editor-tabs button {display: flex; align-items: center; gap: 9px; padding: 9px; min-height: 38px; border-radius: 7px; text-align: left; color: light-dark(#43464b,#adadad); font-size: 13px; font-weight: 550; line-height: 1.2}
-.appearance-editor-tabs button:hover {background: light-dark(#e7eaef,#242424); color: light-dark(#14171c,#fff)}
-.appearance-editor-tabs button[aria-selected=true] {background: light-dark(#dfe2e7,#2d2d2d); color: light-dark(#1c1f24,#f2f2f2)}
-html[data-launcher-panels] .appearance-editor-tabs button:hover {background: light-dark(rgb(28 34 45 / .06),rgb(255 255 255 / .06))}
-html[data-launcher-panels] .appearance-editor-tabs button[aria-selected=true] {background: light-dark(rgb(28 34 45 / .1),rgb(255 255 255 / .1))}
+.appearance-editor-tabs button {display: flex; align-items: center; gap: 9px; padding: 9px; min-height: 38px; border-radius: 7px; text-align: left; color: #adadad; font-size: 13px; font-weight: 550; line-height: 1.2}
+.appearance-editor-tabs button:hover {background: #242424; color: #fff}
+.appearance-editor-tabs button[aria-selected=true] {background: #2d2d2d; color: #f2f2f2}
+html[data-launcher-panels] .appearance-editor-tabs button:hover {background: rgb(255 255 255 / .06)}
+html[data-launcher-panels] .appearance-editor-tabs button[aria-selected=true] {background: rgb(255 255 255 / .1)}
 html[data-text-scale] .appearance-editor-tabs button {font-size: calc(13px * var(--text-scale,1))}
 html[data-button-radius] .appearance-editor-tabs button {border-radius: var(--button-radius,7px)}
 html[data-custom-text] .appearance-editor-tabs button:is([aria-selected=true],:hover) {color: var(--custom-text)}
@@ -295,45 +295,45 @@ html[data-custom-text] .appearance-editor-tabs button:is([aria-selected=true],:h
 #appearance-form .appearance-editor-panel {padding: 18px 20px}
 #appearance-form .appearance-editor-panel h2 {font-size: 18px}
 .appearance-rows {margin-top: 10px}
-.appearance-wave-preview {display: block; width: 100%; height: 92px; margin: 3px 0 4px; border-radius: 9px; background: var(--custom-canvas,light-dark(#eceff4,#0d0d0d))}
+.appearance-wave-preview {display: block; width: 100%; height: 92px; margin: 3px 0 4px; border-radius: 9px; background: var(--custom-canvas,#0d0d0d)}
 .appearance-wave-preview[data-wave-style="pixel"],.background-preview-wave canvas[data-wave-style="pixel"] {image-rendering: pixelated}
 .appearance-wave-color-field {max-width: 260px}
 .appearance-wave-color-field + .appearance-wave-color-field {margin-top:12px}
-.appearance-color-value {display: flex; align-items: center; gap: 10px; height: 39px; padding: 0 10px; border-radius: 8px; background: light-dark(#14171c0e,#ffffff0e)}
+.appearance-color-value {display: flex; align-items: center; gap: 10px; height: 39px; padding: 0 10px; border-radius: 8px; background: #ffffff0e}
 #appearance-form .appearance-color-value input {width: 26px; height: 26px; padding: 0; border: 0; background: none}
 .appearance-color-value input::-webkit-color-swatch-wrapper {padding: 0}
-.appearance-color-value input::-webkit-color-swatch {border: 1px solid light-dark(#14171c38,#ffffff38); border-radius: 5px}
-.appearance-color-value output {font: 12px 'Cascadia Mono', Consolas, monospace; color: light-dark(#36393e,#ccc)}
+.appearance-color-value input::-webkit-color-swatch {border: 1px solid #ffffff38; border-radius: 5px}
+.appearance-color-value output {font: 12px 'Cascadia Mono', Consolas, monospace; color: #ccc}
 .appearance-animation {margin: 8px 0 12px}
 #appearance-form .appearance-switch input {
   appearance: none; position: relative; width: 32px !important; height: 18px !important; border-radius: 18px;
-  background: light-dark(#c9ccd1,#414141); transition: background .16s ease;
+  background: #414141; transition: background .16s ease;
 }
 #appearance-form .appearance-switch input::before {
   content: ''; position: absolute; inset: 3px auto 3px 3px; width: 12px; border-radius: 50%;
-  background: light-dark(#33363b,#d0d0d0); transition: transform .16s ease;
+  background: #d0d0d0; transition: transform .16s ease;
 }
-#appearance-form .appearance-switch input:checked {background: var(--launcher-accent,light-dark(#202328,#ededed))}
-#appearance-form .appearance-switch input:checked::before {transform: translateX(14px); background: var(--launcher-accent-text,light-dark(#eff2f7,#111))}
+#appearance-form .appearance-switch input:checked {background: var(--launcher-accent,#ededed)}
+#appearance-form .appearance-switch input:checked::before {transform: translateX(14px); background: var(--launcher-accent-text,#111)}
 #appearance-form .appearance-range {
   display: grid; grid-template-columns: minmax(0,1fr) minmax(120px,1.12fr) 54px;
   grid-template-areas: 'name control value'; align-items: center; gap: 14px; min-height: 40px;
-  margin: 0; padding: 2px 0; color: light-dark(#34373c,#cfcfcf);
+  margin: 0; padding: 2px 0; color: #cfcfcf;
 }
 #appearance-form .appearance-range[hidden] {display: none}
 .appearance-range span {grid-area: name; line-height: 1.3}
-.appearance-range output {grid-area: value; justify-self: end; padding: 4px 6px; border-radius: 5px; background: light-dark(#14171c0b,#ffffff0b); font-size: 11px; font-variant-numeric: tabular-nums; color: light-dark(#2a2d32,#ddd); white-space: nowrap}
+.appearance-range output {grid-area: value; justify-self: end; padding: 4px 6px; border-radius: 5px; background: #ffffff0b; font-size: 11px; font-variant-numeric: tabular-nums; color: #ddd; white-space: nowrap}
 #appearance-form .appearance-range input {
   grid-area: control; appearance: none; width: 100%; min-width: 0; height: 24px; margin: 0;
   background: transparent; cursor: pointer;
 }
 .appearance-range input::-webkit-slider-runnable-track {
   height: 4px; border-radius: 10px;
-  background: linear-gradient(to right, var(--launcher-accent,light-dark(#202328,#ededed)) var(--range-fill,0%), light-dark(#c3c6cb,#454545) var(--range-fill,0%));
+  background: linear-gradient(to right, var(--launcher-accent,#ededed) var(--range-fill,0%), #454545 var(--range-fill,0%));
 }
 .appearance-range input::-webkit-slider-thumb {
   appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%;
-  background: var(--launcher-accent,light-dark(#202328,#ededed)); box-shadow: 0 0 0 2px #212121; transition: box-shadow .16s ease;
+  background: var(--launcher-accent,#ededed); box-shadow: 0 0 0 2px #212121; transition: box-shadow .16s ease;
 }
 .appearance-range input:hover::-webkit-slider-thumb {box-shadow: 0 0 0 4px #ffffff22}
 @media(max-width: 760px) {
@@ -344,7 +344,7 @@ html[data-custom-text] .appearance-editor-tabs button:is([aria-selected=true],:h
 }
 
 html[data-custom-nav] .launcher-chrome {
-  --nav-base:var(--nav-surface,var(--launcher-bar,light-dark(#eef1f6,#101010)));
+  --nav-base:var(--nav-surface,var(--launcher-bar,#101010));
   background-color:var(--nav-base); color:var(--nav-auto-ink);
 }
 html[data-custom-nav] :is(#account-button,.window-actions button,.community-button:not(.friends-toggle)) {color:var(--nav-auto-ink)}
@@ -364,7 +364,7 @@ html[data-custom-nav] #account-button:hover {
   color:var(--nav-auto-ink);
   background:color-mix(in srgb,var(--nav-base) 87%,var(--nav-auto-ink));
 }
-.launcher-chrome {position:relative; isolation:isolate; background:light-dark(#eef1f6,#101010)}
+.launcher-chrome {position:relative; isolation:isolate; background:#101010}
 .launcher-chrome :is(.titlebar,.top-navigation) {background:transparent; backdrop-filter:none}
 html[data-nav-glass] .launcher-chrome {background:transparent}
 html[data-nav-glass] .launcher-chrome::before {
@@ -373,7 +373,7 @@ html[data-nav-glass] .launcher-chrome::before {
   inset:0;
   z-index:-1;
   pointer-events:none;
-  background-color:color-mix(in srgb,var(--nav-surface,var(--launcher-bar,light-dark(#eef1f6,#101010))) var(--nav-opacity),transparent);
+  background-color:color-mix(in srgb,var(--nav-surface,var(--launcher-bar,#101010)) var(--nav-opacity),transparent);
   backdrop-filter:blur(var(--nav-blur));
   mask-image:linear-gradient(#000 calc(100% - min(12px,var(--nav-blur))),transparent);
 }
@@ -415,7 +415,7 @@ html[data-nav-layout][data-button-radius] .top-navigation .nav {border-radius:va
 }
 
 html[data-custom-profile] :is(#account-dialog,#account-add-dialog) {
-  --profile-base:var(--profile-surface,var(--launcher-surface,light-dark(#f2f5fa,#171717)));
+  --profile-base:var(--profile-surface,var(--launcher-surface,#171717));
   --profile-secondary:color-mix(in srgb,var(--profile-auto-ink) 73%,var(--profile-base));
   --profile-tile:var(--profile-control,color-mix(in srgb,var(--profile-base) 91%,var(--profile-auto-ink)));
   --profile-tile-hover:color-mix(in srgb,var(--profile-tile) 88%,var(--profile-control-ink));
@@ -424,7 +424,7 @@ html[data-custom-profile] :is(#account-dialog,#account-add-dialog) {
 html[data-custom-profile]:not([data-launcher-panels]) #account-dialog {--account-card-surface:var(--profile-base)}
 html[data-custom-profile] #account-add-dialog {background-color:var(--profile-base)}
 html[data-launcher-panels] #account-add-dialog {
-  --add-surface:var(--launcher-surface,light-dark(#f2f5fa,#171717));
+  --add-surface:var(--launcher-surface,#171717);
 }
 html[data-custom-profile] #account-add-dialog {
   --add-surface:var(--profile-base);
@@ -461,8 +461,8 @@ html[data-custom-profile] #account-dialog .account-stack:not(.expanded) .account
 
 /* The journal shares the launcher's panel and control settings. */
 html[data-launcher-panels] #logs-dialog {
-  --journal-surface:var(--launcher-surface,light-dark(#f2f5fa,#171717));
-  --journal-ink:var(--custom-text,light-dark(#202328,#ededed));
+  --journal-surface:var(--launcher-surface,#171717);
+  --journal-ink:var(--custom-text,#ededed);
   --journal-muted:color-mix(in srgb,var(--journal-ink) 76%,var(--journal-surface));
   --journal-control:color-mix(in srgb,var(--journal-surface) 91%,var(--journal-ink));
   --journal-control-hover:color-mix(in srgb,var(--journal-surface) 80%,var(--journal-ink));
@@ -514,12 +514,12 @@ html[data-text-scale] #logs-dialog :where(pre,.journal-evidence code,.journal-ac
 .overlay-preview-actions {
  display:flex; align-items:center; flex-wrap:wrap; gap:8px;
  margin:10px 0 8px; padding:8px; border-radius:var(--panel-radius,12px);
- background:color-mix(in srgb,var(--panel-color,light-dark(#f1f4f9,#181818)) 94%,var(--text-color,light-dark(#202328,#ededed)));
+ background:color-mix(in srgb,var(--panel-color,#181818) 94%,var(--text-color,#ededed));
 }
 .overlay-preview-actions button {padding:9px 13px}
-.overlay-preview-stage {position:relative; overflow:hidden; margin:0 0 16px; border-radius:12px; background:light-dark(#f2f5fa,#171717)}
+.overlay-preview-stage {position:relative; overflow:hidden; margin:0 0 16px; border-radius:12px; background:#171717}
 #overlay-preview-canvas {display:block; width:100%; height:auto; transform:scaleY(-1); pointer-events:none}
-#overlay-preview-status:not(:empty) {position:absolute; inset:0; display:grid; place-content:center; padding:14px; font-size:12px; color:var(--text-color,light-dark(#202328,#ededed)); background:light-dark(#f2f5fa,#171717)}
+#overlay-preview-status:not(:empty) {position:absolute; inset:0; display:grid; place-content:center; padding:14px; font-size:12px; color:var(--text-color,#ededed); background:#171717}
 .overlay-inherit-accent {display:flex; align-items:center; gap:8px; margin-bottom:14px}
 .overlay-appearance-heading {margin:18px 0 12px; padding-top:14px; border-top:1px solid rgb(255 255 255 / 8%); font-size:14px}
 .overlay-style-controls {margin-bottom:15px}
@@ -528,7 +528,7 @@ html[data-text-scale] #logs-dialog :where(pre,.journal-evidence code,.journal-ac
 .overlay-style-colors input[type=color] {width:32px; height:24px; padding:2px; cursor:pointer}
 @media(max-width:650px){.appearance-editor-tabs{top:8px}}
 
-.profile-wave-settings{margin-top:20px;padding-top:16px;border-top:1px solid light-dark(#14171c14,#ffffff14)}
+.profile-wave-settings{margin-top:20px;padding-top:16px;border-top:1px solid #ffffff14}
 .profile-wave-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
 .profile-wave-heading h3{margin:0;font-size:14px}
 .profile-wave-heading .check-label{margin:0}

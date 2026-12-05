@@ -1,0 +1,116 @@
+.titlebar {padding-right: 139px}
+#window-fullscreen {display: grid; place-items: center; padding: 0}
+#window-fullscreen svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#window-fullscreen[aria-pressed="false"] .fullscreen-exit,
+#window-fullscreen[aria-pressed="true"] .fullscreen-enter {display: none}
+
+html[data-window-fullscreen] {
+  --fullscreen-width: 1680px;
+  --fullscreen-padding: clamp(16px,2.5vw,44px);
+  --fullscreen-gutter: max(var(--fullscreen-padding),calc((100vw - var(--fullscreen-width)) / 2));
+}
+html[data-window-fullscreen] .titlebar {
+  --wails-draggable: no-drag;
+  padding-right: calc(var(--fullscreen-gutter) + 125px);
+}
+html[data-window-fullscreen] .titlebar-community {left: var(--fullscreen-gutter)}
+html[data-window-fullscreen] .window-actions {right: var(--fullscreen-gutter)}
+html[data-window-fullscreen] #skin-wardrobe {
+  right: calc(var(--fullscreen-gutter) + 121px);
+  width: min(346px,calc(100vw - var(--fullscreen-gutter) - 133px));
+}
+html[data-window-fullscreen] body > main {padding: 20px var(--fullscreen-padding) 18px}
+html[data-window-fullscreen] body > .app-footer {
+  width: 100%;
+  max-width: calc(var(--fullscreen-width) + 2 * var(--fullscreen-padding));
+  margin-inline: auto;
+  padding-inline: var(--fullscreen-padding);
+}
+html[data-window-fullscreen] :is(#home,#workshop) {
+  width: 100%;
+  max-width: var(--fullscreen-width);
+  margin-inline: auto;
+}
+html[data-window-fullscreen] #home {min-height: 440px}
+html[data-window-fullscreen] #play-workspace {
+  --settings-width: clamp(250px,28%,380px);
+  --settings-centered-width: min(100%,420px);
+  --presence-settings-width: clamp(250px,31%,420px);
+  min-height: 348px;
+}
+html[data-window-fullscreen] #play-workspace .launch-settings {display: flex; flex-direction: column}
+html[data-window-fullscreen] #play-workspace .launch-settings-heading {flex-shrink: 0}
+html[data-window-fullscreen] #play-workspace .panel-body {min-height: 0; overflow-y: auto; scrollbar-width: thin}
+html[data-window-fullscreen] #play-workspace.news-collapsed:not(.presence-open) .launch-settings {
+  bottom: auto;
+  min-height: min(100%,420px);
+  max-height: 100%;
+}
+html[data-window-fullscreen] #play-workspace .news-card {max-width: min(680px,calc(100% - 65px))}
+html[data-window-fullscreen] #settings.settings-page {max-width: 1260px}
+html[data-window-fullscreen] #screenshots {max-width: var(--fullscreen-width)}
+
+@media (min-width: 1440px) {
+  html[data-window-fullscreen] #workshop {grid-template-columns: 218px minmax(0,1fr); gap: 24px}
+  html[data-window-fullscreen] #workshop-list {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    align-items: stretch;
+    gap: 12px;
+  }
+  html[data-window-fullscreen] #workshop-list.ws-resource-grid {grid-template-columns: repeat(3,minmax(0,1fr))}
+  html[data-window-fullscreen] #workshop-list > .ws-empty {grid-column: 1/-1}
+}
+@media (max-width: 760px) {
+  html[data-window-fullscreen] .titlebar-community {gap: 5px}
+  html[data-window-fullscreen] .titlebar-community .launcher-brand {width: 65px}
+  html[data-window-fullscreen] .community-actions > :is(a,button):not(#notifications-toggle,#friends-toggle) {display: none}
+  html[data-window-fullscreen] #play-workspace:not(.news-collapsed),
+  html[data-window-fullscreen] #play-workspace.presence-open {min-height: 680px}
+  html[data-window-fullscreen] #play-workspace:not(.news-collapsed) .news-panel {inset: 0 0 auto; width: 100%; height: 290px}
+  html[data-window-fullscreen] #play-workspace:not(.news-collapsed) .launch-settings {
+    inset: 308px 0 0;
+    width: 100%;
+  }
+  html[data-window-fullscreen] #play-workspace.presence-open .launch-settings {
+    inset: 0 0 auto;
+    width: 100%;
+    height: 301px;
+  }
+  html[data-window-fullscreen] #play-workspace.presence-open .rich-presence {inset: 319px 0 0}
+  html[data-window-fullscreen] #home .launchbar .primary {width: clamp(82px,24vw,173px)}
+  html[data-window-fullscreen] #home .current-game {min-width: 0; gap: 6px}
+  html[data-window-fullscreen] #home .current-game > div {min-width: 0}
+  html[data-window-fullscreen] #home .current-game strong {white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+}
+@media (max-width: 600px) {
+  html[data-window-fullscreen] #workshop {grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); gap: 8px}
+  html[data-window-fullscreen] .ws-sidebar {gap: 8px}
+  html[data-window-fullscreen] .ws-categories {flex-direction: row; overflow-x: auto}
+  html[data-window-fullscreen] .ws-category {flex-shrink: 0}
+  html[data-window-fullscreen] .ws-sidebar-bottom {display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 4px 9px}
+  html[data-window-fullscreen] .ws-sidebar-bottom > label {grid-column: 1/-1}
+  html[data-window-fullscreen] #workshop-list.ws-resource-grid {grid-template-columns: minmax(0,1fr)}
+}
+
+@media (max-width: 560px) {
+  html[data-window-fullscreen] .titlebar #profile-name {display: none}
+  html[data-window-fullscreen] .top-navigation {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  html[data-window-fullscreen] .top-navigation .nav {padding-inline: 6px; gap: 5px}
+  html[data-window-fullscreen] #skin-wardrobe {
+    right: var(--fullscreen-gutter);
+    width: min(346px,calc(100vw - 2 * var(--fullscreen-gutter)));
+  }
+}

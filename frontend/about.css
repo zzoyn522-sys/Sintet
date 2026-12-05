@@ -1,9 +1,9 @@
 #app-version {
   display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 24px;
-  margin-left: -6px; padding: 0 6px; border-radius: 6px; color: light-dark(#4b4e53,#a2a2a2); white-space: nowrap;
+  margin-left: -6px; padding: 0 6px; border-radius: 6px; color: #a2a2a2; white-space: nowrap;
   --wails-draggable: no-drag;
 }
-#app-version:hover {background: light-dark(#14171c14,#ffffff14); color: light-dark(#1c1f24,#f2f2f2)}
+#app-version:hover {background: #ffffff14; color: #f2f2f2}
 #app-version svg, .about-copy svg {
   width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.45;
   stroke-linecap: round; stroke-linejoin: round;
@@ -11,7 +11,7 @@
 #app-version svg {width: 13px; height: 13px}
 #about-dialog[open] {overflow-y: auto}
 #about-dialog .about-brand {
-  display: grid; place-items: center; flex: none; border-radius: 8px; background: light-dark(#e7eaef,#242424);
+  display: grid; place-items: center; flex: none; border-radius: 8px; background: #242424;
 }
 .about-brand img {width: 27px; height: 27px; object-fit: contain}
 #about-dialog header {flex-wrap: wrap}
@@ -19,29 +19,29 @@
 #about-dialog header button {flex: none}
 .about-release {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 10px 12px; border-radius: 8px; background: light-dark(#e7eaef,#242424);
+  padding: 10px 12px; border-radius: 8px; background: #242424;
 }
 .about-version-details {min-width: 0}
 .about-version-line {display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px}
-.about-version-line strong {color: light-dark(#1f2227,#eee); font-size: 14px; font-variant-numeric: tabular-nums}
+.about-version-line strong {color: #eee; font-size: 14px; font-variant-numeric: tabular-nums}
 .about-channel {
-  padding: 3px 7px; border-radius: 20px; background: light-dark(#dcdfe4,#303030); color: light-dark(#2a2d32,#ddd);
+  padding: 3px 7px; border-radius: 20px; background: #303030; color: #ddd;
   font-size: 11px; font-weight: 600; line-height: 1.3;
 }
-.about-build {display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; color: light-dark(#42454a,#bcbcbc); font-size: 12px}
+.about-build {display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; color: #bcbcbc; font-size: 12px}
 #about-build-number {font-variant-numeric: tabular-nums}
 #about-dialog .about-copy {display: grid; place-items: center; width: 32px; height: 32px; padding: 0; flex: none}
 .about-team {margin-top: 17px}
-.about-team h3,.about-project h3 {margin: 0 0 5px; color: light-dark(#42454a,#bcbcbc); font-size: 13px; font-weight: 650}
+.about-team h3,.about-project h3 {margin: 0 0 5px; color: #bcbcbc; font-size: 13px; font-weight: 650}
 .about-team ul {margin: 0; padding: 0; list-style: none}
 .about-team li {
   display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 63px; padding: 8px 2px;
 }
-.about-team li + li {border-top: 1px solid light-dark(#14171c12,#ffffff12)}
+.about-team li + li {border-top: 1px solid #ffffff12}
 .about-team li:last-child {padding-bottom: 2px; min-height: 56px}
 .about-team picture {display: block; flex: none}
 .about-team img {display: block; width: 45px; height: 45px; flex: none; border-radius: 9px; object-fit: cover}
-.about-team strong {display: block; margin-bottom: 3px; color: light-dark(#1f2227,#eee); font-size: 14px; font-weight: 680}
+.about-team strong {display: block; margin-bottom: 3px; color: #eee; font-size: 14px; font-weight: 680}
 @supports (background-clip: text) {
   .about-team .about-founder-name {
     width: fit-content; font-weight: 760; background-clip: text; color: transparent;
@@ -57,9 +57,9 @@
 @media (forced-colors: active) {
   .about-team .about-founder-name {color: CanvasText}
 }
-.about-team span {display: block; color: light-dark(#42454a,#bcbcbc); font-size: 12px; line-height: 1.4}
-.about-project {margin-top: 14px; padding-top: 13px; border-top: 1px solid light-dark(#14171c12,#ffffff12)}
-.about-project p {margin: 0; color: light-dark(#42454a,#bcbcbc); font-size: 12px; line-height: 1.55}
+.about-team span {display: block; color: #bcbcbc; font-size: 12px; line-height: 1.4}
+.about-project {margin-top: 14px; padding-top: 13px; border-top: 1px solid #ffffff12}
+.about-project p {margin: 0; color: #bcbcbc; font-size: 12px; line-height: 1.55}
 .about-links {display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px}
 #about-dialog .about-links .soft-button {
   display: inline-flex; align-items: center; gap: 4px; min-height: 29px;
