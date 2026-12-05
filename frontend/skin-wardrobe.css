@@ -36,8 +36,8 @@
 @starting-style {
   :is(#skin-wardrobe,#friends-panel):popover-open {opacity:0; transform:var(--popover-rest-transform,translateY(-6px) scale(.98))}
 }
-html[data-launcher-panels]:not([data-custom-profile]) #skin-wardrobe {
-  background-color:color-mix(in srgb,var(--wardrobe-surface) max(65%,var(--launcher-opacity)),transparent);
+html[data-launcher-panels] #skin-wardrobe {
+  background-color:color-mix(in srgb,var(--wardrobe-surface) var(--launcher-opacity),transparent);
   backdrop-filter:blur(var(--launcher-blur));
 }
 .wardrobe-header, .wardrobe-row {
