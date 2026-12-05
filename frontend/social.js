@@ -8,17 +8,12 @@
  const presenceActions=presence.querySelector('#presence-actions');
  const presenceLogin=presence.querySelector('#presence-login');
  const privacyButton=presence.querySelector('#presence-privacy');
- const titleActions=document.createElement('div');
- titleActions.className='friends-title-actions';
- const title=panel.querySelector('#friends-title');
- title.parentElement.append(titleActions);
- const lobbySettingsButton=element('button','friends-requests-toggle lobby-settings-toggle');
- lobbySettingsButton.type='button';
- lobbySettingsButton.setAttribute('aria-label','Настройки лобби');
- lobbySettingsButton.setAttribute('aria-controls','social-lobby-settings');
- lobbySettingsButton.setAttribute('aria-expanded','false');
- lobbySettingsButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h5m6 0h5M4 17h9m6 0h1"/><circle cx="12" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg>';
- titleActions.append(lobbySettingsButton);
+ const lobbySettingsButton=panel.querySelector('#lobby-settings-toggle');
+ const lobbySettingsBack=panel.querySelector('#lobby-settings-back');
+ const lobbySettingsTitle=panel.querySelector('#social-lobby-settings-title');
+ const friendsTitle=panel.querySelector('#friends-feed-title');
+ const friendsCount=panel.querySelector('#friends-count');
+ const friendsMark=panel.querySelector('.notification-heading-mark');
  const api=()=>window.go?.main?.App;
  const avatars=new Map();
  const guideKey='sintet-social-guide-v1';
@@ -237,15 +232,6 @@
  lobbySettings.id='social-lobby-settings';
  lobbySettings.hidden=true;
  lobbySettings.setAttribute('aria-labelledby','social-lobby-settings-title');
- const lobbySettingsHeading=element('div','lobby-settings-heading');
- const lobbySettingsBack=element('button','friends-requests-toggle');
- lobbySettingsBack.type='button';
- lobbySettingsBack.setAttribute('aria-label','Назад');
- lobbySettingsBack.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>';
- const lobbySettingsTitle=element('h3','','Настройки лобби');
- lobbySettingsTitle.id='social-lobby-settings-title';
- lobbySettingsHeading.append(lobbySettingsBack,lobbySettingsTitle);
- lobbySettings.append(lobbySettingsHeading);
  const offlineNotice=element('p','social-offline',window.SintetNetwork.message);
  offlineNotice.setAttribute('role','status');
  offlineNotice.hidden=true;
@@ -259,7 +245,8 @@
   }
   panel.toggleAttribute('data-lobby-settings',open);
   lobbySettingsButton.setAttribute('aria-expanded',String(open));
-  lobbySettingsButton.classList.toggle('active',open);
+  lobbySettingsButton.hidden=friendsTitle.hidden=friendsMark.hidden=friendsCount.hidden=open;
+  lobbySettingsBack.hidden=lobbySettingsTitle.hidden=!open;
   if(focus){
    render();
    if(open)lobbySettings.scrollTop=0;
@@ -1300,7 +1287,7 @@
   const friendsEnabled=state.enabled&&(!external||!!state.lobbyProfile);
   lobbyWarning.hidden=!external;
   if(!external)lobbyWarning.open=false;
-  document.querySelector('#friends-count').textContent=(state.friends||[]).filter(f=>f.status==='accepted').length;
+  friendsCount.textContent=(state.friends||[]).filter(f=>f.status==='accepted').length;
   tools.hidden=!friendsEnabled;
   list.hidden=false;
   const filter=document.querySelector('#friend-search').value.trim().replace(/^@/,'').toLowerCase();

@@ -396,9 +396,14 @@ func shaderProfiles(config *properties.Properties, options map[string]ShaderOpti
 }
 
 type shaderOptionFile struct {
-	path   string
-	config *properties.Properties
-	view   ShaderOptions
+	path    string
+	archive os.FileInfo
+	config  *properties.Properties
+	view    ShaderOptions
+}
+
+func (file shaderOptionFile) revision(data []byte) string {
+	return fmt.Sprintf("%x:%d:%d", sha256.Sum256(data), file.archive.Size(), file.archive.ModTime().UnixNano())
 }
 
 func openShaderOptions(dir, filename, language string) (shaderOptionFile, error) {
@@ -417,6 +422,7 @@ func openShaderOptions(dir, filename, language string) (shaderOptionFile, error)
 	if err != nil {
 		return result, err
 	}
+	result.archive = info
 	archive, err := zip.NewReader(source, info.Size())
 	if err != nil {
 		return result, err
@@ -474,7 +480,7 @@ func openShaderOptions(dir, filename, language string) (shaderOptionFile, error)
 		options[id] = option
 	}
 	result.view = ShaderOptions{
-		Revision: fmt.Sprintf("%x:%d:%d", sha256.Sum256(data), info.Size(), info.ModTime().UnixNano()),
+		Revision: result.revision(data),
 		Groups:   shaderOptionGroups(options, layout, labels),
 	}
 	visible := map[string]ShaderOption{}
@@ -493,15 +499,20 @@ func ReadShaderOptions(dir, filename, language string) (ShaderOptions, error) {
 }
 
 func SaveShaderOptions(dir, filename, revision string, changes map[string]string) error {
+	_, err := SaveShaderOptionsWithRevision(dir, filename, revision, changes)
+	return err
+}
+
+func SaveShaderOptionsWithRevision(dir, filename, revision string, changes map[string]string) (string, error) {
 	file, err := openShaderOptions(dir, filename, "en")
 	if err != nil {
-		return err
+		return "", err
 	}
 	if file.view.Revision != revision {
-		return errors.New("настройки шейдера изменились, открой редактор заново")
+		return "", errors.New("настройки шейдера изменились, открой редактор заново")
 	}
 	if len(changes) == 0 {
-		return nil
+		return revision, nil
 	}
 	options := map[string]ShaderOption{}
 	for _, group := range file.view.Groups {
@@ -512,20 +523,23 @@ func SaveShaderOptions(dir, filename, revision string, changes map[string]string
 	for id, value := range changes {
 		option, ok := options[id]
 		if !ok || !slices.Contains(option.Choices, value) {
-			return fmt.Errorf("недопустимое значение параметра %q", id)
+			return "", fmt.Errorf("недопустимое значение параметра %q", id)
 		}
 		if value == option.Default {
 			file.config.Delete(id)
 		} else if _, _, err := file.config.Set(id, value); err != nil {
-			return err
+			return "", err
 		}
 	}
 	var data bytes.Buffer
 	if _, err := file.config.WriteComment(&data, "# ", properties.ISO_8859_1); err != nil {
-		return err
+		return "", err
 	}
 	if data.Len() > shaderConfigLimit {
-		return errors.New("файл настроек шейдера слишком большой")
+		return "", errors.New("файл настроек шейдера слишком большой")
 	}
-	return accountfiles.Write(file.path, data.Bytes())
+	if err := accountfiles.Write(file.path, data.Bytes()); err != nil {
+		return "", err
+	}
+	return file.revision(data.Bytes()), nil
 }

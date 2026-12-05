@@ -316,7 +316,8 @@ save.onclick = async () => {
  status.textContent = 'Применяем настройки шейдера…';
  try {
   const result = await api.SaveLocalShaderOptions(target, filename, schema.revision, changes);
-  dialog.close();
+  schema.revision = result.revision;
+  for (const [id, value] of Object.entries(changes)) entries.get(id).saved = value;
   const messages = {
    applied: 'Настройки шейдера применены в Minecraft',
    inactive: 'Настройки сохранены. Включи этот шейдер в Iris.',
@@ -325,7 +326,7 @@ save.onclick = async () => {
    failed: 'Настройки сохранены, но Iris не смог перезагрузить шейдер.',
    unconfirmed: 'Настройки сохранены. Minecraft пока не подтвердил применение.',
   };
-  window.toast?.(messages[result] || 'Настройки шейдера сохранены');
+  status.textContent = messages[result.status] || 'Настройки шейдера сохранены';
  } catch (error) {
   status.textContent = errorText(error);
  } finally {

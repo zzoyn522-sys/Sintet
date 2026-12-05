@@ -21,41 +21,48 @@ func (a *App) LocalShaderOptions(targetID, filename, language string) (workshop.
 	return workshop.ReadShaderOptions(target.Directory, filename, language)
 }
 
-func (a *App) SaveLocalShaderOptions(targetID, filename, revision string, changes map[string]string) (string, error) {
-	run, bridge, err := a.saveShaderOptions(targetID, filename, revision, changes)
-	if err != nil {
-		return "", err
-	}
-	if run == "" || bridge == nil || len(changes) == 0 {
-		return "saved", nil
-	}
-	return bridge.shaderBridge.reload(bridge.ctx, run, filename), nil
+type ShaderOptionsSaveResult struct {
+	Status   string `json:"status"`
+	Revision string `json:"revision"`
 }
 
-func (a *App) saveShaderOptions(targetID, filename, revision string, changes map[string]string) (string, *socialManager, error) {
+func (a *App) SaveLocalShaderOptions(targetID, filename, revision string, changes map[string]string) (ShaderOptionsSaveResult, error) {
+	savedRevision, run, bridge, err := a.saveShaderOptions(targetID, filename, revision, changes)
+	if err != nil {
+		return ShaderOptionsSaveResult{}, err
+	}
+	result := ShaderOptionsSaveResult{Status: "saved", Revision: savedRevision}
+	if run != "" && bridge != nil && len(changes) != 0 {
+		result.Status = bridge.shaderBridge.reload(bridge.ctx, run, filename)
+	}
+	return result, nil
+}
+
+func (a *App) saveShaderOptions(targetID, filename, revision string, changes map[string]string) (string, string, *socialManager, error) {
 	a.contentMu.Lock()
 	defer a.contentMu.Unlock()
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 	state := a.service.State()
 	if state.Busy || a.workshopBusy() {
-		return "", nil, errors.New("дождитесь завершения загрузки")
+		return "", "", nil, errors.New("дождитесь завершения загрузки")
 	}
 	target, err := a.workshopTarget(targetID)
 	if err != nil {
-		return "", nil, err
+		return "", "", nil, err
 	}
-	if err := workshop.SaveShaderOptions(target.Directory, filename, revision, changes); err != nil {
-		return "", nil, err
+	savedRevision, err := workshop.SaveShaderOptionsWithRevision(target.Directory, filename, revision, changes)
+	if err != nil {
+		return "", "", nil, err
 	}
 	if state.Running && state.Directory != "" {
 		gameDir, gameErr := os.Stat(filepath.Join(state.Directory, "shaderpacks"))
 		targetDir, targetErr := os.Stat(filepath.Join(target.Directory, "shaderpacks"))
 		if gameErr == nil && targetErr == nil && os.SameFile(gameDir, targetDir) {
-			return state.GameBridgeRun, a.social, nil
+			return savedRevision, state.GameBridgeRun, a.social, nil
 		}
 	}
-	return "", nil, nil
+	return savedRevision, "", nil, nil
 }
 
 func (a *App) TranslateShaderLabel(text, language string) (string, error) {

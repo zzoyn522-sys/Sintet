@@ -48,6 +48,9 @@ html[data-launcher-accent] #notifications-toggle sup {color:var(--launcher-accen
 .notification-heading-mark {display:grid;place-items:center;color:var(--notification-accent);margin-right:1px}
 .notification-heading button {display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;color:var(--notification-muted)}
 .notification-heading button:hover:enabled {background:var(--notification-hover);color:inherit}
+#friends-panel .notification-heading h2 {display:flex;align-items:center;gap:8px}
+#friends-panel .notification-heading {--notification-accent:var(--launcher-accent,#a2d6b5)}
+#social-lobby-settings-title {font-size:var(--social-settings-title-size)}
 .notification-heading .notification-clear {
  display:inline-flex;align-items:center;justify-content:center;flex:none;gap:5px;
  width:auto;padding:0 8px;font-size:calc(11px * var(--text-scale,1));font-weight:var(--social-control-weight)
@@ -70,7 +73,7 @@ html[data-launcher-accent] #notifications-toggle sup {color:var(--launcher-accen
 #notification-settings .lobby-settings-switch {padding:14px}
 .notification-settings h3 {margin:0 0 5px;color:var(--notification-muted);font-size:var(--social-detail-size);font-weight:var(--social-heading-weight)}
 #notification-preferences-title {font-size:var(--social-settings-title-size)}
-#notification-back {background:var(--appearance-control,#262626)}
+:is(#notification-back,.notification-heading .panel-back) {background:var(--appearance-control,#262626)}
 
 .notification-row,.notification-list .friend-row {margin:0;min-width:0;padding:12px 0}
 .notification-row + .notification-row,.notification-list .friend-row + .friend-row {border-top:1px solid var(--notification-line)}

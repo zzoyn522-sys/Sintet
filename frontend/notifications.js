@@ -47,6 +47,9 @@
  for (const node of center.querySelectorAll('[data-notification-icon]')) {
   node.append(icon(node.dataset.notificationIcon));
  }
+ for (const node of document.querySelectorAll('#friends-panel [data-panel-icon]')) {
+  node.append(icon(node.dataset.panelIcon));
+ }
 
  let section = 'system';
  let feedScroll = 0;
