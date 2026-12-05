@@ -205,7 +205,7 @@ func (p Appearance) Valid() bool {
 		}
 	}
 	return p.Overlay.Valid() && (p.Theme == "original" || p.Theme == "slate" || p.Theme == "midnight" || p.Theme == "warm") &&
-		(p.Font == "default" || p.Font == "segoe" || p.Font == "arial" || p.Font == "georgia" || p.Font == "mono" || p.Font == "verdana" || p.Font == "calibri" || (p.Font == "custom" && p.FontFile != "")) &&
+		(p.Font == "default" || p.Font == "segoe" || p.Font == "arial" || p.Font == "georgia" || p.Font == "mono" || p.Font == "verdana" || p.Font == "calibri" || p.Font == "pixelify" || (p.Font == "custom" && p.FontFile != "")) &&
 		themeColor.MatchString(p.Accent) && themeColor.MatchString(p.CanvasColor) &&
 		themeColor.MatchString(p.PanelColor) && themeColor.MatchString(p.TextColor) &&
 		(p.Position == "center" || p.Position == "top" || p.Position == "bottom" || p.Position == "left" || p.Position == "right") &&

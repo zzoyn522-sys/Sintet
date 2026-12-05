@@ -372,12 +372,16 @@ func (a *App) overlayFontPath(enabled bool) string {
 	case "segoe", "custom":
 		return ""
 	}
-	data, err := assets.ReadFile("frontend/assets/fonts/Inter-SemiBold.ttf")
+	fontFile := "Inter-SemiBold.ttf"
+	if appearance.Font == "pixelify" {
+		fontFile = "PixelifySans.ttf"
+	}
+	data, err := assets.ReadFile("frontend/assets/fonts/" + fontFile)
 	if err != nil {
 		return ""
 	}
 	digest := sha256.Sum256(data)
-	path := filepath.Join(a.profiles.root, "components", "fonts", hex.EncodeToString(digest[:]), "Inter-SemiBold.ttf")
+	path := filepath.Join(a.profiles.root, "components", "fonts", hex.EncodeToString(digest[:]), fontFile)
 	if cached, err := os.ReadFile(path); err == nil && sha256.Sum256(cached) == digest {
 		return path
 	}
