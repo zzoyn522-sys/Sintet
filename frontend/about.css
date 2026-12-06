@@ -104,8 +104,10 @@
   stroke: currentColor;
   stroke-width: 1.5;
 }
-.about-partners ul {display: grid; gap: 6px; margin: 0; padding: 0; list-style: none}
-.about-partners li {min-width: 0}
+.about-partners-examples {margin: 0 0 6px; color: #bcbcbc; font-size: 12px}
+.about-partners ul {margin: 0; padding: 0; list-style: none}
+.about-partners li {min-width: 0; padding-block: 3px}
+.about-partners li + li {border-top: 1px solid color-mix(in srgb, currentColor 13%, transparent)}
 .about-partner-link {
   display: flex;
   align-items: center;

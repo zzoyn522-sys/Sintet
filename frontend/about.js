@@ -15,8 +15,14 @@
  };
  // Entries use { name, url }, with an HTTP or HTTPS address.
  const partners = [];
+ const examples = [
+  {name:'Grian', url:'https://www.youtube.com/@Grian'},
+  {name:'Mumbo Jumbo', url:'https://www.youtube.com/@ThatMumboJumbo'},
+  {name:'GeminiTay', url:'https://www.youtube.com/@GeminiTayMC'},
+ ];
+ const showingExamples = partners.length === 0;
  const partnerList = dialog.querySelector('#about-partners-list');
- for (const {name, url} of partners) {
+ for (const {name, url} of (showingExamples ? examples : partners)) {
   let address;
   try {
    address = new URL(url);
@@ -47,6 +53,7 @@
  }
  if (partnerList.childElementCount) {
   partnerList.hidden = false;
+  dialog.querySelector('#about-partners-examples').hidden = !showingExamples;
   dialog.querySelector('#about-partners-empty').hidden = true;
  }
  let details;
