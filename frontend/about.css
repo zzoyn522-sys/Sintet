@@ -32,12 +32,12 @@
 #about-build-number {font-variant-numeric: tabular-nums}
 #about-dialog .about-copy {display: grid; place-items: center; width: 32px; height: 32px; padding: 0; flex: none}
 .about-team {margin-top: 17px}
-.about-team h3,.about-project h3 {margin: 0 0 5px; color: #bcbcbc; font-size: 13px; font-weight: 650}
-.about-team ul {margin: 0; padding: 0; list-style: none}
+:is(.about-team,.about-project,.about-partners) h3 {margin: 0 0 5px; color: #bcbcbc; font-size: 13px; font-weight: 650}
+:is(.about-team,.about-partners) ul {margin: 0; padding: 0; list-style: none}
 .about-team li {
   display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 63px; padding: 8px 2px;
 }
-.about-team li + li {border-top: 1px solid #ffffff12}
+:is(.about-team,.about-partners) li + li {border-top: 1px solid #ffffff12}
 .about-team li:last-child {padding-bottom: 2px; min-height: 56px}
 .about-team picture {display: block; flex: none}
 .about-team img {display: block; width: 45px; height: 45px; flex: none; border-radius: 9px; object-fit: cover}
@@ -77,53 +77,24 @@
   gap: 20px;
   align-items: start;
 }
-.about-partners {
-  padding: 14px;
-  border-radius: 12px;
-  background: color-mix(in srgb, currentColor 5%, transparent);
-}
-.about-partners h3 {margin: 0 0 12px; font-size: 13px; font-weight: 650}
-.about-partners-empty {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 9px;
-  min-height: 116px;
-  padding: 12px;
-  text-align: center;
-  color: #bcbcbc;
-  font-size: 12px;
-  background: color-mix(in srgb, currentColor 4%, transparent);
-  border-radius: 9px;
-}
-.about-partners-empty p {margin: 0}
-.about-partners svg {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-}
+.about-partners-empty {margin: 12px 0 0; color: #bcbcbc; font-size: 12px}
 .about-partners-examples {margin: 0 0 6px; color: #bcbcbc; font-size: 12px}
-.about-partners ul {margin: 0; padding: 0; list-style: none}
-.about-partners li {min-width: 0; padding-block: 3px}
-.about-partners li + li {border-top: 1px solid color-mix(in srgb, currentColor 13%, transparent)}
+.about-partners li {min-width: 0}
 .about-partner-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 8px;
+  min-height: 54px;
+  padding: 8px 2px;
   color: inherit;
   text-align: start;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.about-partner-link:is(:hover, :focus-visible) {
-  background: color-mix(in srgb, currentColor 8%, transparent);
-}
+.about-partner-link strong {font-size: 14px; font-weight: 680}
+.about-partner-link:is(:hover, :focus-visible) strong {text-decoration: underline; text-underline-offset: 3px}
 .about-partner-link > span:last-child {flex: none; opacity: .65}
 @media (max-width: 560px) {
   .about-columns {grid-template-columns: minmax(0, 1fr); gap: 16px}

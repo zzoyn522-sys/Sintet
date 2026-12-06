@@ -36,7 +36,7 @@
   link.href = address.href;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
-  const label = document.createElement('span');
+  const label = document.createElement('strong');
   label.textContent = name;
   label.setAttribute('data-no-translate', '');
   const arrow = document.createElement('span');
