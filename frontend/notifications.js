@@ -12,6 +12,11 @@
  const backButton = q('#notification-back');
  const categories = center.querySelector('.notification-tabs');
  const headingMark = center.querySelector('.notification-heading-mark');
+ const warningDialog = q('#launcher-warning');
+ const warningMark = warningDialog.querySelector('.launcher-warning-mark');
+ const warningAuthor = warningDialog.querySelector('.launcher-warning-author');
+ const warningTitle = q('#launcher-warning-title');
+ const warningBody = q('#launcher-warning-body');
  const api = () => window.go?.main?.App;
  const t = value => window.SintetText?.translate(value) ?? value;
  const refreshEvery = 15 * 60_000;
@@ -32,6 +37,8 @@
   pin: 'm14 3 7 7-4 1-3 5-3-1-4-4-1-3 5-3 3-2ZM9 15l-5 5',
   arrow: 'M7 17 17 7M8 7h9v9',
   check: 'm6 12 4 4 8-8',
+  alert: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5v5m0 3h.01',
+  warning: 'M12 3 2.5 20h19L12 3Zm0 6v4m0 3h.01',
  };
  function icon(name) {
   const ns = 'http://www.w3.org/2000/svg';
@@ -58,6 +65,7 @@
  let announcementRequest = 0;
  let lastAnnouncementFetch = 0;
  let announcements = [], news = [], minecraft = '', update = null;
+ let activeWarning = null;
  let friends = {key: '', pending: [], renderRow: null};
  let friendRows = [], systemView = '';
  let preferences = {minecraft: storage.get('notificationMinecraft', 'true') === 'true',
@@ -86,6 +94,11 @@
   const values = announcements.map(message => ({
    id: 'announcement:' + message.id, kind: 'important', title: message.title, body: message.body,
    author: message.author, date: message.created_at,
+   ...(isWarning(message) ? {
+    presentation: message.presentation,
+    label: 'Открыть предупреждение',
+    action: () => showWarning(message),
+   } : {}),
   }));
   if (update?.available && update.latestVersion) {
    values.push({id: 'sintet:' + update.latestVersion, kind: 'sintet',
@@ -114,6 +127,50 @@
    return new Set(Array.isArray(stored) ? stored : []);
   } catch { return new Set(); }
  }
+
+ function isWarning(message) {
+  return message.presentation === 'alert' || message.presentation === 'warning';
+ }
+
+ function warningKey() { return 'launcherWarningClosed.' + identity; }
+
+ function showWarning(message) {
+  if (!identity || document.hidden || document.querySelector('dialog[open]')) return;
+  if (open()) center.hidePopover();
+  warningDialog.dataset.presentation = message.presentation;
+  warningMark.replaceChildren(icon(message.presentation));
+  warningTitle.textContent = message.title;
+  warningBody.textContent = message.body;
+  const name = element('strong');
+  window.SintetAccount.renderName(name, message.author.username, message.author);
+  warningAuthor.replaceChildren(window.SintetNotificationAvatar(message.author), name);
+  warningBody.scrollTop = 0;
+  activeWarning = {id: message.id, key: warningKey()};
+  warningDialog.showModal();
+ }
+
+ function showNextWarning() {
+  if (!identity || document.hidden || document.querySelector('dialog[open]')) return;
+  const closed = storedIDs(warningKey());
+  const cleared = storedIDs(dismissedKey());
+  const next = announcements.findLast(message => isWarning(message) &&
+   !closed.has(message.id) && !cleared.has('announcement:' + message.id));
+  if (next) showWarning(next);
+ }
+
+ for (const button of warningDialog.querySelectorAll('.launcher-warning-x, .launcher-warning-close')) {
+  button.addEventListener('click', () => warningDialog.close());
+ }
+ document.addEventListener('close', event => {
+  if (event.target === warningDialog && warningDialog.open) return;
+  if (event.target === warningDialog && activeWarning) {
+   const {key, id} = activeWarning;
+   const closed = storedIDs(key);
+   storage.set(key, JSON.stringify([id, ...[...closed].filter(previous => previous !== id)].slice(0, 160)));
+   activeWarning = null;
+  }
+  if (event.target instanceof HTMLDialogElement) showNextWarning();
+ }, true);
 
  function seen(kind) {
   const key = 'notificationSeen.' + kind + '.' + (kind === 'friends' ? friends.key : identity || 'device');
@@ -179,7 +236,7 @@
    const name = element('strong');
    window.SintetAccount.renderName(name, item.author.username, item.author);
    const pin = element('span', 'notification-pin');
-   pin.append(icon('pin'), element('span', '', t('Главное')));
+   pin.append(icon(item.presentation || 'pin'), element('span', '', t(item.presentation ? 'Предупреждение' : 'Главное')));
    author.append(name, pin);
    content.append(author);
    node.append(window.SintetNotificationAvatar(item.author));
@@ -326,6 +383,7 @@
    if (generation !== accountGeneration) return;
    announcements = Array.isArray(items) ? items : [];
    render();
+   showNextWarning();
   } catch { /* Keep the current feed during temporary network failures. */ }
   finally { if (announcementRequest === request) announcementRequest = 0; }
  }
@@ -357,6 +415,8 @@
   announcementRequest = 0;
   lastAnnouncementFetch = 0;
   announcements = [];
+  activeWarning = null;
+  if (warningDialog.open) warningDialog.close();
   update = null;
   friends = {key: '', pending: [], renderRow: null};
   friendRows = [];
@@ -399,6 +459,7 @@
   void refreshAnnouncements(true);
   if (open()) void refreshMinecraftFeeds();
   markVisible();
+  showNextWarning();
  });
  window.addEventListener('resize', () => { if (open()) position(); });
  window.addEventListener('focus', () => void refreshAnnouncements(true));

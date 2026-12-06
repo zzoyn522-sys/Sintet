@@ -144,3 +144,32 @@ html[data-launcher-accent] #notifications-toggle sup {color:var(--launcher-accen
 @media(prefers-reduced-motion:reduce){
  #notification-center,#notification-settings .presence-switch input,#notification-settings .presence-switch input::after {transition:none}
 }
+
+#launcher-warning {
+  --warning-accent:#f2c477;
+  width: min(462px, calc(100vw - 44px));
+}
+#launcher-warning[data-presentation="alert"] {--warning-accent:#f29a9a}
+#launcher-warning[open] {gap: 14px}
+.launcher-warning-heading {display:flex;align-items:center;gap:11px}
+.launcher-warning-copy {min-width:0;flex:1;overflow-wrap:anywhere}
+.launcher-warning-label {color:var(--warning-accent);font-size:12px;font-weight:650}
+.launcher-warning-copy h2 {margin:2px 0 0;font-size:19px;line-height:1.25}
+.launcher-warning-mark {
+  display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;
+  color:var(--warning-accent);background:color-mix(in srgb, var(--warning-accent) 13%, transparent);
+}
+.launcher-warning-mark svg {width:21px;height:21px}
+.launcher-warning-x {
+  align-self:flex-start;flex:none;width:28px;height:28px;border-radius:8px;
+  background:color-mix(in srgb,currentColor 8%, transparent);font-size:18px;
+}
+.launcher-warning-author {
+  display:flex;align-items:center;gap:8px;min-width:0;padding-block:8px;
+  border-block:1px solid color-mix(in srgb,currentColor 10%,transparent);font-size:13px;
+}
+#launcher-warning-body {
+  min-height:0;margin:0;overflow:auto;scrollbar-width:thin;
+  white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;
+}
+#launcher-warning .launcher-warning-close {align-self:flex-end;min-width:92px;flex:none}

@@ -13,11 +13,12 @@ type AnnouncementAuthor struct {
 }
 
 type Announcement struct {
-	ID        string             `json:"id"`
-	Author    AnnouncementAuthor `json:"author"`
-	Title     string             `json:"title"`
-	Body      string             `json:"body"`
-	CreatedAt string             `json:"created_at"`
+	ID           string             `json:"id"`
+	Author       AnnouncementAuthor `json:"author"`
+	Title        string             `json:"title"`
+	Body         string             `json:"body"`
+	Presentation string             `json:"presentation"`
+	CreatedAt    string             `json:"created_at"`
 }
 
 // Announcements reads the website feed using the active launcher session.
