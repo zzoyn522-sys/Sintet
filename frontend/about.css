@@ -78,7 +78,6 @@
   align-items: start;
 }
 .about-partners-empty {margin: 12px 0 0; color: #bcbcbc; font-size: 12px}
-.about-partners-examples {margin: 0 0 6px; color: #bcbcbc; font-size: 12px}
 .about-partners li {min-width: 0}
 .about-partner-link {
   display: flex;
