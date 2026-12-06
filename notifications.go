@@ -21,3 +21,15 @@ func (a *App) LauncherAnnouncements(accountID string) ([]identity.Announcement, 
 	}
 	return items, err
 }
+
+type announcementTranslation struct {
+	Title string `json:"title"`
+	Body  string `json:"body"`
+}
+
+func (a *App) TranslateLauncherAnnouncement(title, body, language string) (announcementTranslation, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+	defer cancel()
+	title, body, err := a.workshop.Client.TranslateAnnouncement(ctx, title, body, language)
+	return announcementTranslation{Title: title, Body: body}, err
+}

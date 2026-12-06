@@ -154,11 +154,50 @@ func (c *Client) translateLingva(ctx context.Context, host, text, target string)
 	return result.Translation, nil
 }
 
+func (c *Client) TranslateAnnouncement(ctx context.Context, title, body, target string) (string, string, error) {
+	switch target {
+	case "en", "ru", "uk", "pt", "es":
+	default:
+		return title, body, nil
+	}
+	heading := strings.Join(strings.Fields(title), " ")
+	if heading == "" || strings.TrimSpace(body) == "" || utf8.RuneCountInString(title) > 100 || utf8.RuneCountInString(body) > 2000 {
+		return title, body, nil
+	}
+	text := heading + "\n" + body
+	detected := whatlanggo.Detect(text)
+	if detected.IsReliable() && detected.Lang.Iso6391() == target {
+		return title, body, nil
+	}
+	translated, err := c.requestGoogleTranslation(ctx, text, target, http.MethodPost)
+	if err != nil {
+		return title, body, err
+	}
+	translated = strings.ReplaceAll(translated, "\r\n", "\n")
+	translatedTitle, translatedBody, ok := strings.Cut(translated, "\n")
+	if !ok || strings.TrimSpace(translatedTitle) == "" || strings.TrimSpace(translatedBody) == "" {
+		return title, body, errors.New("не удалось разобрать перевод объявления")
+	}
+	return strings.TrimSpace(translatedTitle), strings.TrimSpace(translatedBody), nil
+}
+
 func (c *Client) translateGoogle(ctx context.Context, text, target string) (string, error) {
+	return c.requestGoogleTranslation(ctx, text, target, http.MethodGet)
+}
+
+func (c *Client) requestGoogleTranslation(ctx context.Context, text, target, method string) (string, error) {
 	query := url.Values{"client": {"gtx"}, "sl": {"auto"}, "tl": {target}, "dt": {"t"}, "q": {text}}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://translate.googleapis.com/translate_a/single?"+query.Encode(), nil)
+	var bodyReader io.Reader
+	if method == http.MethodPost {
+		bodyReader = strings.NewReader(url.Values{"q": {text}}.Encode())
+		query.Del("q")
+	}
+	req, err := http.NewRequestWithContext(ctx, method, "https://translate.googleapis.com/translate_a/single?"+query.Encode(), bodyReader)
 	if err != nil {
 		return "", err
+	}
+	if method == http.MethodPost {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
 	response, err := c.HTTP.Do(req)
 	if err != nil {
@@ -170,7 +209,7 @@ func (c *Client) translateGoogle(ctx context.Context, text, target string) (stri
 	}
 	var body []json.RawMessage
 	if err := json.NewDecoder(io.LimitReader(response.Body, 128<<10)).Decode(&body); err != nil || len(body) == 0 {
-		return "", errors.New("не удалось прочитать перевод шейдера")
+		return "", errors.New("не удалось прочитать перевод")
 	}
 	var segments [][]json.RawMessage
 	if err := json.Unmarshal(body[0], &segments); err != nil {

@@ -66,6 +66,8 @@
  let lastAnnouncementFetch = 0;
  let announcements = [], news = [], minecraft = '', update = null;
  let activeWarning = null;
+ const announcementTranslations = new Map();
+ const translating = new Set();
  let friends = {key: '', pending: [], renderRow: null};
  let friendRows = [], systemView = '';
  let preferences = {minecraft: storage.get('notificationMinecraft', 'true') === 'true',
@@ -92,7 +94,7 @@
 
  function items() {
   const values = announcements.map(message => ({
-   id: 'announcement:' + message.id, kind: 'important', title: message.title, body: message.body,
+   id: 'announcement:' + message.id, kind: 'important', ...announcementText(message),
    author: message.author, date: message.created_at,
    ...(isWarning(message) ? {
     presentation: message.presentation,
@@ -128,6 +130,55 @@
   } catch { return new Set(); }
  }
 
+ function announcementKey(message, language = document.documentElement.lang) {
+  return accountGeneration + ':' + language + ':' + message.id;
+ }
+
+ function announcementText(message) {
+  const translated = announcementTranslations.get(announcementKey(message))?.text;
+  return {title: translated?.title || message.title, body: translated?.body || message.body};
+ }
+
+ function updateWarningText() {
+  if (!warningDialog.open || !activeWarning) return;
+  const {title, body} = announcementText(activeWarning.message);
+  if (warningTitle.textContent !== title) warningTitle.textContent = title;
+  if (warningBody.textContent !== body) warningBody.textContent = body;
+ }
+
+ function translateAnnouncements() {
+  const client = api();
+  const language = document.documentElement.lang;
+  if (!client?.TranslateLauncherAnnouncement || !identity || !language || document.hidden ||
+      window.SintetNetwork?.offline || translating.size >= 2) return;
+  const dismissed = storedIDs(dismissedKey());
+  const visible = open() && section === 'system' && settings.hidden ?
+   announcements.filter(message => !dismissed.has('announcement:' + message.id)) : [];
+  const candidates = warningDialog.open && activeWarning ? [activeWarning.message, ...visible] : visible;
+  const generation = accountGeneration;
+  for (const message of candidates) {
+   if (translating.size >= 2) break;
+   const key = announcementKey(message, language);
+   const cached = announcementTranslations.get(key);
+   if (translating.has(key) || (cached && cached.retryAfter > Date.now())) continue;
+   translating.add(key);
+   void client.TranslateLauncherAnnouncement(message.title, message.body, language)
+    .then(text => {
+     if (generation === accountGeneration) announcementTranslations.set(key, {text, retryAfter: Infinity});
+    }, () => {
+     if (generation === accountGeneration) announcementTranslations.set(key, {retryAfter: Date.now() + 2 * 60_000});
+    }).finally(() => {
+     translating.delete(key);
+     while (announcementTranslations.size > 160) announcementTranslations.delete(announcementTranslations.keys().next().value);
+     if (generation === accountGeneration && language === document.documentElement.lang) {
+      updateWarningText();
+      render();
+     }
+     translateAnnouncements();
+    });
+  }
+ }
+
  function isWarning(message) {
   return message.presentation === 'alert' || message.presentation === 'warning';
  }
@@ -139,14 +190,16 @@
   if (open()) center.hidePopover();
   warningDialog.dataset.presentation = message.presentation;
   warningMark.replaceChildren(icon(message.presentation));
-  warningTitle.textContent = message.title;
-  warningBody.textContent = message.body;
+  const {title, body} = announcementText(message);
+  warningTitle.textContent = title;
+  warningBody.textContent = body;
   const name = element('strong');
   window.SintetAccount.renderName(name, message.author.username, message.author);
   warningAuthor.replaceChildren(window.SintetNotificationAvatar(message.author), name);
   warningBody.scrollTop = 0;
-  activeWarning = {id: message.id, key: warningKey()};
+  activeWarning = {id: message.id, key: warningKey(), message};
   warningDialog.showModal();
+  translateAnnouncements();
  }
 
  function showNextWarning() {
@@ -227,7 +280,9 @@
   const content = element('div', 'notification-content');
   const heading = element('div', 'notification-title-line');
   const news = item.kind === 'news';
-  heading.append(element('strong', 'notification-title', item.author || news ? item.title : t(item.title)));
+  const title = element('strong', 'notification-title', item.author || news ? item.title : t(item.title));
+  if (item.author) title.setAttribute('data-no-translate', '');
+  heading.append(title);
   const time = timeLabel(item.date);
   if (time && !news) heading.append(time);
 
@@ -248,7 +303,11 @@
 
   content.append(heading);
   if (news && time) content.append(time);
-  if (item.body) content.append(element('p', '', item.body));
+  if (item.body) {
+   const body = element('p', '', item.body);
+   if (item.author) body.setAttribute('data-no-translate', '');
+   content.append(body);
+  }
   node.append(content);
   if (item.action) {
    const button = element('button', 'notification-action');
@@ -300,6 +359,7 @@
     : [empty('friends')]));
   }
   markVisible();
+  translateAnnouncements();
  }
 
  function select(kind, focus = false) {
@@ -384,6 +444,7 @@
    announcements = Array.isArray(items) ? items : [];
    render();
    showNextWarning();
+   translateAnnouncements();
   } catch { /* Keep the current feed during temporary network failures. */ }
   finally { if (announcementRequest === request) announcementRequest = 0; }
  }
@@ -415,6 +476,7 @@
   announcementRequest = 0;
   lastAnnouncementFetch = 0;
   announcements = [];
+  announcementTranslations.clear();
   activeWarning = null;
   if (warningDialog.open) warningDialog.close();
   update = null;
@@ -434,6 +496,11 @@
  window.addEventListener('sintet:notification-minecraft', ({detail}) => { minecraft = detail; render(); });
  window.addEventListener('sintet:profile-badges', () => render(true));
  window.addEventListener('sintet:settings', () => render(true));
+ new MutationObserver(() => {
+  updateWarningText();
+  render(true);
+  translateAnnouncements();
+ }).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
  window.addEventListener('sintet:network', () => {
   if (!window.SintetNetwork?.offline) {
    void refreshAnnouncements();
@@ -460,6 +527,7 @@
   if (open()) void refreshMinecraftFeeds();
   markVisible();
   showNextWarning();
+  translateAnnouncements();
  });
  window.addEventListener('resize', () => { if (open()) position(); });
  window.addEventListener('focus', () => void refreshAnnouncements(true));
