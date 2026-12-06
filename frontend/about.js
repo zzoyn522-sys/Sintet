@@ -13,46 +13,102 @@
   test:'Для тестировщиков',
   dev:'Для разработчиков',
  };
- // Entries use { name, url }, with an HTTP or HTTPS address.
- const partners = [];
  const partnerList = dialog.querySelector('#about-partners-list');
- for (const {name, url} of partners) {
-  let address;
-  try {
-   address = new URL(url);
-  } catch {
-   continue;
-  }
-  if (!name.trim() || !['https:', 'http:'].includes(address.protocol)) continue;
+ const partnerEmpty = dialog.querySelector('#about-partners-empty');
+ let partnersLoadedAt = 0;
+ let partnersLoading = false;
+
+ function renderPartner({name, subtitle, description, links, avatarUrl}) {
   const item = document.createElement('li');
-  const link = document.createElement('a');
-  link.className = 'about-partner-link';
-  link.href = address.href;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  const label = document.createElement('strong');
-  label.textContent = name;
-  label.setAttribute('data-no-translate', '');
-  const arrow = document.createElement('span');
-  arrow.textContent = '↗';
-  arrow.setAttribute('aria-hidden', 'true');
-  link.append(label, arrow);
-  link.addEventListener('click', event => {
-   if (!window.runtime?.BrowserOpenURL) return;
-   event.preventDefault();
-   window.runtime.BrowserOpenURL(address.href);
-  });
-  item.append(link);
-  partnerList.append(item);
+  const details = document.createElement('details');
+  const heading = document.createElement('summary');
+  heading.className = 'about-partner-heading';
+  const avatar = document.createElement('span');
+  avatar.className = 'about-partner-avatar';
+  avatar.setAttribute('aria-hidden', 'true');
+  avatar.textContent = Array.from(name)[0] || '';
+  if (avatarUrl) {
+   const image = document.createElement('img');
+   image.alt = '';
+   image.addEventListener('load', () => avatar.replaceChildren(image), {once:true});
+   image.src = avatarUrl;
+  }
+  const identity = document.createElement('span');
+  identity.setAttribute('data-no-translate', '');
+  const title = document.createElement('strong');
+  title.textContent = name;
+  identity.append(title);
+  if (subtitle) {
+   const tagline = document.createElement('small');
+   tagline.textContent = subtitle;
+   identity.append(tagline);
+  }
+  const chevron = document.createElement('span');
+  chevron.className = 'about-partner-chevron';
+  chevron.setAttribute('aria-hidden', 'true');
+  heading.append(avatar, identity, chevron);
+
+  const content = document.createElement('div');
+  content.className = 'about-partner-content';
+  content.setAttribute('data-no-translate', '');
+  if (description) {
+   const paragraph = document.createElement('p');
+   paragraph.textContent = description;
+   content.append(paragraph);
+  }
+  for (const {label, url} of links || []) {
+   let address;
+   try { address = new URL(url); } catch { continue; }
+   if (!['http:', 'https:'].includes(address.protocol)) continue;
+   const link = document.createElement('a');
+   link.href = address.href;
+   link.target = '_blank';
+   link.rel = 'noopener noreferrer';
+   link.textContent = label + ' ↗';
+   link.addEventListener('click', event => {
+    if (!window.runtime?.BrowserOpenURL) return;
+    event.preventDefault();
+    window.runtime.BrowserOpenURL(address.href);
+   });
+   content.append(link);
+  }
+  if (content.childElementCount) {
+   details.append(heading, content);
+   item.append(details);
+  } else {
+   const row = document.createElement('div');
+   row.className = 'about-partner-heading';
+   row.append(avatar, identity);
+   item.append(row);
+  }
+  return item;
  }
- if (partnerList.childElementCount) {
-  partnerList.hidden = false;
-  dialog.querySelector('#about-partners-empty').hidden = true;
+
+ async function loadPartners() {
+  if (partnersLoading || Date.now() - partnersLoadedAt < 5 * 60 * 1000) return;
+  const api = window.go?.main?.App;
+  if (!api?.LauncherPartnerships) return;
+  partnersLoading = true;
+  const translate = window.SintetText.translate;
+  if (partnerList.hidden) partnerEmpty.textContent = translate('Загружаем партнёров…');
+  try {
+   const partners = await api.LauncherPartnerships();
+   partnerList.replaceChildren(...(partners || []).map(renderPartner));
+   partnerList.hidden = !partnerList.childElementCount;
+   partnerEmpty.hidden = !partnerList.hidden;
+   partnerEmpty.textContent = translate('Пока нет партнёров');
+   partnersLoadedAt = Date.now();
+  } catch {
+   if (partnerList.hidden) partnerEmpty.textContent = translate('Не удалось загрузить партнёров.');
+  } finally {
+   partnersLoading = false;
+  }
  }
  let details;
 
  trigger.addEventListener('click',()=>{
   if(!dialog.open)dialog.showModal();
+  void loadPartners();
  });
  close.addEventListener('click',()=>dialog.close());
  dialog.addEventListener('click',event=>{

@@ -79,22 +79,57 @@
 }
 .about-partners-empty {margin: 12px 0 0; color: #bcbcbc; font-size: 12px}
 .about-partners li {min-width: 0}
-.about-partner-link {
+.about-partner-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  width: 100%;
   min-height: 54px;
   padding: 8px 2px;
-  color: inherit;
-  text-align: start;
-  text-decoration: none;
   overflow-wrap: anywhere;
 }
-.about-partner-link strong {font-size: 14px; font-weight: 680}
-.about-partner-link:is(:hover, :focus-visible) strong {text-decoration: underline; text-underline-offset: 3px}
-.about-partner-link > span:last-child {flex: none; opacity: .65}
+summary.about-partner-heading {list-style: none; cursor: pointer}
+summary.about-partner-heading::-webkit-details-marker {display: none}
+.about-partner-heading strong {display: block; font-size: 14px; font-weight: 680}
+.about-partner-heading small {display: block; margin-top: 3px; color: #bcbcbc; font-size: 12px}
+.about-partner-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  font-weight: 650;
+}
+.about-partner-avatar img {display: block; width: 100%; height: 100%; object-fit: cover}
+.about-partner-chevron {
+  flex: none;
+  margin-inline: auto 3px;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  opacity: .6;
+  rotate: 45deg;
+}
+.about-partners details[open] .about-partner-chevron {rotate: 225deg}
+.about-partner-content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  padding: 0 2px 12px 48px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.about-partner-content p {
+  flex: 0 0 100%;
+  margin: 0;
+  color: #bcbcbc;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.about-partner-content a {min-width: 0; color: var(--launcher-accent, #9ed4b4); text-decoration: underline; text-underline-offset: 3px}
 @media (max-width: 560px) {
   .about-columns {grid-template-columns: minmax(0, 1fr); gap: 16px}
 }
