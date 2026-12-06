@@ -139,13 +139,29 @@
   }
  }
 
- function selectTab(tab, focus = false) {
-  for (const item of tabs) {
+ const tabAnimations = new WeakMap();
+ function switchPanel(group, tab) {
+  const previous = group.find(item => item.getAttribute('aria-selected') === 'true');
+  if (previous === tab) return;
+  const direction = group.indexOf(tab) > group.indexOf(previous) ? 1 : -1;
+  for (const item of group) {
    const selected = item === tab;
+   const panel = document.getElementById(item.getAttribute('aria-controls'));
+   tabAnimations.get(panel)?.cancel();
    item.setAttribute('aria-selected', String(selected));
    item.tabIndex = selected ? 0 : -1;
-   document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+   panel.hidden = !selected;
+   if (selected && !motion.matches && panel.animate) {
+    tabAnimations.set(panel, panel.animate(
+     [{translate: `${direction * 8}px 0`}, {translate: '0px 0px'}],
+     {duration: 180, easing: 'cubic-bezier(.2,.75,.3,1)'}
+    ));
+   }
   }
+ }
+
+ function selectTab(tab, focus = false) {
+  switchPanel(tabs, tab);
   if (focus) tab.focus();
  }
  for (const tab of tabs) {
@@ -159,16 +175,8 @@
   });
  }
 
- function selectEditorTab(tab) {
-  for (const item of editorTabs) {
-   const selected = item === tab;
-   item.setAttribute('aria-selected', String(selected));
-   item.tabIndex = selected ? 0 : -1;
-   document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
-  }
- }
  for (const tab of editorTabs) {
-  tab.addEventListener('click', () => selectEditorTab(tab));
+  tab.addEventListener('click', () => switchPanel(editorTabs, tab));
   tab.addEventListener('keydown', event => {
    const index = editorTabs.indexOf(tab);
    const previous = (index + editorTabs.length - 1) % editorTabs.length;
@@ -176,7 +184,7 @@
    const target = {ArrowUp:previous,ArrowLeft:previous,ArrowDown:next,ArrowRight:next,Home:0,End:editorTabs.length-1}[event.key];
    if (target === undefined) return;
    event.preventDefault();
-   selectEditorTab(editorTabs[target]);
+   switchPanel(editorTabs, editorTabs[target]);
    editorTabs[target].focus();
   });
  }
