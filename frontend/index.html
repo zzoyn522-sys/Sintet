@@ -1020,6 +1020,8 @@
     <h2 id="about-title">О Sintet</h2>
     <button type="button" data-about-close aria-label="Закрыть" autofocus>×</button>
   </header>
+  <div class="about-columns">
+  <div class="about-main">
   <div class="about-release">
     <div class="about-version-details">
       <div class="about-version-line">
@@ -1060,6 +1062,16 @@
       <button type="button" class="soft-button" data-about-link="telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 3.4 18.2 20c-.3 1.2-.9 1.5-1.9.9l-5.2-3.8-2.5 2.4c-.3.3-.5.5-1 .5l.4-5.3L17.7 6c.4-.4-.1-.6-.6-.3L5.1 13.3 0 11.7c-1.1-.4-1.1-1.1.2-1.6L20.1 2.4c.9-.3 1.7.2 1.5 1Z" transform="translate(1 0) scale(.94)"/></svg><span>Telegram</span></button>
     </div>
   </section>
+  </div>
+    <section class="about-partners" aria-labelledby="about-partners-title">
+      <h3 id="about-partners-title">Сотрудничество</h3>
+      <div id="about-partners-empty" class="about-partners-empty">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="10" height="10" rx="2"/><rect x="10.5" y="10" width="10" height="10" rx="2"/></svg>
+        <p>Пока нет партнёров</p>
+      </div>
+      <ul id="about-partners-list" hidden></ul>
+    </section>
+  </div>
   <span id="about-copy-status" class="about-status" role="status"></span>
 </dialog>
 <dialog id="account-deletion-dialog" class="account-dialog account-deletion-dialog" aria-labelledby="account-deletion-title">

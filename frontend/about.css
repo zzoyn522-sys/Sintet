@@ -69,3 +69,60 @@
 .about-links svg {fill: currentColor}
 .about-status {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap}
 #about-dialog [hidden] {display: none}
+
+#about-dialog {width: 695px}
+.about-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.about-partners {
+  padding: 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.about-partners h3 {margin: 0 0 12px; font-size: 13px; font-weight: 650}
+.about-partners-empty {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 9px;
+  min-height: 116px;
+  padding: 12px;
+  text-align: center;
+  color: #bcbcbc;
+  font-size: 12px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  border-radius: 9px;
+}
+.about-partners-empty p {margin: 0}
+.about-partners svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.about-partners ul {display: grid; gap: 6px; margin: 0; padding: 0; list-style: none}
+.about-partners li {min-width: 0}
+.about-partner-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.about-partner-link:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.about-partner-link > span:last-child {flex: none; opacity: .65}
+@media (max-width: 560px) {
+  .about-columns {grid-template-columns: minmax(0, 1fr); gap: 16px}
+}

@@ -13,6 +13,42 @@
   test:'Для тестировщиков',
   dev:'Для разработчиков',
  };
+ // Entries use { name, url }, with an HTTP or HTTPS address.
+ const partners = [];
+ const partnerList = dialog.querySelector('#about-partners-list');
+ for (const {name, url} of partners) {
+  let address;
+  try {
+   address = new URL(url);
+  } catch {
+   continue;
+  }
+  if (!name.trim() || !['https:', 'http:'].includes(address.protocol)) continue;
+  const item = document.createElement('li');
+  const link = document.createElement('a');
+  link.className = 'about-partner-link';
+  link.href = address.href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  const label = document.createElement('span');
+  label.textContent = name;
+  label.setAttribute('data-no-translate', '');
+  const arrow = document.createElement('span');
+  arrow.textContent = '↗';
+  arrow.setAttribute('aria-hidden', 'true');
+  link.append(label, arrow);
+  link.addEventListener('click', event => {
+   if (!window.runtime?.BrowserOpenURL) return;
+   event.preventDefault();
+   window.runtime.BrowserOpenURL(address.href);
+  });
+  item.append(link);
+  partnerList.append(item);
+ }
+ if (partnerList.childElementCount) {
+  partnerList.hidden = false;
+  dialog.querySelector('#about-partners-empty').hidden = true;
+ }
  let details;
 
  trigger.addEventListener('click',()=>{
