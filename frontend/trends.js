@@ -194,8 +194,8 @@
     } catch (error) { window.toast?.(String(error?.message || error)); }
    };
    actions.append(copy,website);
-   top.append(mark,title,live);
-   card.append(top,address,actions);
+   top.append(mark,title);
+   card.append(top,live,address,actions);
    return card;
   }));
   const summary = q('#trends-server-summary');

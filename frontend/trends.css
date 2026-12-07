@@ -58,8 +58,8 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 .trends-status {min-height:0;margin:0;color:#888;font-size:11px}
 .trends-status:not(:empty) {padding:12px 0}
 .trends-status.is-error {color:#c9978c}
-.trends-server-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-.trends-server-card {display:flex;flex-direction:column;min-width:0;min-height:194px;padding:15px;border-radius:12px;background:#171717;overflow:hidden}
+.trends-server-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.trends-server-card {display:flex;flex-direction:column;min-width:0;min-height:0;padding:16px;border-radius:12px;background:#171717;overflow:hidden}
 .trends-server-top {display:flex;align-items:center;gap:11px}
 .trends-server-mark {position:relative;display:grid;place-items:center;width:44px;height:44px;flex:none;overflow:hidden;border-radius:10px;background:#252525;color:#ddd;font-size:17px;font-weight:750}
 .trends-server-mark img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
@@ -71,7 +71,7 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 .trends-server-live {display:flex;align-items:center;gap:6px;align-self:flex-start;margin-top:13px;padding:5px 8px;border-radius:6px;background:#1d2922;color:#a7d8b7;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
 .trends-server-online-dot {width:7px;height:7px;flex:none;border-radius:50%;background:#8ac99e}
 .trends-server-address {width:max-content;max-width:100%;margin-top:10px;padding:7px 9px;overflow:hidden;border-radius:5px;background:#222;color:#d2d2d2;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
-.trends-server-actions {display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:auto;padding-top:12px}
+.trends-server-actions {display:flex;align-items:center;justify-content:flex-start;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #292929}
 .trends-server-actions button {padding:8px 10px;border-radius:6px;background:#2a2a2a;color:#bbb;font-size:12px;font-weight:600}
 .trends-server-actions button:last-child {background:transparent}
 .trends-server-actions button:hover {background:#363636;color:#fff}
