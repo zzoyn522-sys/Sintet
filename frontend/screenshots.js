@@ -259,7 +259,7 @@
   finally {busy = actions.inert = rename.inert = false;}
  }
  q('#screenshots-toggle').onclick = () => {
-  if (!screen.classList.contains('hidden')) { page('home'); return; }
+  if (!screen.classList.contains('hidden')) { (window.SintetReturnToPage || (()=>page('home')))(); return; }
   page('screenshots');
   screen.closest('main').scrollTop = 0;
   screen.querySelector('.shots-scroll').scrollTop = 0;
