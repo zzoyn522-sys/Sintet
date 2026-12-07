@@ -1,4 +1,6 @@
 window.SintetLanguageCatalog = {
+ "Перетащи сюда один или несколько JAR-файлов": ["Drop one or more JAR files here", "Перетащи сюда один или несколько JAR-файлов", "Перетягни сюди один або кілька JAR-файлів", "Arrasta um ou mais ficheiros JAR para aqui", "Arrastra aquí uno o varios archivos JAR"],
+ "Добавлено модов: %d": ["Added %d mods", "Добавлено модов: %d", "Додано модів: %d", "Mods adicionados: %d", "Mods añadidos: %d"],
  "Сейчас играет": ["Now playing", "Сейчас играет", "Зараз грає", "A tocar", "Sonando ahora"],
  "Минипиг": ["Mini Pig", "Минипиг", "Мініпіг", "Miniporco", "Minicerdo"],
  "Получен значок «Минипиг»": ["You earned the Mini Pig badge", "Получен значок «Минипиг»", "Отримано значок «Мініпіг»", "Recebeste o emblema Miniporco", "Has conseguido la insignia Minicerdo"],

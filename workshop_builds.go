@@ -507,20 +507,18 @@ func (a *App) UpdateWorkshopBuildVersion(id, game, loader, loaderVersion string)
 	return errors.New("сборка не найдена")
 }
 
-func (a *App) AddWorkshopBuildMods(id string) error {
+func (a *App) AddWorkshopBuildMods(id string) (int, error) {
 	if !regexp.MustCompile(`^build-[a-z0-9-]+-[0-9a-f]{10}$`).MatchString(id) {
-		return errors.New("неверная сборка")
+		return 0, errors.New("неверная сборка")
 	}
-	_, err := a.PickLocalWorkshopFiles(id, "mods")
-	return err
+	return a.PickLocalWorkshopFiles(id, "mods")
 }
 
-func (a *App) AddWorkshopBuildFiles(id string, paths []string) error {
+func (a *App) AddWorkshopBuildFiles(id string, paths []string) (int, error) {
 	if !regexp.MustCompile(`^build-[a-z0-9-]+-[0-9a-f]{10}$`).MatchString(id) {
-		return errors.New("неверная сборка")
+		return 0, errors.New("неверная сборка")
 	}
-	_, err := a.AddLocalWorkshopFiles(id, "mods", paths)
-	return err
+	return a.AddLocalWorkshopFiles(id, "mods", paths)
 }
 
 func copyWorkshopFile(source, destination string) error {

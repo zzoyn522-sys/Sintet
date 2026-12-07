@@ -145,6 +145,30 @@ func TestLocalImportToggleAndRemove(t *testing.T) {
 	}
 }
 
+func TestAddLocalFilesImportsMultipleMods(t *testing.T) {
+	dir, source := t.TempDir(), t.TempDir()
+	first := writeLocalArchive(t, source, "first.jar", map[string]string{
+		"fabric.mod.json": `{"id":"first","name":"First Mod","version":"1.0"}`,
+	})
+	second := writeLocalArchive(t, source, "second.jar", map[string]string{
+		"fabric.mod.json": `{"id":"second","name":"Second Mod","version":"2.0"}`,
+	})
+
+	count, err := AddLocalFiles(dir, "mods", []string{first, second})
+	if err != nil || count != 2 {
+		t.Fatalf("imported %d mods: %v", count, err)
+	}
+	items, err := Scan(dir, "mods")
+	if err != nil || len(items) != 2 {
+		t.Fatalf("expected both mods in the build, got %+v: %v", items, err)
+	}
+	for _, name := range []string{"first.jar", "second.jar"} {
+		if _, err := os.Stat(filepath.Join(dir, "mods", name)); err != nil {
+			t.Fatalf("missing imported mod %s: %v", name, err)
+		}
+	}
+}
+
 func TestLocalImportRejectsInvalidResourcePackBatch(t *testing.T) {
 	dir, source := t.TempDir(), t.TempDir()
 	pack := writeLocalArchive(t, source, "textures.zip", map[string]string{
