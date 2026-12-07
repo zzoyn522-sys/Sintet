@@ -1914,6 +1914,17 @@ q('#ws-build-save').onclick=async()=>{if(!activeBuild?.id||sharedSettingsBusy())
  if(shared?.role==='owner'&&shared.origin_profile===activeBuild.id&&shared.name!==name)await api.SharedBuildChange(shared.id,'rename',name,0,false);
  activeBuild.name=name;activeBuild.icon=buildManageIcon;q('#ws-build-manage-title').textContent=activeBuild.name;window.dispatchEvent(new Event('sintet:builds'));q('#ws-build-manage-status').textContent='Настройки сохранены';window.toast?.('Настройки сборки сохранены');await load()}catch(e){q('#ws-build-manage-status').textContent=error(e)}finally{button.disabled=false}};
 let fileDropBound=false;
+function normalizeDropPaths(paths){
+ if(!Array.isArray(paths))return [];
+ const files=[],seen=new Set();
+ for(const path of paths){
+  if(typeof path!=='string'||!path.trim())continue;
+  const file=path.trim(),key=file.toLowerCase();
+  if(seen.has(key))continue;
+  seen.add(key);files.push(file);
+ }
+ return files;
+}
 function isDropInside(zone,x,y){
  if(!zone.getClientRects().length)return false;
  const rect=zone.getBoundingClientRect();
@@ -1922,17 +1933,18 @@ function isDropInside(zone,x,y){
 function bindFileDrop(){
  if(fileDropBound||!window.runtime?.OnFileDrop)return;
  window.runtime.OnFileDrop((x,y,paths)=>{
-  if(!paths?.length)return;
-  if(handleSharedDrop(x,y,paths))return;
+  const files=normalizeDropPaths(paths);
+  if(!files.length)return;
+  if(handleSharedDrop(x,y,files))return;
   if(manageBuildDialog.open&&activeBuild){
-   if(isDropInside(q('#ws-build-dropzone'),x,y))void addMods(paths);
+   if(isDropInside(q('#ws-build-dropzone'),x,y))void addMods(files);
    return;
   }
   const context=localContext();
   const workshop=q('#workshop');
   if(context&&!context.readOnly&&workshop.hasAttribute('data-local-drop')&&!workshop.classList.contains('hidden')&&
      !document.querySelector('dialog[open]')&&isDropInside(workshop.closest('main'),x,y)){
-   void importLocalFiles(context,paths);
+   void importLocalFiles(context,files);
   }
  },true);
  window.addEventListener('drop',event=>{

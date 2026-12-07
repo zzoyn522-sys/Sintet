@@ -670,7 +670,7 @@ function renderMods(build) {
  const filter=()=>{modsQuery=search.value;const term=modsQuery.trim().toLocaleLowerCase();for(const row of rows)row.node.hidden=!row.text.includes(term)};
  search.addEventListener('input',filter);
  filter();
- const dropzone=el('div','ws-build-dropzone shared-build-dropzone','Перетащи сюда JAR-файлы');
+ const dropzone=el('div','ws-build-dropzone shared-build-dropzone','Перетащи сюда один или несколько JAR-файлов');
  dropzone.hidden=!!reason;
  mods.append(search,dropzone);
  const pending=(build.mods||[]).filter(mod=>!mod.approved).length;
