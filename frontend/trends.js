@@ -5,7 +5,7 @@
  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
  const cache = new Map(), pending = new Map();
  const providers = {mods:'modrinth',modpacks:'modrinth'};
- let currentView = 'overview', hasOpened = false;
+ let currentView = 'overview', hasOpened = false, hasRenderedServers = false;
  const api = () => window.go?.main?.App;
  const t = value => window.SintetText?.translate(value) || value;
  const label = provider => provider === 'curseforge' ? 'CurseForge' : 'Modrinth';
@@ -25,40 +25,62 @@
  }
  function projectCard(item, kind) {
   const card = text('article','trends-project-card');
-  const icon = text('span','trends-project-icon');
+  const visual = text('div','trends-project-visual');
+  const preview = text('img','trends-project-preview');
+  preview.alt = '';
+  preview.loading = 'lazy';
+  preview.referrerPolicy = 'no-referrer';
+  const gallery = [...new Set([item.preview,...(item.screenshots||[])].filter(Boolean))].slice(0,4);
+  const fallback = item.icon || '';
+  preview.src = gallery[0] || fallback;
+  if (!gallery.length || gallery[0] === item.icon) visual.dataset.logoOnly = 'true';
+  preview.onerror = () => {
+   if (fallback && preview.src !== fallback) { preview.src = fallback; visual.dataset.logoOnly = 'true'; }
+   else { preview.removeAttribute('src'); visual.dataset.logoOnly = 'true'; }
+  };
+  visual.append(preview);
   if (item.icon) {
-   const image = text('img');
-   image.src = item.icon;
-   image.alt = '';
-   image.loading = 'lazy';
-   image.referrerPolicy = 'no-referrer';
-   image.onerror = () => image.remove();
-   icon.append(image);
-  } else icon.textContent = (item.name || '?').slice(0,1).toUpperCase();
+   const icon = text('span','trends-project-icon');
+   const image = text('img'); image.src = item.icon; image.alt = ''; image.loading = 'lazy'; image.referrerPolicy = 'no-referrer'; image.onerror = () => icon.remove();
+   icon.append(image); visual.append(icon);
+  }
 
   const body = text('div','trends-project-body');
   const meta = text('div','trends-project-meta');
   const brand = text('span','trends-brand');
-  const brandIcon = text('img');
-  brandIcon.src = logo(item.provider);
-  brandIcon.alt = '';
+  const brandIcon = text('img'); brandIcon.src = logo(item.provider); brandIcon.alt = '';
   brand.append(brandIcon,text('span','',label(item.provider)));
   meta.append(brand,text('span','trends-project-kind',kind === 'modpacks' ? t('Сборка') : t('Мод')));
-  const title = text('h3','',item.name || t('Без названия'));
-  title.dataset.noTranslate = '';
-  const description = text('p','',item.description || '');
-  description.dataset.noTranslate = '';
+  const title = text('h3','',item.name || t('Без названия')); title.dataset.noTranslate = '';
+  const description = text('p','',item.description || ''); description.dataset.noTranslate = '';
+  const tags = text('div','trends-project-tags');
+  for (const value of [...(item.loaders||[]).slice(0,2),...(item.games||[]).slice(-1)]) tags.append(text('span','',value[0]?.toUpperCase()+value.slice(1)));
   const facts = text('div','trends-project-facts');
   facts.append(text('span','',compact(item.downloads)+' '+t('загрузок')));
-  if (Array.isArray(item.loaders) && item.loaders.length) facts.append(text('span','',item.loaders.slice(0,2).map(x=>x[0].toUpperCase()+x.slice(1)).join(' · ')));
-  const open = text('button','trends-project-open',t('Подробнее'));
+  if (item.author) { const author=text('span','',item.author); author.dataset.noTranslate=''; facts.append(author); }
+  const actions = text('div','trends-project-actions');
+  const open = text('button','trends-project-open',t('Установить в мастерской'));
   open.type = 'button';
   open.onclick = async () => {
-   try { await api().OpenWorkshopProject(item.provider,item.id); }
-   catch (error) { window.toast?.(String(error?.message || error)); }
+   try {
+    const openProject = window.SintetWorkshop?.openCatalogProject;
+    if (!openProject) throw new Error(t('Мастерская ещё загружается'));
+    await openProject({...item,kind});
+   } catch (error) { window.toast?.(String(error?.message || error)); }
   };
-  body.append(meta,title,description,facts,open);
-  card.append(icon,body);
+  actions.append(facts,open);
+  body.append(meta,title,description,tags,actions);
+  card.append(visual,body);
+  if (gallery.length > 1) {
+   const thumbs = text('div','trends-project-thumbs');
+   gallery.forEach((src,index)=>{
+    const button=text('button','',null); button.type='button'; button.setAttribute('aria-label',t('Показать изображение')+' '+(index+1)); button.setAttribute('aria-pressed',String(index===0));
+    const image=text('img'); image.src=src; image.alt=''; image.loading='lazy'; image.referrerPolicy='no-referrer'; button.append(image);
+    button.onclick=()=>{preview.src=src;visual.dataset.logoOnly=String(src===item.icon);thumbs.querySelectorAll('button').forEach((other,i)=>other.setAttribute('aria-pressed',String(i===index)))};
+    thumbs.append(button);
+   });
+    body.insertBefore(thumbs,actions);
+  }
   return card;
  }
  function renderProjects(kind, provider, items) {
@@ -73,7 +95,7 @@
   setStatus(kind,'Загружаем подборку…');
   const task = (async () => {
    try {
-    const result = await api().SearchModsFiltered(provider,'',0,{kind,sort:kind === 'mods' ? 'newest' : 'downloads'});
+    const result = await api().SearchModsFiltered(provider,'',0,{kind,sort:'downloads'});
     const items = result?.items || [];
     cache.set(key,items);
     if (providers[kind] === provider) {
@@ -113,7 +135,7 @@
   cards.replaceChildren(...chosen.map(entry=>{
    const card = text('article','trends-news-card');
    const cover = text('div','trends-news-cover');
-   if (entry.image) cover.style.backgroundImage = `linear-gradient(180deg,transparent,#090909aa),url("${entry.image.replaceAll('"','%22')}")`;
+   if (entry.image) cover.style.backgroundImage = `url("${entry.image.replaceAll('"','%22')}")`;
    const title = text('h3','',entry.title);
    title.dataset.noTranslate = '';
    const date = text('time','',entry.date ? new Date(entry.date+'T00:00:00Z').toLocaleDateString(document.documentElement.lang,{day:'numeric',month:'long'}) : 'Minecraft.net');
@@ -126,19 +148,20 @@
   setStatus('news','');
  }
  const servers = [
-  {name:'Hypixel',tag:'МИНИ-ИГРЫ',description:'Bed Wars, SkyBlock и другие режимы для Java Edition.',address:'mc.hypixel.net',url:'https://hypixel.net',tone:'violet',mark:'H'},
-  {name:'CubeCraft',tag:'АРКАДЫ',description:'Короткие матчи, паркур и командные режимы.',address:'play.cubecraft.net',url:'https://www.cubecraft.net',tone:'blue',mark:'C'},
-  {name:'Wynncraft',tag:'MMORPG',description:'Большой мир, задания и классы персонажей.',address:'play.wynncraft.com',url:'https://wynncraft.com',tone:'amber',mark:'W'},
+  {name:'Hypixel',tag:'МИНИ-ИГРЫ',description:'Bed Wars, SkyBlock, SkyWars и десятки других режимов.',address:'mc.hypixel.net',url:'https://hypixel.net',fit:'Для быстрых матчей и игры с друзьями',mark:'H'},
+  {name:'CubeCraft',tag:'АРКАДЫ',description:'EggWars, Lucky Islands и другие короткие командные игры.',address:'play.cubecraft.net',url:'https://www.cubecraft.net',fit:'Для аркад и коротких раундов',mark:'C'},
+  {name:'Wynncraft',tag:'ПРИКЛЮЧЕНИЕ',description:'RPG-мир с классами, заданиями, боссами и торговлей.',address:'play.wynncraft.com',url:'https://wynncraft.com',fit:'Для долгого PvE-прохождения',mark:'W'},
  ];
  function renderServers() {
   q('#trends-server-cards').replaceChildren(...servers.map(server=>{
-   const card = text('article',`trends-server-card ${server.tone}`);
+   const card = text('article','trends-server-card');
    const top = text('div','trends-server-top');
    const mark = text('span','trends-server-mark',server.mark);
    const title = text('div','');
    title.append(text('span','trends-server-tag',server.tag),text('h3','',server.name));
-   const textBlock = text('p','',server.description);
-   textBlock.dataset.noTranslate = '';
+   const textBlock = text('p','',t(server.description));
+   const fit = text('p','trends-server-fit',t(server.fit));
+   const edition = text('span','trends-server-edition','Java Edition');
    const address = text('code','trends-server-address',server.address);
    const actions = text('div','trends-server-actions');
    const copy = text('button','trends-copy',t('Копировать адрес'));
@@ -149,7 +172,7 @@
    website.onclick = async () => { try { await api().OpenWorkshopAuthorLink(server.url); } catch (error) { window.toast?.(String(error?.message || error)); } };
    actions.append(copy,website);
    top.append(mark,title);
-   card.append(top,textBlock,address,actions);
+   card.append(top,edition,textBlock,fit,address,actions);
    return card;
   }));
  }
@@ -183,6 +206,7 @@
   window.SintetPage?.('trends');
   screen.closest('main').scrollTop = 0;
   q('.trends-scroll').scrollTop = 0;
+  if (!hasRenderedServers) { hasRenderedServers = true; renderServers(); }
   if (!hasOpened) { hasOpened = true; void loadOverview(); }
  }
  toggle.onclick = open;
@@ -195,5 +219,4 @@
   event.preventDefault();
   tabs[(index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length]?.click();
  });
- renderServers();
 })();

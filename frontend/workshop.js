@@ -2443,7 +2443,16 @@ window.addEventListener('sintet:profile-copied',event=>{
   if(!q('#workshop').classList.contains('hidden'))return load();
  }).catch(e=>message(error(e)));
 });
-window.SintetWorkshop={refresh:load,showTourSection(scope,category){
+window.SintetWorkshop={refresh:load,openCatalogProject(item){
+ if(!api)throw Error('Мастерская ещё загружается');
+ if(!item?.provider||!item?.id)throw Error('Не удалось открыть проект в мастерской');
+ const kind=item.kind==='modpacks'?'modpacks':'mods';
+ state.scope='catalog';state.category=kind;state.provider=item.provider;state.query='';
+ state.filters={game:'',loader:'',topic:'',resolution:'',sort:'downloads',...(filterSets[kind]||{})};
+ q('#workshop-search').value='';fillFilterGames();updateContentFilters();configure();
+ q('#workshop-nav').click();
+ return new Promise(resolve=>requestAnimationFrame(()=>{openMod({...item,kind});resolve()}));
+ },showTourSection(scope,category){
  if(state.scope===scope&&state.category===category)return;
  state.scope=scope;
  switchCategory(category);
