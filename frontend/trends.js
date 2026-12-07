@@ -5,7 +5,7 @@
  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
  const cache = new Map(), pending = new Map();
  const providers = {mods:'modrinth',modpacks:'modrinth'};
- let currentView = 'overview', hasOpened = false, hasRenderedServers = false;
+ let currentView = 'overview', serverRequest = null, serverItems = [], serverPayload = null, serverUpdatedAt = 0, serverVisibleCount = 12;
  const api = () => window.go?.main?.App;
  const t = value => window.SintetText?.translate(value) || value;
  const label = provider => provider === 'curseforge' ? 'CurseForge' : 'Modrinth';
@@ -147,34 +147,100 @@
   }));
   setStatus('news','');
  }
- const servers = [
-  {name:'Hypixel',tag:'МИНИ-ИГРЫ',description:'Bed Wars, SkyBlock, SkyWars и десятки других режимов.',address:'mc.hypixel.net',url:'https://hypixel.net',fit:'Для быстрых матчей и игры с друзьями',mark:'H'},
-  {name:'CubeCraft',tag:'АРКАДЫ',description:'EggWars, Lucky Islands и другие короткие командные игры.',address:'play.cubecraft.net',url:'https://www.cubecraft.net',fit:'Для аркад и коротких раундов',mark:'C'},
-  {name:'Wynncraft',tag:'ПРИКЛЮЧЕНИЕ',description:'RPG-мир с классами, заданиями, боссами и торговлей.',address:'play.wynncraft.com',url:'https://wynncraft.com',fit:'Для долгого PvE-прохождения',mark:'W'},
- ];
+ const serverLanguage = () => {
+  const locale = (document.documentElement.lang || navigator.language || 'ru').toLowerCase();
+  const code = locale.split('-')[0];
+  return ['en','es','de','pt','fr','ru','tr'].includes(code) ? code : '';
+ };
+ const serverNumber = value => new Intl.NumberFormat(document.documentElement.lang || navigator.language || 'ru').format(value || 0);
+ function serverMode(value) {
+  const labels = {survival:'Выживание',minigames:'Мини-игры',skyblock:'Скайблок',creative:'Креатив',pvp:'PvP',rpg:'RPG',parkour:'Паркур',vanilla:'Ванильный'};
+  const label = labels[String(value || '').toLowerCase()];
+  return label ? t(label) : value;
+ }
  function renderServers() {
-  q('#trends-server-cards').replaceChildren(...servers.map(server=>{
+  const cards = q('#trends-server-cards');
+  const shown = serverItems.slice(0,serverVisibleCount);
+  cards.replaceChildren(...shown.map(server=>{
    const card = text('article','trends-server-card');
    const top = text('div','trends-server-top');
-   const mark = text('span','trends-server-mark',server.mark);
-   const title = text('div','');
-   title.append(text('span','trends-server-tag',server.tag),text('h3','',server.name));
-   const textBlock = text('p','',t(server.description));
-   const fit = text('p','trends-server-fit',t(server.fit));
-   const edition = text('span','trends-server-edition','Java Edition');
+   const mark = text('span','trends-server-mark',(server.name || server.address || '?').trim().slice(0,1).toUpperCase());
+   const icon = text('img');
+   icon.alt = ''; icon.loading = 'lazy'; icon.referrerPolicy = 'no-referrer';
+   icon.src = `https://api.mcsrvstat.us/icon/${encodeURIComponent(server.address)}`;
+   icon.onerror = () => icon.remove();
+   mark.append(icon);
+   const title = text('div','trends-server-title');
+   const nameRow = text('div','trends-server-name-row');
+   nameRow.append(text('h3','',server.name || server.address));
+   const modes = text('div','trends-server-modes');
+   (server.gamemodes || []).slice(0,3).forEach(mode=>modes.append(text('span','',serverMode(mode))));
+   if (!modes.childElementCount) modes.append(text('span','',t('Java Edition')));
+   title.append(nameRow,modes);
+   const live = text('span','trends-server-live');
+   live.append(text('span','trends-server-online-dot'),document.createTextNode(`${serverNumber(server.players)} ${t('онлайн')}`));
    const address = text('code','trends-server-address',server.address);
    const actions = text('div','trends-server-actions');
    const copy = text('button','trends-copy',t('Копировать адрес'));
    copy.type = 'button';
    copy.onclick = async () => { try { await navigator.clipboard.writeText(server.address); window.toast?.(t('Адрес скопирован')); } catch { window.toast?.(t('Не удалось скопировать адрес')); } };
-   const website = text('button','trends-site',t('Сайт'));
+   const website = text('button','trends-site',t('Подробнее'));
    website.type = 'button';
-   website.onclick = async () => { try { await api().OpenWorkshopAuthorLink(server.url); } catch (error) { window.toast?.(String(error?.message || error)); } };
+   website.onclick = async () => {
+    try {
+     const link = new URL(server.url);
+     if (link.protocol !== 'https:' || link.hostname !== 'minecraftservers.gg') throw new Error(t('Недопустимая ссылка'));
+     await api().OpenWorkshopAuthorLink(link.href);
+    } catch (error) { window.toast?.(String(error?.message || error)); }
+   };
    actions.append(copy,website);
-   top.append(mark,title);
-   card.append(top,edition,textBlock,fit,address,actions);
+   top.append(mark,title,live);
+   card.append(top,address,actions);
    return card;
   }));
+  const summary = q('#trends-server-summary');
+  if (summary) summary.textContent = `${serverNumber(serverItems.length)} ${t('серверов сейчас онлайн')}`;
+  const updated = q('#trends-server-updated');
+  if (updated && serverPayload?.generated_at) {
+   const date = new Date(serverPayload.generated_at);
+   updated.textContent = `${t('Данные обновлены')} ${new Intl.DateTimeFormat(document.documentElement.lang || navigator.language || 'ru',{hour:'2-digit',minute:'2-digit'}).format(date)}`;
+  }
+  const more = q('#trends-server-more');
+  more.hidden = serverVisibleCount >= serverItems.length;
+  if (!more.dataset.bound) {
+   more.dataset.bound = 'true';
+   more.onclick = () => { serverVisibleCount += 12; renderServers(); };
+  }
+ }
+ async function loadServers(force = false) {
+  if (serverRequest) return serverRequest;
+  if (!force && serverPayload && Date.now() - serverUpdatedAt < 2 * 60 * 1000) { renderServers(); return; }
+  setStatus('servers','Загружаем список серверов…');
+  const task = (async () => {
+   const controller = new AbortController();
+   const timeout = setTimeout(()=>controller.abort(),12000);
+   try {
+    const params = new URLSearchParams({edition:'java',limit:'500'});
+    const language = serverLanguage();
+    if (language) params.set('language',language);
+    const response = await fetch(`https://minecraftservers.gg/api/v1/servers?${params}`,{headers:{accept:'application/json'},cache:'no-cache',signal:controller.signal});
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = await response.json();
+    if (!Array.isArray(payload?.servers)) throw new Error('Invalid server list');
+    serverPayload = payload;
+    serverItems = payload.servers
+     .filter(server=>server?.online === true && Number(server.players) > 0 && server.address && server.name)
+     .sort((a,b)=>Number(b.players)-Number(a.players));
+    serverVisibleCount = Math.max(12,Math.min(serverVisibleCount,serverItems.length));
+    serverUpdatedAt = Date.now();
+    renderServers();
+    setStatus('servers',serverItems.length ? '' : 'Пока нет активных серверов',false);
+   } catch {
+    setStatus('servers',serverItems.length ? 'Не удалось обновить список, показаны последние данные' : 'Не удалось загрузить серверы',true);
+   } finally { clearTimeout(timeout); serverRequest = null; }
+  })();
+  serverRequest = task;
+  return task;
  }
  function showView(view) {
   currentView = view;
@@ -189,13 +255,15 @@
   if (active && !reducedMotion.matches && active.animate) active.animate([{translate:'0 8px'},{translate:'none'}],{duration:170,easing:'ease-out'});
   q('.trends-scroll').scrollTop = 0;
   if (view === 'overview') void loadOverview();
+  else if (view === 'servers') void loadServers();
   else if (view === 'mods' || view === 'modpacks') void loadProjects(view);
   else if (view === 'news') void loadNews();
  }
  async function loadOverview(force = false) {
-  await Promise.allSettled([loadProjects('modpacks','modrinth',force),loadProjects('mods','modrinth',force),loadNews(force)]);
+  await Promise.allSettled([loadServers(force),loadProjects('modpacks','modrinth',force),loadProjects('mods','modrinth',force),loadNews(force)]);
  }
  async function refresh() {
+  if (currentView === 'servers') { await loadServers(true); return; }
   cache.delete(`${currentView === 'overview' ? 'modpacks' : currentView}:${providers[currentView] || 'modrinth'}`);
   if (currentView === 'overview') await loadOverview(true);
   else if (currentView === 'mods' || currentView === 'modpacks') await loadProjects(currentView,providers[currentView],true);
@@ -206,11 +274,17 @@
   window.SintetPage?.('trends');
   screen.closest('main').scrollTop = 0;
   q('.trends-scroll').scrollTop = 0;
-  if (!hasRenderedServers) { hasRenderedServers = true; renderServers(); }
-  if (!hasOpened) { hasOpened = true; void loadOverview(); }
+  void loadOverview();
  }
  toggle.onclick = open;
  q('#trends-refresh').onclick = () => void refresh();
+ q('#trends-server-source-link').onclick = async () => {
+  try {
+   const cite = new URL(serverPayload?.cite || 'https://minecraftservers.gg/russian-servers');
+   if (cite.protocol !== 'https:' || cite.hostname !== 'minecraftservers.gg') throw new Error(t('Недопустимая ссылка'));
+   await api().OpenWorkshopAuthorLink(cite.href);
+  } catch (error) { window.toast?.(String(error?.message || error)); }
+ };
  screen.querySelectorAll('.trends-tab').forEach(button=>button.onclick=()=>showView(button.dataset.trendsView));
  screen.querySelectorAll('[data-trend-provider-group] [data-provider]').forEach(button=>button.onclick=()=>setProvider(button.closest('[data-trend-provider-group]').dataset.trendProviderGroup,button.dataset.provider));
  screen.addEventListener('keydown',event=>{

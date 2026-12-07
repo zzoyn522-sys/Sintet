@@ -58,21 +58,30 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 .trends-status {min-height:0;margin:0;color:#888;font-size:11px}
 .trends-status:not(:empty) {padding:12px 0}
 .trends-status.is-error {color:#c9978c}
-.trends-server-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.trends-server-card {display:flex;flex-direction:column;min-width:0;min-height:208px;padding:14px;border-radius:10px;background:#171717;overflow:hidden}
-.trends-server-top {display:flex;align-items:center;gap:10px}
-.trends-server-mark {display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:8px;background:#252525;color:#ddd;font-size:15px;font-weight:750}
-.trends-server-tag {display:block;margin-bottom:3px;color:#888;font-size:8px;font-weight:700;letter-spacing:.7px}
-.trends-server-card h3 {margin:0;font-size:14px;font-weight:700}
-.trends-server-edition {align-self:flex-start;margin-top:10px;padding:4px 7px;border-radius:5px;background:#242424;color:#aaa;font-size:9px}
-.trends-server-card p {min-height:30px;margin:8px 0 0;color:#aaa;font-size:10px;line-height:1.5}
-.trends-server-card .trends-server-fit {min-height:0;margin-top:5px;color:#777;font-size:9px}
-.trends-server-address {width:max-content;max-width:100%;margin-top:12px;padding:6px 8px;overflow:hidden;border-radius:5px;background:#222;color:#d2d2d2;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
-.trends-server-actions {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:12px}
-.trends-server-actions button {padding:7px 9px;border-radius:6px;background:#2a2a2a;color:#bbb;font-size:10px;font-weight:600}
+.trends-server-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.trends-server-card {display:flex;flex-direction:column;min-width:0;min-height:194px;padding:15px;border-radius:12px;background:#171717;overflow:hidden}
+.trends-server-top {display:flex;align-items:center;gap:11px}
+.trends-server-mark {position:relative;display:grid;place-items:center;width:44px;height:44px;flex:none;overflow:hidden;border-radius:10px;background:#252525;color:#ddd;font-size:17px;font-weight:750}
+.trends-server-mark img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.trends-server-title {flex:1;min-width:0}
+.trends-server-name-row {min-width:0}
+.trends-server-card h3 {margin:0;overflow:hidden;font-size:16px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.trends-server-modes {display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.trends-server-modes span {padding:3px 7px;border-radius:5px;background:#242424;color:#aaa;font-size:10px;white-space:nowrap}
+.trends-server-live {display:flex;align-items:center;gap:6px;align-self:flex-start;margin-top:13px;padding:5px 8px;border-radius:6px;background:#1d2922;color:#a7d8b7;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
+.trends-server-online-dot {width:7px;height:7px;flex:none;border-radius:50%;background:#8ac99e}
+.trends-server-address {width:max-content;max-width:100%;margin-top:10px;padding:7px 9px;overflow:hidden;border-radius:5px;background:#222;color:#d2d2d2;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.trends-server-actions {display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:auto;padding-top:12px}
+.trends-server-actions button {padding:8px 10px;border-radius:6px;background:#2a2a2a;color:#bbb;font-size:12px;font-weight:600}
 .trends-server-actions button:last-child {background:transparent}
 .trends-server-actions button:hover {background:#363636;color:#fff}
 .trends-server-actions button:last-child:hover {background:#242424}
+.trends-server-source {display:flex;align-items:center;gap:13px;flex:none;color:var(--custom-muted,#888);font-size:11px}
+.trends-server-source button {padding:6px 9px;border-radius:6px;background:#222;color:#aaa;font-size:11px;font-weight:600}
+.trends-server-source button:hover {background:#303030;color:#eee}
+.trends-server-more {display:block;min-width:150px;margin:15px auto 0;padding:9px 14px;border-radius:7px;background:#242424;color:#ddd;font-size:12px;font-weight:600}
+.trends-server-more:hover {background:#303030;color:#fff}
+.trends-server-more[hidden] {display:none}
 .trends-news-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .trends-news-card {display:flex;flex-direction:column;min-width:0;min-height:205px;padding:9px;border-radius:10px;background:#171717}
 .trends-news-cover {height:92px;flex:none;margin-bottom:9px;border-radius:7px;background:#242424 center/cover no-repeat}
@@ -83,3 +92,27 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 @media(max-width:760px) {.trends-server-grid {grid-template-columns:1fr 1fr}.trends-project-card {grid-template-columns:minmax(0,.95fr) minmax(0,1fr)}}
 @media(max-width:580px) {.trends-page {gap:10px}.trends-heading h1 {font-size:18px}.trends-heading p {font-size:10px}.trends-flame {width:34px;height:34px;border-radius:8px}.trends-section-heading {align-items:flex-start;flex-direction:column}.trends-source-picker {align-self:flex-start}.trends-cards,.trends-server-grid,.trends-news-grid {grid-template-columns:1fr}.trends-project-card {grid-template-columns:1fr}.trends-project-visual,.trends-project-preview {height:170px;min-height:170px}.trends-project-body {min-height:208px}.trends-server-card {min-height:180px}}
 @media(prefers-reduced-motion:reduce) {.trends-project-card {transition:none}}
+
+/* Keep Discover typography and spacing in line with the Workshop. */
+.trends-page {gap:15px}
+.trends-heading h1 {font-size:calc(21px * var(--text-scale,1))}
+.trends-heading p {font-size:12px}
+#trends-refresh {font-size:12px}
+.trends-tab {height:32px;font-size:12px}
+.trends-section {margin-bottom:24px}
+.trends-section-heading {margin-bottom:13px}
+.trends-section-heading h2 {font-size:17px}
+.trends-section-heading p {font-size:12px}
+.trends-source-picker button {font-size:11px}
+.trends-cards {gap:13px}
+.trends-brand,.trends-project-kind {font-size:10px}
+.trends-project-card h3 {font-size:16px}
+.trends-project-card p {font-size:12px;min-height:54px}
+.trends-project-tags span {font-size:10px}
+.trends-project-facts {font-size:10px}
+.trends-project-open {font-size:11px}
+.trends-status {font-size:12px}
+.trends-news-grid {gap:13px}
+.trends-news-card time {font-size:10px}
+.trends-news-card h3 {font-size:12px}
+@media(max-width:580px) {.trends-page {gap:12px}.trends-heading h1 {font-size:19px}.trends-heading p {font-size:11px}.trends-section-heading {align-items:flex-start;flex-direction:column}.trends-server-source {align-self:flex-start}.trends-cards,.trends-server-grid,.trends-news-grid {grid-template-columns:1fr}.trends-project-card h3 {font-size:16px}.trends-server-card {min-height:184px}}
