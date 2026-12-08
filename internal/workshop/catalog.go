@@ -446,6 +446,12 @@ func (c *Client) SearchFiltered(ctx context.Context, provider, query string, off
 		if filters.Resolution != "" {
 			facets = append(facets, []string{"categories:" + filters.Resolution})
 		}
+		if filters.MinDownloads > 0 {
+			facets = append(facets, []string{fmt.Sprintf("downloads>=%d", filters.MinDownloads)})
+		}
+		if filters.CreatedAfter > 0 {
+			facets = append(facets, []string{fmt.Sprintf("created_timestamp>=%d", filters.CreatedAfter)})
+		}
 		encoded, _ := json.Marshal(facets)
 		q.Set("facets", string(encoded))
 		if filters.Sort != "" {

@@ -29,6 +29,8 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 .trends-source-picker button {display:flex;align-items:center;gap:5px;min-height:25px;padding:0 8px;border-radius:6px;background:transparent;color:#858585;font-size:10px;font-weight:600}
 .trends-source-picker button:hover,.trends-source-picker button[aria-pressed=true] {background:#303030;color:#ddd}
 .trends-source-picker img {width:14px;height:14px;object-fit:contain}
+.trends-source-picker img[src$="modrinth.svg"],.trends-brand img[src$="modrinth.svg"] {filter:invert(62%) sepia(93%) saturate(1091%) hue-rotate(100deg) brightness(91%) contrast(91%)}
+.trends-source-picker img[src$="curseforge.svg"],.trends-brand img[src$="curseforge.svg"] {filter:invert(54%) sepia(73%) saturate(2150%) hue-rotate(348deg) brightness(103%) contrast(101%)}
 .trends-cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .trends-project-card {display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0;min-width:0;min-height:244px;overflow:hidden;border-radius:11px;background:#171717;transition:background .16s ease}
 .trends-project-card:hover {background:#1c1c1c}
@@ -59,7 +61,13 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 .trends-status:not(:empty) {padding:12px 0}
 .trends-status.is-error {color:#c9978c}
 .trends-server-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-.trends-server-card {display:flex;flex-direction:column;min-width:0;min-height:0;padding:16px;border-radius:12px;background:#171717;overflow:hidden}
+.trends-server-card {position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;min-height:0;padding:16px;border-radius:12px;background:#171717;overflow:hidden;animation:trends-server-card-in .24s ease-out both}
+.trends-server-art {position:absolute;z-index:-1;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;background:#171717}
+.trends-server-art::after {position:absolute;inset:0;content:"";background:rgba(15,15,15,.48)}
+.trends-server-art img {width:100%;height:100%;object-fit:cover;filter:blur(8px) brightness(.72) saturate(1.15);opacity:0;transform:scale(1.12);transition:opacity .55s ease,transform .8s ease}
+.trends-server-art.is-loaded img {opacity:.78;transform:scale(1.04)}
+.trends-server-card>*:not(.trends-server-art) {position:relative;z-index:1}
+@keyframes trends-server-card-in {from {opacity:0;translate:0 6px}to {opacity:1;translate:0 0}}
 .trends-server-top {display:flex;align-items:center;gap:11px}
 .trends-server-mark {position:relative;display:grid;place-items:center;width:44px;height:44px;flex:none;overflow:hidden;border-radius:10px;background:#252525;color:#ddd;font-size:17px;font-weight:750}
 .trends-server-mark img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
@@ -91,7 +99,7 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 @media(max-width:1000px) {.trends-cards {grid-template-columns:1fr}.trends-news-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px) {.trends-server-grid {grid-template-columns:1fr 1fr}.trends-project-card {grid-template-columns:minmax(0,.95fr) minmax(0,1fr)}}
 @media(max-width:580px) {.trends-page {gap:10px}.trends-heading h1 {font-size:18px}.trends-heading p {font-size:10px}.trends-flame {width:34px;height:34px;border-radius:8px}.trends-section-heading {align-items:flex-start;flex-direction:column}.trends-source-picker {align-self:flex-start}.trends-cards,.trends-server-grid,.trends-news-grid {grid-template-columns:1fr}.trends-project-card {grid-template-columns:1fr}.trends-project-visual,.trends-project-preview {height:170px;min-height:170px}.trends-project-body {min-height:208px}.trends-server-card {min-height:180px}}
-@media(prefers-reduced-motion:reduce) {.trends-project-card {transition:none}}
+@media(prefers-reduced-motion:reduce) {.trends-project-card {transition:none}.trends-server-card {animation:none}.trends-server-art img {transition:none;transform:none}}
 
 /* Keep Discover typography and spacing in line with the Workshop. */
 .trends-page {gap:15px}

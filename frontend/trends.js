@@ -10,6 +10,7 @@
  const t = value => window.SintetText?.translate(value) || value;
  const label = provider => provider === 'curseforge' ? 'CurseForge' : 'Modrinth';
  const logo = provider => provider === 'curseforge' ? 'assets/launcher-import/curseforge.svg' : 'assets/launcher-import/modrinth.svg';
+ const freshDays = 14, freshDownloads = 1000, freshPageSize = 20, freshMaxPages = 5;
  const compact = value => new Intl.NumberFormat(document.documentElement.lang || 'ru',{notation:'compact',maximumFractionDigits:1}).format(value || 0);
  const text = (tag, className, value) => {
   const element = document.createElement(tag);
@@ -92,15 +93,33 @@
   const key = `${kind}:${provider}`;
   if (!force && cache.has(key)) { renderProjects(kind,provider,cache.get(key)); return; }
   if (pending.has(key)) return pending.get(key);
-  setStatus(kind,'Загружаем подборку…');
+  setStatus(kind,'Ищем свежие проекты…');
   const task = (async () => {
    try {
-    const result = await api().SearchModsFiltered(provider,'',0,{kind,sort:'downloads'});
-    const items = result?.items || [];
+    const itemsByID = new Map();
+    const cutoff = Date.now() - freshDays * 24 * 60 * 60 * 1000;
+    let offset = 0;
+    for (let pageIndex = 0; pageIndex < freshMaxPages && itemsByID.size < 6; pageIndex++) {
+     const result = await api().SearchModsFiltered(provider,'',offset,{
+      kind,sort:'newest',
+      ...(provider === 'modrinth' ? {minDownloads:freshDownloads,createdAfter:Math.floor(cutoff/1000)} : {})
+     });
+     const page = result?.items || [];
+     for (const item of page) {
+      const created = Date.parse(item.createdAt || '');
+      if (created >= cutoff && created <= Date.now() && Number(item.downloads) >= freshDownloads) {
+       itemsByID.set(item.id || item.slug || item.url,item);
+      }
+     }
+     if (page.length < freshPageSize) break;
+     const nextOffset = Number(result?.nextOffset);
+     offset = Number.isFinite(nextOffset) && nextOffset > offset ? nextOffset : offset + page.length;
+    }
+    const items = [...itemsByID.values()].sort((a,b)=>Date.parse(b.createdAt||'')-Date.parse(a.createdAt||'')||Number(b.downloads)-Number(a.downloads));
     cache.set(key,items);
     if (providers[kind] === provider) {
      if (items.length) renderProjects(kind,provider,items);
-     else setStatus(kind,'Пока нет подходящих проектов');
+     else setStatus(kind,'Пока нет свежих проектов с 1 000+ загрузок');
     }
    } catch {
     if (providers[kind] === provider) setStatus(kind,'Не удалось загрузить подборку',true);
@@ -163,11 +182,19 @@
   const shown = serverItems.slice(0,serverVisibleCount);
   cards.replaceChildren(...shown.map(server=>{
    const card = text('article','trends-server-card');
+   const iconURL = `https://api.mcsrvstat.us/icon/${encodeURIComponent(server.address)}`;
+   const art = text('div','trends-server-art');
+   const artImage = text('img');
+   artImage.alt = ''; artImage.loading = 'lazy'; artImage.decoding = 'async'; artImage.referrerPolicy = 'no-referrer';
+   artImage.onload = () => art.classList.add('is-loaded');
+   artImage.onerror = () => art.remove();
+   artImage.src = iconURL;
+   art.append(artImage);
    const top = text('div','trends-server-top');
    const mark = text('span','trends-server-mark',(server.name || server.address || '?').trim().slice(0,1).toUpperCase());
    const icon = text('img');
    icon.alt = ''; icon.loading = 'lazy'; icon.referrerPolicy = 'no-referrer';
-   icon.src = `https://api.mcsrvstat.us/icon/${encodeURIComponent(server.address)}`;
+   icon.src = iconURL;
    icon.onerror = () => icon.remove();
    mark.append(icon);
    const title = text('div','trends-server-title');
@@ -195,7 +222,7 @@
    };
    actions.append(copy,website);
    top.append(mark,title);
-   card.append(top,live,address,actions);
+   card.append(art,top,live,address,actions);
    return card;
   }));
   const summary = q('#trends-server-summary');
