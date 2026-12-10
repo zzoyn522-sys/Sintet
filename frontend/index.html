@@ -182,8 +182,10 @@
  </aside>
  <div class="trends-scroll" data-view="overview">
   <section class="trends-featured" data-trends-section="overview" aria-label="Подборки из каталогов">
-   <p class="trends-status" id="trends-featured-status" role="status"></p>
-   <div class="trends-featured-cards" id="trends-featured-cards"></div>
+   <div class="trends-featured-cards">
+    <div class="trends-feature-slot" data-trends-feature="modpacks" aria-live="polite"></div>
+    <div class="trends-feature-slot" data-trends-feature="shaders" aria-live="polite"></div>
+   </div>
   </section>
   <section class="trends-section" data-trends-section="servers"><div class="trends-section-heading"><div><h2>Серверы онлайн</h2><p id="trends-server-summary">Онлайн-серверы с текущим числом игроков</p></div><div class="trends-server-source"><span id="trends-server-updated"></span><button type="button" id="trends-server-source-link">minecraftservers.gg</button></div></div><p id="trends-servers-status" class="trends-status" role="status"></p><div id="trends-server-cards" class="trends-server-grid"></div><button type="button" id="trends-server-more" class="trends-server-more" hidden>Показать ещё</button></section>
   <section class="trends-section" data-trends-section="modpacks"><div class="trends-section-heading"><div><h2>Новые сборки</h2><p>Релизы за 14 дней с 1 000+ загрузок</p></div><div class="trends-source-picker" data-trend-provider-group="modpacks" role="group" aria-label="Источник сборок"><button type="button" data-provider="modrinth" aria-pressed="true"><img src="assets/launcher-import/modrinth.svg" alt="">Modrinth</button><button type="button" data-provider="curseforge" aria-pressed="false"><img src="assets/launcher-import/curseforge.svg" alt="">CurseForge</button></div></div><p id="trends-modpacks-status" class="trends-status" role="status"></p><div id="trends-modpacks-cards" class="trends-cards"></div></section>

@@ -3,16 +3,19 @@
  const screen = q('#trends');
  const toggle = q('#trends-toggle');
  q('#trends-server-cards').after(q('#trends-servers-status'));
- const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
  const cache = new Map(), pending = new Map();
+ const renderedProjects = new Map();
  const providers = {mods:'modrinth',modpacks:'modrinth'};
  const serverCards = new Map();
  const featuredProjects = [
-  {slug:'fabulously-optimized',kind:'modpacks',title:'Сборка недели'},
-  {slug:'complementary-reimagined',kind:'shaders',title:'Шейдеры'}
+  {kind:'modpacks',title:'Сборка за последние 7 дней',empty:'За последние 7 дней новых сборок нет'},
+  {kind:'shaders',title:'Шейдеры за последние 7 дней',empty:'За последние 7 дней новых шейдеров нет'}
  ];
+ const week = 7 * 86400000;
+ const featuredRefreshInterval = 60 * 60 * 1000;
  let currentView = 'overview', serverRequest = null, serverItems = [], serverPayload = null, serverUpdatedAt = 0, serverVisibleCount = 12;
- let featuresRequest, serverTimer;
+ let featuresRequest, featuredCheckedAt = 0, serverTimer;
+ const featuredPicks = new Map();
  const api = () => window.go?.main?.App;
  const t = value => window.SintetText?.translate(value) || value;
  const label = provider => provider === 'curseforge' ? 'CurseForge' : 'Modrinth';
@@ -67,12 +70,10 @@
   const brandIcon = text('img'); brandIcon.src = logo(item.provider); brandIcon.alt = '';
   brand.append(brandIcon,text('span','',label(item.provider)));
   meta.append(brand);
-  if (!feature) {
-   const age = publicationAge(item.createdAt);
-   if (age) meta.append(text('span','trends-project-stat',age));
-   if (Number.isFinite(Number(item.downloads))) {
-    meta.append(text('span','trends-project-stat',compact(item.downloads)+' '+t('загрузок')));
-   }
+  const age = publicationAge(item.createdAt);
+  if (age) meta.append(text('span','trends-project-stat',age));
+  if (item.downloads != null && Number.isFinite(Number(item.downloads))) {
+   meta.append(text('span','trends-project-stat',compact(item.downloads)+' '+t('загрузок')));
   }
   const title = text('h3','',item.name || t('Без названия')); title.dataset.noTranslate = '';
   const description = text('p','',item.description || ''); description.dataset.noTranslate = '';
@@ -105,33 +106,61 @@
   }
   return card;
  }
+ const isWeeklyProject = (item, now) => {
+  const published = Date.parse(item?.createdAt || '');
+  return Boolean(item?.id) && published >= now-week && published <= now;
+ };
+ function renderFeaturedMessage(slot, feature, message) {
+  slot.replaceChildren(text('span','trends-feature-message-label',t(feature.title)),text('p','',t(message)));
+ }
  async function loadFeatured(force = false) {
-  if (!force && cache.has('featured')) return;
   if (featuresRequest) return featuresRequest;
-  setStatus('featured','Загружаем подборку…');
-  featuresRequest = (async () => {
-   const results = await Promise.allSettled(featuredProjects.map(async feature => ({
-    feature, item:await api().ModDetails('modrinth',feature.slug)
-   })));
-   const cards = results.flatMap(result => {
-    if (result.status !== 'fulfilled' || !result.value.item?.id) return [];
-    const {item,feature} = result.value;
-    return [projectCard(item,feature.kind,feature)];
-   });
-   if (cards.length) q('#trends-featured-cards').replaceChildren(...cards);
-   if (cards.length === featuredProjects.length) cache.set('featured',true);
-   setStatus('featured',cards.length ? '' : 'Не удалось загрузить подборку',!cards.length);
-  })().finally(() => { featuresRequest = null; });
+  const now = Date.now();
+  const expired = [...featuredPicks.values()].some(item=>!isWeeklyProject(item,now));
+  if (!force && !expired && now-featuredCheckedAt < featuredRefreshInterval) return;
+  featuresRequest = Promise.all(featuredProjects.map(async feature => {
+   const slot = q(`[data-trends-feature="${feature.kind}"]`);
+   let previous = featuredPicks.get(feature.kind);
+   if (!isWeeklyProject(previous,now)) {
+    previous = null;
+    featuredPicks.delete(feature.kind);
+    renderFeaturedMessage(slot,feature,'Загружаем подборку…');
+   }
+   try {
+    const result = await api().SearchModsFiltered('modrinth','',0,{
+     kind:feature.kind,sort:'downloads',createdAfter:Math.floor((now-week)/1000)
+    });
+    const item = (result?.items || []).find(candidate=>candidate.kind === feature.kind && isWeeklyProject(candidate,Date.now()));
+    if (item) {
+     if (item.id !== previous?.id || item.downloads !== previous.downloads) {
+      slot.replaceChildren(projectCard(item,feature.kind,feature));
+     }
+     featuredPicks.set(feature.kind,item);
+    } else {
+     featuredPicks.delete(feature.kind);
+     renderFeaturedMessage(slot,feature,feature.empty);
+    }
+    return true;
+   } catch {
+    if (!previous) renderFeaturedMessage(slot,feature,'Не удалось загрузить подборку');
+    return false;
+   }
+  })).then(results=>{
+   if (results.every(Boolean)) featuredCheckedAt = Date.now();
+  }).finally(() => { featuresRequest = null; });
   return featuresRequest;
  }
- function renderProjects(kind, provider, items) {
+ function renderProjects(kind, items) {
   const cards = q(`#trends-${kind}-cards`);
-  cards.replaceChildren(...items.slice(0,6).map(item=>projectCard(item,kind)));
+  if (renderedProjects.get(kind) !== items) {
+   cards.replaceChildren(...items.slice(0,6).map(item=>projectCard(item,kind)));
+   renderedProjects.set(kind,items);
+  }
   setStatus(kind,items.length ? '' : 'Пока нет свежих проектов с 1 000+ загрузок');
  }
  async function loadProjects(kind, provider = providers[kind], force = false) {
   const key = `${kind}:${provider}`;
-  if (!force && cache.has(key)) { renderProjects(kind,provider,cache.get(key)); return; }
+  if (!force && cache.has(key)) { renderProjects(kind,cache.get(key)); return; }
   if (pending.has(key)) return pending.get(key);
   setStatus(kind,'Ищем свежие проекты…');
   const task = (async () => {
@@ -157,7 +186,7 @@
     }
     const items = [...itemsByID.values()].sort((a,b)=>Date.parse(b.createdAt||'')-Date.parse(a.createdAt||'')||Number(b.downloads)-Number(a.downloads));
     cache.set(key,items);
-    if (providers[kind] === provider) renderProjects(kind,provider,items);
+    if (providers[kind] === provider) renderProjects(kind,items);
    } catch {
     if (providers[kind] === provider) setStatus(kind,'Не удалось загрузить подборку',true);
    } finally { pending.delete(key); }
@@ -171,12 +200,15 @@
    button.setAttribute('aria-pressed',String(button.dataset.provider === provider));
   });
   const cached = cache.get(`${kind}:${provider}`);
-  if (cached) renderProjects(kind,provider,cached);
-  else q(`#trends-${kind}-cards`).replaceChildren();
+  if (cached) renderProjects(kind,cached);
+  else {
+   q(`#trends-${kind}-cards`).replaceChildren();
+   renderedProjects.delete(kind);
+  }
   void loadProjects(kind,provider);
  }
  async function loadNews(force = false) {
-  if (cache.has('news') && !force) { renderNews(cache.get('news')); return; }
+  if (cache.has('news') && !force) return;
   setStatus('news','Загружаем новости…');
   try {
    const entries = await api().MinecraftNews();
@@ -237,7 +269,7 @@
    const max = Number(server.players_max);
    const count = serverNumber(server.players)+(max > 0 ? ' / '+serverNumber(max) : '');
    live.setAttribute('aria-label',count+' '+t('онлайн'));
-   live.lastChild.data = count;
+   if (live.lastChild.data !== count) live.lastChild.data = count;
  }
  function serverCard(server) {
    const card = text('article','trends-server-card');
@@ -372,8 +404,10 @@
   return task;
  }
  function showView(view) {
+  const scroll = q('.trends-scroll');
+  const changed = scroll.dataset.view !== view;
   currentView = view;
-  q('.trends-scroll').dataset.view = view;
+  scroll.dataset.view = view;
   screen.querySelectorAll('.trends-tab').forEach(button=>{
    const selected = button.dataset.trendsView === view;
    button.setAttribute('aria-pressed',String(selected));
@@ -381,9 +415,7 @@
   screen.querySelectorAll('[data-trends-section]').forEach(section=>{
    section.hidden = view === 'overview' ? section.dataset.trendsSection === 'modpacks' : section.dataset.trendsSection !== view;
   });
-  const active = view === 'overview' ? screen.querySelector('.trends-scroll') : q(`[data-trends-section="${view}"]`);
-  if (view !== 'servers' && active && !reducedMotion.matches && active.animate) active.animate([{translate:'0 8px'},{translate:'none'}],{duration:170,easing:'ease-out'});
-  q('.trends-scroll').scrollTop = 0;
+  if (changed) scroll.scrollTop = 0;
   if (view === 'overview') void loadOverview();
   else if (view === 'servers') void loadServers();
   else if (view === 'mods' || view === 'modpacks') void loadProjects(view);

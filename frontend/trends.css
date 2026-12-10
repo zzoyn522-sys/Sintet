@@ -6,6 +6,8 @@
 #trends-toggle:hover,#trends-toggle[aria-pressed=true] {background:#ffffff12;color:#eeeeee}
 .trends-page {display:flex;flex-direction:column;gap:14px;height:100%;min-height:0;max-width:1420px;margin:0 auto;overflow:hidden;color:var(--custom-text,#ededed)}
 body>main:has(>#trends:not(.hidden)) {overflow:hidden}
+#trends :where(button,.trends-project-card) {transition:none}
+html[data-launcher-panels] #trends .trends-sidebar {backdrop-filter:none}
 .trends-heading {display:flex;align-items:center;justify-content:space-between;gap:18px;flex:none}
 .trends-heading-copy {display:flex;align-items:center;gap:12px;min-width:0}
 .trends-flame {display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:9px;background:#202020;color:#d0d0d0}
@@ -33,7 +35,7 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 .trends-source-picker img[src$="modrinth.svg"],.trends-brand img[src$="modrinth.svg"] {filter:invert(62%) sepia(93%) saturate(1091%) hue-rotate(100deg) brightness(91%) contrast(91%)}
 .trends-source-picker img[src$="curseforge.svg"],.trends-brand img[src$="curseforge.svg"] {filter:invert(54%) sepia(73%) saturate(2150%) hue-rotate(348deg) brightness(103%) contrast(101%)}
 .trends-cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.trends-project-card {display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0;min-width:0;min-height:244px;overflow:hidden;border-radius:11px;background:#171717;transition:background .16s ease}
+.trends-project-card {display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0;min-width:0;min-height:244px;overflow:hidden;border-radius:11px;background:#171717}
 .trends-project-card:hover {background:#1c1c1c}
 .trends-project-visual {position:relative;min-width:0;min-height:244px;overflow:hidden;background:#202020}
 .trends-project-preview {display:block;width:100%;height:100%;min-height:244px;object-fit:cover}
@@ -108,7 +110,6 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 @media(max-width:1000px) {.trends-cards {grid-template-columns:1fr}.trends-news-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px) {.trends-server-grid {grid-template-columns:1fr 1fr}.trends-project-card {grid-template-columns:minmax(0,.95fr) minmax(0,1fr)}}
 @media(max-width:580px) {.trends-page {gap:10px}.trends-heading h1 {font-size:18px}.trends-heading p {font-size:10px}.trends-flame {width:34px;height:34px;border-radius:8px}.trends-section-heading {align-items:flex-start;flex-direction:column}.trends-source-picker {align-self:flex-start}.trends-cards,.trends-server-grid,.trends-news-grid {grid-template-columns:1fr}.trends-project-card {grid-template-columns:1fr}.trends-project-visual,.trends-project-preview {height:170px;min-height:170px}.trends-project-body {min-height:208px}.trends-server-card {min-height:180px}}
-@media(prefers-reduced-motion:reduce) {.trends-project-card {transition:none}.trends-server-card {animation:none}.trends-server-art img {transition:none;transform:none}}
 
 /* Keep Discover typography and spacing in line with the Workshop. */
 .trends-page {gap:19px}
@@ -143,7 +144,10 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 .trends-featured {grid-area:featured;min-width:0}
 .trends-featured[hidden] {display:none}
 .trends-featured-cards {display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:16px}
-.trends-feature-card {display:flex;flex-direction:column;min-height:0}
+.trends-feature-slot {min-width:0;min-height:calc(clamp(105px,11vw,151px) + 100px);display:flex;flex-direction:column;border-radius:11px;background:#171717}
+.trends-feature-slot>p {margin:auto 15px;color:var(--custom-muted,#aaa);font-size:13px}
+.trends-feature-message-label {padding:12px 15px 0;font-size:12px;font-weight:650}
+.trends-feature-card {display:flex;flex:1;flex-direction:column;min-height:0}
 .trends-feature-card .trends-project-visual {height:clamp(105px,11vw,151px);min-height:0}
 .trends-feature-card .trends-project-preview {height:100%;min-height:0}
 .trends-feature-card .trends-project-visual[data-logo-only=true] .trends-project-preview {padding:14px}
@@ -155,7 +159,7 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 .trends-feature-card p {grid-area:description;min-height:0;-webkit-line-clamp:1}
 .trends-feature-card .trends-project-actions {grid-area:action;margin:0;padding:0;width:auto}
 .trends-feature-card .trends-project-open {font-size:12px}
-.trends-feature-card:first-child .trends-project-open {background:#e8e8e8;color:#151515}
+[data-trends-feature=modpacks] .trends-project-open {background:#e8e8e8;color:#151515}
 .trends-scroll[data-view=overview] .trends-section {margin:0;min-width:0}
 .trends-scroll[data-view=overview] [data-trends-section=mods] {grid-area:mods}
 .trends-scroll[data-view=overview] [data-trends-section=servers] {grid-area:servers}

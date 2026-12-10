@@ -27,8 +27,8 @@ function page(id) {
  pageTransition?.cancel();
  // Opacity below 1 makes the page a new backdrop root, so its glass
  // panels can no longer sample the launcher background during the slide.
- if (from >= 0 && to >= 0 && from !== to && !reduceMotion.matches && target.animate) {
-  const offset = id === 'trends' ? '0 18px' : id === 'screenshots' ? '0 -18px' : `${Math.sign(to - from) * 18}px 0`;
+ if (id !== 'trends' && currentId !== 'trends' && from >= 0 && to >= 0 && from !== to && !reduceMotion.matches && target.animate) {
+  const offset = id === 'screenshots' ? '0 -18px' : `${Math.sign(to - from) * 18}px 0`;
   pageTransition = target.animate([
    {translate:offset},
    {translate:'none'}
