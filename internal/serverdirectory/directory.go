@@ -9,22 +9,24 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 )
 
-const endpoint = "https://minecraftservers.gg/api/v1/servers?edition=java&limit=500"
-const fallbackEndpoint = "https://minecraft-java-servers.com/api/v1/servers?online=true&per_page=100"
+const javaEndpoint = "https://minecraft-java-servers.com/api/v1/servers?online=true&per_page=100"
+const fallbackEndpoint = "https://minecraftservers.gg/api/v1/servers?edition=java&limit=500"
 
 type Server struct {
-	Name       string   `json:"name"`
-	Address    string   `json:"address"`
-	Online     bool     `json:"online"`
-	Players    int      `json:"players"`
-	PlayersMax int      `json:"players_max"`
-	GameModes  []string `json:"gamemodes"`
-	Languages  []string `json:"languages"`
-	Version    string   `json:"version"`
-	URL        string   `json:"url"`
+	Name        string   `json:"name"`
+	Address     string   `json:"address"`
+	Online      bool     `json:"online"`
+	Players     int      `json:"players"`
+	PlayersMax  int      `json:"players_max"`
+	GameModes   []string `json:"gamemodes"`
+	Languages   []string `json:"languages"`
+	Version     string   `json:"version"`
+	URL         string   `json:"url"`
+	Description string   `json:"description,omitempty"`
 }
 
 type Listing struct {
@@ -34,44 +36,50 @@ type Listing struct {
 }
 
 type javaServer struct {
-	Name     string   `json:"name"`
-	Host     string   `json:"host"`
-	Port     int      `json:"port"`
-	Status   string   `json:"status"`
-	Players  int      `json:"players_online"`
-	Capacity int      `json:"players_total"`
-	Types    []string `json:"types"`
-	Language string   `json:"language"`
-	Version  string   `json:"version"`
-	URL      string   `json:"url"`
+	Name        string   `json:"name"`
+	Host        string   `json:"host"`
+	Port        int      `json:"port"`
+	Status      string   `json:"status"`
+	Players     int      `json:"players_online"`
+	Capacity    int      `json:"players_total"`
+	Types       []string `json:"types"`
+	Language    string   `json:"language"`
+	Version     string   `json:"version"`
+	URL         string   `json:"url"`
+	Description string   `json:"short_description"`
 }
 
 func Fetch(ctx context.Context) (Listing, error) {
-	var listing Listing
-	primaryErr := read(ctx, endpoint, &listing)
+	listing, primaryErr := fetchJavaDirectory(ctx)
 	if primaryErr == nil {
-		if !listing.GeneratedAt.IsZero() && listing.Servers != nil {
-			listing.Cite = "https://minecraftservers.gg/"
-			return listing, nil
-		}
-		primaryErr = errors.New("server directory: incomplete response")
+		return listing, nil
 	}
-
-	var fallback struct {
-		Data []javaServer `json:"data"`
-	}
-	if err := read(ctx, fallbackEndpoint, &fallback); err != nil {
+	if err := read(ctx, fallbackEndpoint, &listing); err != nil {
 		return Listing{}, errors.Join(primaryErr, err)
 	}
-	if fallback.Data == nil {
+	if listing.GeneratedAt.IsZero() || listing.Servers == nil {
 		return Listing{}, errors.New("fallback server directory: incomplete response")
 	}
-	listing = Listing{
+	listing.Cite = "https://minecraftservers.gg/"
+	return listing, nil
+}
+
+func fetchJavaDirectory(ctx context.Context) (Listing, error) {
+	var payload struct {
+		Data []javaServer `json:"data"`
+	}
+	if err := read(ctx, javaEndpoint, &payload); err != nil {
+		return Listing{}, err
+	}
+	if len(payload.Data) == 0 {
+		return Listing{}, errors.New("server directory: empty response")
+	}
+	listing := Listing{
 		Cite:        "https://minecraft-java-servers.com/",
 		GeneratedAt: time.Now(),
-		Servers:     make([]Server, 0, len(fallback.Data)),
+		Servers:     make([]Server, 0, len(payload.Data)),
 	}
-	for _, row := range fallback.Data {
+	for _, row := range payload.Data {
 		address := row.Host
 		if address == "" {
 			continue
@@ -83,6 +91,7 @@ func Fetch(ctx context.Context) (Listing, error) {
 			Name: row.Name, Address: address, Online: row.Status == "online",
 			Players: row.Players, PlayersMax: row.Capacity, GameModes: row.Types,
 			Languages: []string{row.Language}, Version: row.Version, URL: row.URL,
+			Description: strings.TrimSpace(row.Description),
 		})
 	}
 	return listing, nil
