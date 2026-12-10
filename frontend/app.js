@@ -22,7 +22,7 @@ function page(id) {
  document.querySelectorAll('.page').forEach(view => view.classList.toggle('hidden',view !== target));
  document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active',button.dataset.page === id));
  document.querySelector('#screenshots-toggle')?.setAttribute('aria-pressed',String(id === 'screenshots'));
- document.querySelector('#trends-toggle')?.setAttribute('aria-pressed',String(id === 'trends'));
+ document.querySelector('#trends-toggle')?.setAttribute('aria-expanded',String(id === 'trends'));
  if (!changed) return;
  pageTransition?.cancel();
  // Opacity below 1 makes the page a new backdrop root, so its glass

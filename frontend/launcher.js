@@ -2,7 +2,7 @@
  const q=s=>document.querySelector(s),popover=q('#versions-dialog');
  let api,catalog=[],variants=[],installs=[],selected=null,busy=false,running=false,resolving=false,previousStage='',catalogLoading=false,selectionRequest=0;
  let deleteTarget=null,deletingVersion=false;
- let copyingVersion=false;
+ let copyingVersion=false,launchPending=false;
  const copyVersionButton=document.createElement('button');
  copyVersionButton.type='button';
  copyVersionButton.id='copy-version-to-build';
@@ -16,7 +16,10 @@
  try{selected=JSON.parse(localStorage.getItem('sintet.selectedProfile'))}catch{}
  const names={vanilla:'Vanilla',fabric:'Fabric',forge:'Forge',neoforge:'NeoForge',quilt:'Quilt'};
  const profileID=p=>p.id|| (p.loader==='vanilla'?p.base:`${p.loader}-${p.loaderVersion}-${p.base}`);
- window.SintetLauncher = {get profileID() {return selected ? profileID(selected) : ''}};
+ window.SintetLauncher = {
+  get profileID() {return selected ? profileID(selected) : ''},
+  playServer:address=>launchGame(address)
+ };
  let memoryRequest = 0;
  async function refreshMemory() {
   const request = ++memoryRequest;
@@ -45,7 +48,7 @@
  function positionVersions(){if(!isOpen())return;const rect=q('#version').getBoundingClientRect(),gap=7;const width=Math.min(Math.max(rect.width,280),innerWidth-24);const height=Math.max(0,Math.min(350,innerHeight-rect.bottom-gap-12));popover.style.width=width+'px';popover.style.height=height+'px';popover.style.left=Math.max(12,Math.min(rect.right-width,innerWidth-width-12))+'px';popover.style.top=(rect.bottom+gap)+'px'}
  function paintLaunchControls(){
   const build=!!isBuild(selected),ready=installed(selected),maintenance=window.Sintedot.active();
-  const locked=busy||running||resolving||copyingVersion;
+  const locked=busy||running||resolving||copyingVersion||launchPending;
   function setText(node,text){if(node.textContent!==text)node.textContent=text}
   const remove=q('#delete-version-home'),play=q('#play');
   setControlFlag(remove,'hidden',build);
@@ -53,7 +56,7 @@
   setControlFlag(q('#sintedot-home'),'disabled',!api||!ready||locked);
   setControlFlag(q('#open-profile-folder'),'disabled',!api||!ready||resolving);
   setControlFlag(play,'disabled',!selected||locked||maintenance);
-  const playText=running?'Игра запущена':(busy||maintenance||copyingVersion)?'Подождите…':resolving?'Выбор версии…':selected?(ready?'Играть':'Установить'):'Выберите версию';
+  const playText=running?'Игра запущена':(busy||maintenance||copyingVersion||launchPending)?'Подождите…':resolving?'Выбор версии…':selected?(ready?'Играть':'Установить'):'Выберите версию';
   setText(play,window.SintetText?.translate(playText)??playText);
   window.SintetBuildIcon.render(q('#launch-game-icon'),build?selected.icon||'grass':'minecraft');
   if(!selected)return;
@@ -298,7 +301,39 @@
    updateButton();
   }
  };
- q('#play').onclick=async()=>{if(!selected||busy||running||resolving)return;if(!await saveNick()||busy||running||resolving)return;if(!installed(selected)){await install();return}busy=true;updateButton();try{await api.Launch(profileID(selected),q('#nickname').value.trim());await poll()}catch(e){busy=false;updateButton();toast(String(e))}};
+ async function launchGame(address=''){
+  const t=window.SintetText.translate;
+  if(!api||launchPending||busy||running||resolving||copyingVersion||window.Sintedot.active()){
+   if(address)toast(t('Дождись завершения игры или установки'));
+   return;
+  }
+  if(!selected||(address&&!installed(selected))){
+   if(address)toast(t('Выбери установленную версию Minecraft на главной'));
+   return;
+  }
+  if(address&&window.SintetNetwork.offline){toast(window.SintetNetwork.message);return}
+  const profile=selected;
+  launchPending=true;
+  updateButton();
+  try{
+   if(!await saveNick()){
+    if(address)toast(q('#nick-error').textContent);
+    return;
+   }
+   if(busy||running||resolving||selected!==profile)return;
+   if(!installed(profile)){await install(profile);return}
+   busy=true;
+   updateButton();
+   const name=q('#nickname').value.trim();
+   if(address){
+    await api.LaunchServer(profileID(profile),name,address);
+    window.SintetPage?.('home');
+   }else await api.Launch(profileID(profile),name);
+   await poll();
+  }catch(error){busy=false;toast(t(String(error?.message||error)))}
+  finally{launchPending=false;updateButton()}
+ }
+ q('#play').onclick=()=>launchGame();
  const logDialog=q('#logs-dialog'),gameLog=q('#game-log'),analysis=q('#journal-analysis');
  const failureDialog=document.createElement('dialog');failureDialog.className='install-error-dialog';
  failureDialog.innerHTML='<header><h2>Ошибка установки или запуска</h2><button type="button" data-error-close aria-label="Закрыть">×</button></header><pre tabindex="0"></pre><footer><button type="button" data-error-copy>Скопировать ошибку</button><button type="button" data-error-done>Закрыть</button></footer>';

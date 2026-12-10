@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -240,6 +242,16 @@ func (s *Service) buildLaunch(r Receipt, name string, options LaunchOptions) (la
 			game = appendQuickPlay(game, r.Profile, options.QuickPlayPort)
 		}
 	}
+	if options.QuickPlayServer != "" {
+		if options.QuickPlayPort != 0 || options.QuickPlayWorld != "" {
+			return spec, errors.New("у быстрого запуска уже есть назначение")
+		}
+		host, port, err := ParseQuickPlayServer(options.QuickPlayServer)
+		if err != nil {
+			return spec, err
+		}
+		game = appendServerQuickPlay(game, r.Profile, host, port)
+	}
 	spec.Args = append(args, game...)
 	return spec, nil
 }
@@ -281,11 +293,61 @@ func isJVMCollector(arg string) bool {
 }
 
 func appendQuickPlay(args []string, profile Profile, port int) []string {
-	address := strconv.Itoa(port)
+	return appendServerQuickPlay(args, profile, "127.0.0.1", strconv.Itoa(port))
+}
+
+func appendServerQuickPlay(args []string, profile Profile, host, port string) []string {
 	if supportsQuickPlay(profile) {
-		return append(args, "--quickPlayMultiplayer", "127.0.0.1:"+address)
+		address := host
+		if port != "" {
+			address = net.JoinHostPort(host, port)
+		} else if strings.Contains(host, ":") {
+			address = "[" + host + "]"
+		}
+		return append(args, "--quickPlayMultiplayer", address)
 	}
-	return append(args, "--server", "127.0.0.1", "--port", address)
+	args = append(args, "--server", host)
+	if port != "" {
+		args = append(args, "--port", port)
+	}
+	return args
+}
+
+var minecraftAddressLabel = regexp.MustCompile(`(?i)^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
+
+func ParseQuickPlayServer(address string) (host, port string, err error) {
+	invalid := errors.New("некорректный адрес сервера Minecraft")
+	address = strings.TrimSpace(address)
+	host = address
+	if strings.HasPrefix(address, "[") && strings.HasSuffix(address, "]") {
+		host = address[1 : len(address)-1]
+	}
+	if addr, parseErr := netip.ParseAddr(host); parseErr == nil && addr.Zone() == "" {
+		return addr.String(), "", nil
+	}
+	if strings.ContainsAny(address, ":[]") {
+		host, port, err = net.SplitHostPort(address)
+		if err != nil || port == "" || strings.Trim(port, "0123456789") != "" {
+			return "", "", invalid
+		}
+		number, parseErr := strconv.ParseUint(port, 10, 16)
+		if parseErr != nil || number == 0 {
+			return "", "", invalid
+		}
+		port = strconv.FormatUint(number, 10)
+	}
+	if addr, parseErr := netip.ParseAddr(host); parseErr == nil && addr.Zone() == "" {
+		return addr.String(), port, nil
+	}
+	if len(host) > 253 {
+		return "", "", invalid
+	}
+	for _, label := range strings.Split(strings.TrimSuffix(host, "."), ".") {
+		if !minecraftAddressLabel.MatchString(label) {
+			return "", "", invalid
+		}
+	}
+	return host, port, nil
 }
 
 func supportsQuickPlay(profile Profile) bool {

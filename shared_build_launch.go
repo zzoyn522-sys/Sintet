@@ -71,7 +71,7 @@ func (a *App) SharedBuildLaunchLocal(id string) error {
 	}
 	for _, build := range builds {
 		if build.ID == id && build.Role != "invited" {
-			return a.launchSharedInstance(profile, "Player", 0, false, nil, s.account, true)
+			return a.launchSharedInstance(profile, "Player", launchDestination{}, false, nil, s.account, true)
 		}
 	}
 	return errors.New("сборка недоступна")
@@ -146,7 +146,7 @@ func (a *App) approveSharedMods(id, key, hash string, version int, all bool) err
 }
 
 func (a *App) SharedBuildRun(id string, version, revision int, launch bool) error {
-	return a.runSharedBuild(id, version, revision, launch, "Player")
+	return a.runSharedBuild(id, version, revision, launch, "Player", "")
 }
 
 func (a *App) SharedBuildRollback(id string, version int) error {
@@ -168,7 +168,7 @@ func (a *App) SharedBuildRollback(id string, version int) error {
 }
 
 // Revision zero prepares and publishes the draft; positive revisions are immutable.
-func (a *App) runSharedBuild(id string, version, revision int, launch bool, name string) error {
+func (a *App) runSharedBuild(id string, version, revision int, launch bool, name, address string) error {
 	m := a.sharedBuilds
 	s, err := m.session()
 	if err != nil {
@@ -237,7 +237,7 @@ func (a *App) runSharedBuild(id string, version, revision int, launch bool, name
 		}
 	}
 	if launch {
-		return a.launchSharedInstance(profile, name, 0, false, nil, s.account, revision > 0)
+		return a.launchSharedInstance(profile, name, launchDestination{server: address}, false, nil, s.account, revision > 0)
 	}
 	return nil
 }
@@ -479,7 +479,7 @@ func preserveSharedLocalFiles(live, next string, manifest packsync.Manifest) err
 	return nil
 }
 
-func (a *App) launchLinkedBuild(profile, name string) (bool, error) {
+func (a *App) launchLinkedBuild(profile, name, address string) (bool, error) {
 	m := a.sharedBuilds
 	if m == nil || !shareableWorkshopProfile(profile) {
 		return false, nil
@@ -493,16 +493,16 @@ func (a *App) launchLinkedBuild(profile, name string) (bool, error) {
 		return false, nil
 	}
 	if a.internetOffline.Load() {
-		return true, a.launchSharedInstance(profile, name, 0, false, nil, s.account, true)
+		return true, a.launchSharedInstance(profile, name, launchDestination{server: address}, false, nil, s.account, true)
 	}
 	build, err := m.build(s, "detail", id, nil)
 	if identity.TemporaryServiceError(err) || err != nil && err.Error() == "Сборка недоступна" {
-		return true, a.launchSharedInstance(profile, name, 0, false, nil, s.account, true)
+		return true, a.launchSharedInstance(profile, name, launchDestination{server: address}, false, nil, s.account, true)
 	}
 	if err != nil {
 		return true, err
 	}
-	return true, a.runSharedBuild(id, build.DraftVersion, 0, true, name)
+	return true, a.runSharedBuild(id, build.DraftVersion, 0, true, name, address)
 }
 
 func (a *App) sharedLauncherProgress(value SharedBuildProgress) SharedBuildProgress {

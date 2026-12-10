@@ -165,6 +165,7 @@ type LaunchOptions struct {
 	GamePreferences          GamePreferences
 	QuickPlayPort            int
 	QuickPlayWorld           string
+	QuickPlayServer          string
 	OpenOverlayLobby         bool
 	LauncherVersion          string
 	ObserveLog               func([]byte)

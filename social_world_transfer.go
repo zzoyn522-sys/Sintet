@@ -715,7 +715,7 @@ func (m *socialManager) launchWorldCopy(room *socialRoom, local transferredWorld
 	m.mu.Lock()
 	m.applyLobbyHostLocked(selection)
 	m.mu.Unlock()
-	err = m.app.launchSharedInstance(local.Profile, m.lobbyPlayerName(), 0, true, nil, "", false, filepath.Base(local.Path))
+	err = m.app.launchSharedInstance(local.Profile, m.lobbyPlayerName(), launchDestination{world: filepath.Base(local.Path)}, true, nil, "", false)
 	if err != nil {
 		return err
 	}

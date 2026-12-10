@@ -263,15 +263,32 @@ func (a *App) Journal(revision string) (launcher.GameJournal, error) {
 	return service.Journal(revision)
 }
 func (a *App) Launch(id, name string) error {
-	if linked, err := a.launchLinkedBuild(id, name); linked {
+	if linked, err := a.launchLinkedBuild(id, name, ""); linked {
 		return err
 	}
 	return a.launchInstance(id, name, 0, false, nil)
 }
-func (a *App) launchInstance(id, name string, quickPlayPort int, openLobby bool, queueBridgeJoin func(bool)) error {
-	return a.launchSharedInstance(id, name, quickPlayPort, openLobby, queueBridgeJoin, "", false)
+
+func (a *App) LaunchServer(id, name, address string) error {
+	if _, _, err := launcher.ParseQuickPlayServer(address); err != nil {
+		return err
+	}
+	if linked, err := a.launchLinkedBuild(id, name, address); linked {
+		return err
+	}
+	return a.launchSharedInstance(id, name, launchDestination{server: address}, false, nil, "", false)
 }
-func (a *App) launchSharedInstance(id, name string, quickPlayPort int, openLobby bool, queueBridgeJoin func(bool), sharedOwner string, localCopy bool, world ...string) error {
+
+type launchDestination struct {
+	port          int
+	world, server string
+}
+
+func (a *App) launchInstance(id, name string, quickPlayPort int, openLobby bool, queueBridgeJoin func(bool)) error {
+	return a.launchSharedInstance(id, name, launchDestination{port: quickPlayPort}, openLobby, queueBridgeJoin, "", false)
+}
+func (a *App) launchSharedInstance(id, name string, destination launchDestination, openLobby bool, queueBridgeJoin func(bool), sharedOwner string, localCopy bool) error {
+	quickPlayPort := destination.port
 	a.contentMu.Lock()
 	defer a.contentMu.Unlock()
 	if a.forceQuit.Load() {
@@ -362,9 +379,8 @@ func (a *App) launchSharedInstance(id, name string, quickPlayPort int, openLobby
 	options.WorldBackupInterval = 0 // Instance backups run separately while Minecraft is closed.
 	options.LauncherVersion = currentReleaseNumber()
 	options.QuickPlayPort = quickPlayPort
-	if len(world) != 0 {
-		options.QuickPlayWorld = world[0]
-	}
+	options.QuickPlayWorld = destination.world
+	options.QuickPlayServer = destination.server
 	options.OpenOverlayLobby = openLobby && settings.OverlayEnabled
 	options.OverlayHotkey = settings.OverlayHotkey
 	options.InterfaceLanguage = launcher.InterfaceLanguage(settings.InterfaceLanguage, launcher.SystemLanguage())
@@ -424,7 +440,7 @@ func (a *App) launchSharedInstance(id, name string, quickPlayPort int, openLobby
 	}
 	observeRun := options.ObserveRun
 	lobbyLaunch := quickPlayPort > 0 || a.social != nil && a.social.snapshot().Room != nil
-	options.AllowOfflineSkinFallback = !lobbyLaunch && !openLobby && sharedOwner == "" && !strings.HasPrefix(id, sharedProfilePrefix)
+	options.AllowOfflineSkinFallback = !lobbyLaunch && !openLobby && destination.server == "" && sharedOwner == "" && !strings.HasPrefix(id, sharedProfilePrefix)
 	options.ObserveRun = func(running bool) {
 		if observeRun != nil {
 			observeRun(running)

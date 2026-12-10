@@ -2,10 +2,29 @@
  const q = selector => document.querySelector(selector);
  const screen = q('#trends');
  const toggle = q('#trends-toggle');
+ const workspace = q('#play-workspace');
+ const homeEntry = q('#trends-home-entry');
+ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+ let opening;
+ reducedMotion.addEventListener('change',event=>{if(event.matches) opening?.cancel();});
+ function placeHomeEntry() {
+  const presence = workspace.classList.contains('presence-open');
+  const newsCollapsed = workspace.classList.contains('news-collapsed');
+  if (presence) {
+   const heading = q('.presence-heading-actions');
+   if (homeEntry.parentElement !== heading) heading.prepend(homeEntry);
+  } else if (!newsCollapsed) {
+   const headingToggle = q('#rich-presence-toggle');
+   if (homeEntry.parentElement !== headingToggle.parentElement) headingToggle.before(homeEntry);
+  } else if (homeEntry.parentElement !== workspace) workspace.prepend(homeEntry);
+ }
+ new MutationObserver(placeHomeEntry).observe(workspace,{attributes:true,attributeFilter:['class']});
+ placeHomeEntry();
  q('#trends-server-cards').after(q('#trends-servers-status'));
  const cache = new Map(), pending = new Map();
  const renderedProjects = new Map();
  const providers = {mods:'modrinth',modpacks:'modrinth'};
+ const projectModes = {mods:'fresh',modpacks:'fresh'};
  const serverCards = new Map();
  const featuredProjects = [
   {kind:'modpacks',title:'Сборка за последние 7 дней',empty:'За последние 7 дней новых сборок нет'},
@@ -20,7 +39,7 @@
  const t = value => window.SintetText?.translate(value) || value;
  const label = provider => provider === 'curseforge' ? 'CurseForge' : 'Modrinth';
  const logo = provider => provider === 'curseforge' ? 'assets/launcher-import/curseforge.svg' : 'assets/launcher-import/modrinth.svg';
- const freshDays = 14, freshDownloads = 1000, freshPageSize = 20, freshMaxPages = 5;
+ const freshDays = 14, popularDownloads = 1000, projectLimit = 12, projectPageSize = 20, projectMaxPages = 4;
  const serverRefreshInterval = 3 * 60 * 1000;
  const compact = value => new Intl.NumberFormat(document.documentElement.lang || 'ru',{notation:'compact',maximumFractionDigits:1}).format(value || 0);
  function publicationAge(createdAt) {
@@ -150,61 +169,82 @@
   }).finally(() => { featuresRequest = null; });
   return featuresRequest;
  }
- function renderProjects(kind, items) {
+ const projectMode = kind => currentView === 'overview' ? 'fresh' : projectModes[kind];
+ function renderProjects(kind, mode, items, key) {
   const cards = q(`#trends-${kind}-cards`);
   if (renderedProjects.get(kind) !== items) {
-   cards.replaceChildren(...items.slice(0,6).map(item=>projectCard(item,kind)));
+   cards.replaceChildren(...items.map(item=>projectCard(item,kind)));
    renderedProjects.set(kind,items);
   }
-  setStatus(kind,items.length ? '' : 'Пока нет свежих проектов с 1 000+ загрузок');
+  cards.dataset.projectKey = key;
+  setStatus(kind,items.length ? '' : mode === 'fresh' ? 'Пока нет проектов за последние 14 дней' : 'Пока нет проектов');
  }
  async function loadProjects(kind, provider = providers[kind], force = false) {
-  const key = `${kind}:${provider}`;
-  if (!force && cache.has(key)) { renderProjects(kind,cache.get(key)); return; }
+  const mode = projectMode(kind);
+  const key = `${kind}:${provider}:${mode}`;
+  const selected = () => projectMode(kind) === mode && providers[kind] === provider;
+  const section = q(`[data-trends-section="${kind}"]`);
+  const freshTitle = kind === 'mods' ? 'Новые моды' : 'Новые сборки';
+  const popularTitle = kind === 'mods' ? 'Популярные моды' : 'Популярные сборки';
+  section.querySelector('h2').textContent = t(mode === 'fresh' ? freshTitle : popularTitle);
+  section.querySelector('[data-trends-project-caption]').textContent = t(mode === 'fresh' ?
+   'За последние 14 дней · сначала проекты от 1 000 скачиваний' : 'По общему числу скачиваний');
+  if (!force && cache.has(key)) { renderProjects(kind,mode,cache.get(key),key); return; }
+  const cards = q(`#trends-${kind}-cards`);
+  if (cards.dataset.projectKey && cards.dataset.projectKey !== key) {
+   cards.replaceChildren();
+   delete cards.dataset.projectKey;
+   renderedProjects.delete(kind);
+  }
+  if (!cards.childElementCount) setStatus(kind,'Загружаем подборку…');
   if (pending.has(key)) return pending.get(key);
-  setStatus(kind,'Ищем свежие проекты…');
   const task = (async () => {
    try {
     const itemsByID = new Map();
-    const cutoff = Date.now() - freshDays * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const cutoff = now - freshDays * 86400000;
+    const fresh = mode === 'fresh';
     let offset = 0;
-    for (let pageIndex = 0; pageIndex < freshMaxPages && itemsByID.size < 6; pageIndex++) {
+    for (let pageIndex = 0; pageIndex < projectMaxPages && itemsByID.size < projectLimit; pageIndex++) {
      const result = await api().SearchModsFiltered(provider,'',offset,{
-      kind,sort:'newest',
-      ...(provider === 'modrinth' ? {minDownloads:freshDownloads,createdAfter:Math.floor(cutoff/1000)} : {})
+      kind,sort:fresh && provider === 'curseforge' ? 'newest' : 'downloads',
+      ...(fresh && provider === 'modrinth' ? {createdAfter:Math.floor(cutoff/1000)} : {})
      });
      const page = result?.items || [];
      for (const item of page) {
       const created = Date.parse(item.createdAt || '');
-      if (created >= cutoff && created <= Date.now() && Number(item.downloads) >= freshDownloads) {
-       itemsByID.set(item.id || item.slug || item.url,item);
-      }
+      if (item.id && (!fresh || created >= cutoff && created <= now)) itemsByID.set(item.id,item);
      }
-     if (page.length < freshPageSize) break;
+     if (page.length < projectPageSize || result?.next === false) break;
      const nextOffset = Number(result?.nextOffset);
      offset = Number.isFinite(nextOffset) && nextOffset > offset ? nextOffset : offset + page.length;
     }
-    const items = [...itemsByID.values()].sort((a,b)=>Date.parse(b.createdAt||'')-Date.parse(a.createdAt||'')||Number(b.downloads)-Number(a.downloads));
+    const items = [...itemsByID.values()].sort((a,b)=>{
+     if (!fresh) return Number(b.downloads)-Number(a.downloads);
+     const hitA = Number(a.downloads) >= popularDownloads;
+     const hitB = Number(b.downloads) >= popularDownloads;
+     if (hitA !== hitB) return Number(hitB)-Number(hitA);
+     return hitA ? Number(b.downloads)-Number(a.downloads) || Date.parse(b.createdAt)-Date.parse(a.createdAt) :
+      Date.parse(b.createdAt)-Date.parse(a.createdAt);
+    }).slice(0,projectLimit);
     cache.set(key,items);
-    if (providers[kind] === provider) renderProjects(kind,items);
+    if (selected()) renderProjects(kind,mode,items,key);
    } catch {
-    if (providers[kind] === provider) setStatus(kind,'Не удалось загрузить подборку',true);
+    if (selected()) setStatus(kind,'Не удалось загрузить подборку',true);
    } finally { pending.delete(key); }
   })();
   pending.set(key,task);
   return task;
  }
- function setProvider(kind, provider) {
+ function selectProjects(kind, provider = providers[kind], mode = projectModes[kind]) {
   providers[kind] = provider;
+  projectModes[kind] = mode;
   screen.querySelectorAll(`[data-trend-provider-group="${kind}"] [data-provider]`).forEach(button=>{
    button.setAttribute('aria-pressed',String(button.dataset.provider === provider));
   });
-  const cached = cache.get(`${kind}:${provider}`);
-  if (cached) renderProjects(kind,cached);
-  else {
-   q(`#trends-${kind}-cards`).replaceChildren();
-   renderedProjects.delete(kind);
-  }
+  screen.querySelectorAll(`[data-trend-mode-group="${kind}"] [data-mode]`).forEach(button=>{
+   button.setAttribute('aria-pressed',String(button.dataset.mode === mode));
+  });
   void loadProjects(kind,provider);
  }
  async function loadNews(force = false) {
@@ -274,14 +314,18 @@
  function serverCard(server) {
    const card = text('article','trends-server-card');
    const iconURL = `https://api.mcsrvstat.us/icon/${encodeURIComponent(server.address)}`;
-   const art = text('div','trends-server-art');
+   const initial = (server.name || server.address || '?').trim().slice(0,1).toUpperCase();
+   const art = text('div','trends-server-art',initial);
+   art.setAttribute('aria-hidden','true');
    const artImage = text('img');
    artImage.alt = ''; artImage.loading = 'lazy'; artImage.decoding = 'async'; artImage.referrerPolicy = 'no-referrer';
+   artImage.onload = () => { artImage.dataset.loaded = 'true'; };
    artImage.onerror = () => artImage.remove();
    artImage.src = iconURL;
    art.append(artImage);
    const top = text('div','trends-server-top');
-   const mark = text('span','trends-server-mark',(server.name || server.address || '?').trim().slice(0,1).toUpperCase());
+   const mark = text('span','trends-server-mark',initial);
+   mark.setAttribute('aria-hidden','true');
    const icon = text('img');
    icon.alt = ''; icon.loading = 'lazy'; icon.referrerPolicy = 'no-referrer';
    icon.src = iconURL;
@@ -315,7 +359,14 @@
      await api().OpenWorkshopAuthorLink(link.href);
     } catch (error) { window.toast?.(String(error?.message || error)); }
    };
-   actions.append(website);
+   const play = text('button','trends-server-play',t('Играть'));
+   play.type = 'button';
+   play.onclick = async () => {
+    play.disabled = true;
+    try { await window.SintetLauncher.playServer(server.address); }
+    finally { play.disabled = false; }
+   };
+   actions.append(play,website);
    top.append(mark,title,live);
    const content = text('div','trends-server-content');
    const addressBar = text('div','trends-server-address-bar');
@@ -403,7 +454,7 @@
   serverRequest = task;
   return task;
  }
- function showView(view) {
+ function showView(view, load = true) {
   const scroll = q('.trends-scroll');
   const changed = scroll.dataset.view !== view;
   currentView = view;
@@ -416,6 +467,7 @@
    section.hidden = view === 'overview' ? section.dataset.trendsSection === 'modpacks' : section.dataset.trendsSection !== view;
   });
   if (changed) scroll.scrollTop = 0;
+  if (!load) return;
   if (view === 'overview') void loadOverview();
   else if (view === 'servers') void loadServers();
   else if (view === 'mods' || view === 'modpacks') void loadProjects(view);
@@ -431,8 +483,11 @@
   else if (currentView === 'news') await loadNews(true);
  }
  function open() {
-  if (!screen.classList.contains('hidden')) { (window.SintetReturnToPage || (()=>window.SintetPage?.('home')))(); return; }
+  if (!screen.classList.contains('hidden')) { close(); return; }
   window.SintetPage?.('trends');
+  opening?.cancel();
+  if (!reducedMotion.matches) opening = screen.animate([{translate:'48px 0'},{translate:'none'}],{duration:200,easing:'cubic-bezier(.2,.7,.3,1)'});
+  q('#trends-back').focus({preventScroll:true});
   screen.closest('main').scrollTop = 0;
   showView(currentView);
   clearInterval(serverTimer);
@@ -441,7 +496,13 @@
    if (!document.hidden && ['overview','servers'].includes(currentView)) void loadServers();
   },serverRefreshInterval);
  }
+ function close() {
+  opening?.cancel();
+  window.SintetPage?.('home');
+  toggle.focus({preventScroll:true});
+ }
  toggle.onclick = open;
+ q('#trends-back').onclick = close;
  q('#trends-refresh').onclick = () => void refresh();
  const serverPage = text('button','trends-server-overview-link',t('Все серверы')+' →');
  serverPage.type = 'button';
@@ -456,11 +517,16 @@
  };
  screen.querySelectorAll('.trends-tab').forEach(button=>button.onclick=()=>showView(button.dataset.trendsView));
  screen.querySelectorAll('[data-trends-source]').forEach(button=>button.onclick=()=>{
-  setProvider('mods',button.dataset.trendsSource);
-  showView('mods');
+  showView('mods',false);
+  selectProjects('mods',button.dataset.trendsSource);
  });
- screen.querySelectorAll('[data-trend-provider-group] [data-provider]').forEach(button=>button.onclick=()=>setProvider(button.closest('[data-trend-provider-group]').dataset.trendProviderGroup,button.dataset.provider));
+ screen.querySelectorAll('[data-trend-provider-group] [data-provider]').forEach(button=>button.onclick=()=>selectProjects(button.closest('[data-trend-provider-group]').dataset.trendProviderGroup,button.dataset.provider));
+ screen.querySelectorAll('[data-trend-mode-group] [data-mode]').forEach(button=>button.onclick=()=>{
+  const kind = button.closest('[data-trend-mode-group]').dataset.trendModeGroup;
+  selectProjects(kind,providers[kind],button.dataset.mode);
+ });
  screen.addEventListener('keydown',event=>{
+  if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); close(); return; }
   if (!['ArrowLeft','ArrowRight'].includes(event.key) || event.target.closest('button')) return;
   const tabs=[...screen.querySelectorAll('.trends-tab')], index=tabs.findIndex(button=>button.dataset.trendsView===currentView);
   event.preventDefault();
