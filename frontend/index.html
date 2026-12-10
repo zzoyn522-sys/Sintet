@@ -172,6 +172,7 @@
   <button type="button" class="ws-category trends-tab" data-trends-view="servers" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="6" rx="1"/><rect x="4" y="14" width="16" height="6" rx="1"/><path d="M8 7h.01M8 17h.01"/></svg><span>Серверы</span></button>
   <button type="button" class="ws-category trends-tab" data-trends-view="modpacks" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm-8 4.5 8 4.5 8-4.5M12 12v9"/></svg><span>Сборки</span></button>
   <button type="button" class="ws-category trends-tab" data-trends-view="mods" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/></svg><span>Моды</span></button>
+  <button type="button" class="ws-category trends-tab" data-trends-view="visuals" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 16 5-5 4 4 3-3 4 4"/><circle cx="16" cy="9" r="1"/></svg><span>Шейдеры и визуал</span></button>
   <button type="button" class="ws-category trends-tab" data-trends-view="news" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="1"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg><span>Новости</span></button>
  </nav>
   <div class="trends-sidebar-sources" role="group" aria-label="Источники">
@@ -186,6 +187,29 @@
     <div class="trends-feature-slot" data-trends-feature="modpacks" aria-live="polite"></div>
     <div class="trends-feature-slot" data-trends-feature="shaders" aria-live="polite"></div>
    </div>
+  </section>
+  <section class="trends-section trends-themes" data-trends-section="themes" hidden>
+   <div class="trends-section-heading"><div><h2>Подборки под стиль игры</h2><p>Готовые сборки на эту неделю</p></div></div>
+   <p id="trends-themes-status" class="trends-status" role="status"></p><div id="trends-theme-cards" class="trends-theme-grid"></div>
+  </section>
+  <section class="trends-section trends-major" data-trends-section="major" hidden>
+   <div class="trends-section-heading"><div><h2>Крупные обновления</h2><p>Новые ветки модов и поддержка версий Minecraft за 30 дней</p></div></div>
+   <p id="trends-major-status" class="trends-status" role="status"></p><div id="trends-major-cards" class="trends-major-grid"></div>
+  </section>
+  <section class="trends-section trends-visuals" data-trends-section="visuals" hidden>
+   <div class="trends-section-heading"><div><h2>Шейдеры и визуал</h2><p>Галереи проектов и категории нагрузки от каталога</p></div></div>
+   <div class="trends-visual-controls">
+    <div class="trends-source-picker trends-visual-types" role="group" aria-label="Тип визуального проекта">
+     <button type="button" data-trend-visual="shaders" aria-pressed="true">Шейдеры</button>
+     <button type="button" data-trend-visual="resources" aria-pressed="false">Ресурс-паки</button>
+    </div>
+    <div class="trends-source-picker" data-trend-visual-source role="group" aria-label="Источники">
+     <button type="button" data-provider="modrinth" aria-pressed="true"><img src="assets/launcher-import/modrinth.svg" alt="">Modrinth</button>
+     <button type="button" data-provider="curseforge" aria-pressed="false"><img src="assets/launcher-import/curseforge.svg" alt="">CurseForge</button>
+    </div>
+   </div>
+   <div data-trend-visual-panel="shaders"><p id="trends-shaders-status" class="trends-status" role="status"></p><div id="trends-shaders-cards" class="trends-visual-grid"></div></div>
+   <div data-trend-visual-panel="resources" hidden><p id="trends-resources-status" class="trends-status" role="status"></p><div id="trends-resources-cards" class="trends-visual-grid"></div></div>
   </section>
   <section class="trends-section" data-trends-section="servers"><div class="trends-section-heading"><div><h2>Серверы онлайн</h2><p id="trends-server-summary">Онлайн-серверы с текущим числом игроков</p></div><div class="trends-server-source"><span id="trends-server-updated"></span><button type="button" id="trends-server-source-link">minecraftservers.gg</button></div></div><p id="trends-servers-status" class="trends-status" role="status"></p><div id="trends-server-cards" class="trends-server-grid"></div><button type="button" id="trends-server-more" class="trends-server-more" hidden>Показать ещё</button></section>
   <section class="trends-section" data-trends-section="modpacks"><div class="trends-section-heading"><div><h2>Новые сборки</h2><p data-trends-project-caption>За последние 14 дней · сначала проекты от 1 000 скачиваний</p></div><div class="trends-project-controls"><div class="trends-source-picker trends-project-modes" data-trend-mode-group="modpacks" role="group" aria-label="Подборка проектов"><button type="button" data-mode="fresh" aria-pressed="true">За 14 дней</button><button type="button" data-mode="popular" aria-pressed="false">Популярные</button></div><div class="trends-source-picker" data-trend-provider-group="modpacks" role="group" aria-label="Источник сборок"><button type="button" data-provider="modrinth" aria-pressed="true"><img src="assets/launcher-import/modrinth.svg" alt="">Modrinth</button><button type="button" data-provider="curseforge" aria-pressed="false"><img src="assets/launcher-import/curseforge.svg" alt="">CurseForge</button></div></div></div><p id="trends-modpacks-status" class="trends-status" role="status"></p><div id="trends-modpacks-cards" class="trends-cards"></div></section>
@@ -1234,4 +1258,4 @@
     <footer class="tour-actions"><button type="button" class="tour-back" hidden>Назад</button><button type="button" class="tour-next" autofocus>Далее</button></footer>
   </div>
 </dialog>
-<script src="app.js"></script><script src="notifications.js"></script><script src="screenshots.js"></script><script src="trends.js"></script><script src="build-icon.js"></script><script src="network.js"></script><script src="presence-music.js"></script><script src="account.js"></script><script src="profile-badge-live.js"></script><script src="account-switcher.js"></script><script src="identity.js"></script><script src="language-catalog.js"></script><script src="trends-catalog.js"></script><script src="skin-wardrobe.js"></script><script src="interface-translation.js"></script><script src="language.js"></script><script src="backup-settings.js"></script><script src="settings.js"></script><script src="minipig.js"></script><script src="sintedot.js"></script><script src="launcher.js"></script><script src="news.js"></script><script type="module" src="workshop.js"></script><script src="social.js"></script><script src="updates.js"></script><script src="about.js"></script><script src="launcher-tour.js"></script><script src="launcher-import.js"></script><script src="support.js"></script><script src="components/select.js"></script><script src="appearance.js"></script><script src="components/color-picker.js"></script></body></html>
+<script src="app.js"></script><script src="notifications.js"></script><script src="screenshots.js"></script><script src="trends-editorial.js"></script><script src="trends.js"></script><script src="build-icon.js"></script><script src="network.js"></script><script src="presence-music.js"></script><script src="account.js"></script><script src="profile-badge-live.js"></script><script src="account-switcher.js"></script><script src="identity.js"></script><script src="language-catalog.js"></script><script src="trends-catalog.js"></script><script src="skin-wardrobe.js"></script><script src="interface-translation.js"></script><script src="language.js"></script><script src="backup-settings.js"></script><script src="settings.js"></script><script src="minipig.js"></script><script src="sintedot.js"></script><script src="launcher.js"></script><script src="news.js"></script><script type="module" src="workshop.js"></script><script src="social.js"></script><script src="updates.js"></script><script src="about.js"></script><script src="launcher-tour.js"></script><script src="launcher-import.js"></script><script src="support.js"></script><script src="components/select.js"></script><script src="appearance.js"></script><script src="components/color-picker.js"></script></body></html>

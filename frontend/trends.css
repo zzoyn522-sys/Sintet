@@ -148,7 +148,7 @@ html[data-launcher-panels] #trends .trends-sidebar {backdrop-filter:none}
 .trends-sidebar-sources>span {padding:0 6px 3px;color:#777;font-size:11px}
 .trends-sidebar-sources button {justify-content:flex-start;padding:8px 6px;border-radius:8px;background:transparent;font-size:12px;text-align:left}
 .trends-sidebar-sources button:hover {background:#202020;color:#ddd}
-.trends-scroll[data-view=overview] {display:grid;grid-template-columns:minmax(0,1fr) minmax(248px,.53fr);grid-template-areas:"featured featured" "mods servers" "mods news";gap:16px;align-content:start;align-items:start}
+.trends-scroll[data-view=overview] {display:grid;grid-template-columns:minmax(0,1fr) minmax(248px,.53fr);grid-template-areas:"featured featured" "themes themes" "major major" "mods servers" "mods news";gap:16px;align-content:start;align-items:start}
 .trends-featured {grid-area:featured;min-width:0}
 .trends-featured[hidden] {display:none}
 .trends-featured-cards {display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:16px}
@@ -220,10 +220,55 @@ html[data-launcher-panels] #trends .trends-sidebar {backdrop-filter:none}
 .trends-scroll[data-view=overview] .trends-news-body {gap:4px;padding:0 0 0 9px}
 .trends-scroll[data-view=overview] .trends-news-card h3 {font-size:13px}
 .trends-scroll[data-view=overview] .trends-news-card button {padding:0;background:none;color:var(--custom-muted,#aaa)}
+.trends-themes {grid-area:themes}
+.trends-major {grid-area:major}
+.trends-theme-grid,.trends-major-grid,.trends-visual-grid {display:grid;gap:14px;min-width:0}
+.trends-theme-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+.trends-major-grid,.trends-visual-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+.trends-theme-card,.trends-major-card {background:#171717;border-radius:11px;overflow:hidden;min-width:0}
+.trends-theme-card {display:flex;flex-direction:column}
+.trends-theme-cover {height:96px;position:relative;background:#222;overflow:hidden}
+.trends-theme-cover img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.trends-theme-cover[data-icon=true] img {object-fit:contain;padding:12px}
+.trends-theme-body {display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:6px;padding:12px}
+.trends-theme-body h3,.trends-major-card h3 {margin:0;font-size:15px;line-height:1.3}
+.trends-theme-body p {margin:0;color:var(--custom-muted,#aaa);font-size:13px;overflow-wrap:anywhere}
+.trends-theme-body .trends-project-open {margin-top:auto}
+.trends-major-card {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:11px;padding:13px}
+.trends-major-icon {position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:8px;overflow:hidden;background:#262626;color:#ddd;font-weight:700}
+.trends-major-icon img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#262626}
+.trends-major-copy {display:flex;flex-direction:column;gap:5px;min-width:0}
+.trends-major-version,.trends-major-games {margin:0;color:#a4ddb9;font-size:13px;overflow-wrap:anywhere}
+.trends-major-games {color:var(--custom-muted,#aaa);font-size:11px}
+.trends-visual-controls {display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+.trends-visual-controls button {font-size:12px;min-height:30px;padding-inline:10px}
+.trends-visuals [hidden] {display:none}
+.trends-visual-card {display:flex;flex-direction:column;min-height:0}
+.trends-visual-card .trends-project-visual {aspect-ratio:16 / 8;min-height:0}
+.trends-visual-card .trends-project-preview {height:100%;min-height:0;position:absolute;inset:0}
+.trends-visual-card .trends-project-visual[data-logo-only=true] .trends-project-preview {padding:15%}
+.trends-visual-card .trends-project-body {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"meta meta" "title action" "description description" "tags tags";align-content:start;gap:6px 8px;flex:1;padding:12px 14px 14px}
+.trends-visual-card .trends-project-meta {grid-area:meta}
+.trends-visual-card .trends-project-body h3 {grid-area:title;align-self:center;font-size:17px;margin:0}
+.trends-visual-card .trends-project-body p {grid-area:description;font-size:13px;min-height:0;-webkit-line-clamp:2}
+.trends-visual-card .trends-project-tags {grid-area:tags;margin-top:2px}
+.trends-visual-card .trends-project-actions {grid-area:action;margin:0;padding:0}
+.trends-visual-card .trends-project-facts {display:none}
+.trends-visual-card .trends-project-thumbs {gap:6px;flex-wrap:wrap;margin:0;padding:8px 14px 0}
+.trends-visual-card .trends-project-thumbs button {width:46px;height:31px}
+.trends-visual-tier {color:#c5e6d3;background:#17211cee}
+.trends-scroll[data-view=mods] .trends-project-card {padding:16px 18px}
+.trends-scroll[data-view=mods] .trends-project-visual {width:52px;height:52px}
+.trends-scroll[data-view=mods] .trends-project-card h3 {font-size:17px}
+.trends-scroll[data-view=mods] .trends-project-stat {font-size:12px}
+.trends-scroll[data-view=modpacks] .trends-project-card {min-height:255px}
+.trends-scroll[data-view=modpacks] .trends-project-card h3 {font-size:18px}
+.trends-scroll[data-view=modpacks] .trends-project-body {padding:15px}
 @media (max-width:980px) {
  .trends-layout {grid-template-columns:155px minmax(0,1fr);gap:16px}
  .trends-feature-card .trends-project-body {grid-template-areas:"meta" "title" "description" "action";grid-template-columns:minmax(0,1fr)}
  .trends-feature-card .trends-project-actions {margin-top:4px}
+ .trends-theme-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:770px) {
  .trends-layout {display:flex;flex-direction:column}
@@ -231,7 +276,8 @@ html[data-launcher-panels] #trends .trends-sidebar {backdrop-filter:none}
  .trends-sidebar .trends-tabs {flex-direction:row;overflow:auto hidden;padding:0}
  .trends-tab {white-space:nowrap}
  .trends-sidebar-sources {display:none}
- .trends-scroll[data-view=overview] {grid-template-areas:"featured" "mods" "servers" "news";grid-template-columns:minmax(0,1fr)}
+ .trends-scroll[data-view=overview] {grid-template-areas:"featured" "themes" "major" "mods" "servers" "news";grid-template-columns:minmax(0,1fr)}
+ .trends-major-grid,.trends-visual-grid {grid-template-columns:1fr}
 }
 @media (max-width:500px) {.trends-featured-cards {grid-template-columns:1fr}}
 @media (max-width:980px) {.trends-copy span {display:none}.trends-server-top {gap:7px}}
