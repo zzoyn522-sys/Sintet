@@ -7,12 +7,14 @@ import (
 )
 
 type SearchFilters struct {
-	Kind       string `json:"kind"`
-	Resolution string `json:"resolution"`
-	Game       string `json:"game"`
-	Loader     string `json:"loader"`
-	Topic      string `json:"topic"`
-	Sort       string `json:"sort"`
+	Kind         string `json:"kind"`
+	Resolution   string `json:"resolution"`
+	Game         string `json:"game"`
+	Loader       string `json:"loader"`
+	Topic        string `json:"topic"`
+	Sort         string `json:"sort"`
+	MinDownloads int64  `json:"minDownloads,omitempty"`
+	CreatedAfter int64  `json:"createdAfter,omitempty"`
 }
 type Topic struct {
 	CurseQuery string `json:"-"`
@@ -48,6 +50,9 @@ var Topics = []Topic{
 }
 
 func (f SearchFilters) validate() error {
+	if f.MinDownloads < 0 || f.MinDownloads > 1_000_000_000_000 || f.CreatedAfter < 0 || f.CreatedAfter > 253402300799 {
+		return errors.New("неверные параметры новинок")
+	}
 	if f.Kind != "" && f.Kind != "mods" && !isZipPack(f.Kind) && f.Kind != "modpacks" && !isExtraContent(f.Kind) {
 		return errors.New("неизвестный каталог")
 	}

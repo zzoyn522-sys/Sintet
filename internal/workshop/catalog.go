@@ -246,7 +246,11 @@ func (p mrProject) project() Project {
 		route = "mod"
 	}
 	preview := p.IconURL
+	screenshots := make([]string, 0, len(p.Gallery))
 	for i, g := range p.Gallery {
+		if g.URL != "" {
+			screenshots = append(screenshots, g.URL)
+		}
 		if i == 0 || g.Featured {
 			preview = g.URL
 			if g.Featured {
@@ -254,7 +258,7 @@ func (p mrProject) project() Project {
 			}
 		}
 	}
-	return Project{Downloads: p.Downloads, Kind: kind, Preview: preview, Tags: p.Categories, ID: p.ID, Provider: "modrinth", Slug: p.Slug, Name: p.Title, Description: p.Description, Icon: p.IconURL, URL: "https://modrinth.com/" + route + "/" + p.Slug, Games: Games(p.GameVersions), Loaders: Loaders(p.Loaders), Platforms: p.Loaders}
+	return Project{Downloads: p.Downloads, Kind: kind, Preview: preview, Screenshots: screenshots, Tags: p.Categories, ID: p.ID, Provider: "modrinth", Slug: p.Slug, Name: p.Title, Description: p.Description, Icon: p.IconURL, URL: "https://modrinth.com/" + route + "/" + p.Slug, Games: Games(p.GameVersions), Loaders: Loaders(p.Loaders), Platforms: p.Loaders}
 }
 
 type cfFile struct {
@@ -360,17 +364,27 @@ func (p cfProject) project() Project {
 		kind = "worlds"
 	}
 	preview := p.Logo.URL
+	screenshots := make([]string, 0, len(p.Screenshots))
 	if len(p.Screenshots) > 0 {
 		preview = p.Screenshots[0].Thumbnail
 		if preview == "" {
 			preview = p.Screenshots[0].URL
 		}
 	}
+	for _, screenshot := range p.Screenshots {
+		image := screenshot.Thumbnail
+		if image == "" {
+			image = screenshot.URL
+		}
+		if image != "" {
+			screenshots = append(screenshots, image)
+		}
+	}
 	tags := []string{}
 	for _, category := range p.Categories {
 		tags = append(tags, category.Slug)
 	}
-	return Project{Downloads: int64(p.Downloads), Kind: kind, Preview: preview, Tags: tags, ID: strconv.Itoa(p.ID), Provider: "curseforge", Slug: p.Slug, CreatedAt: p.DateCreated, UpdatedAt: p.DateModified, Name: p.Name, Description: p.Summary, Icon: p.Logo.URL, Author: strings.Join(authors, ", "), URL: p.Links.WebsiteURL, Games: Games(games), Loaders: Loaders(loaders)}
+	return Project{Downloads: int64(p.Downloads), Kind: kind, Preview: preview, Screenshots: screenshots, Tags: tags, ID: strconv.Itoa(p.ID), Provider: "curseforge", Slug: p.Slug, CreatedAt: p.DateCreated, UpdatedAt: p.DateModified, Name: p.Name, Description: p.Summary, Icon: p.Logo.URL, Author: strings.Join(authors, ", "), URL: p.Links.WebsiteURL, Games: Games(games), Loaders: Loaders(loaders)}
 }
 func (c *Client) Search(ctx context.Context, provider, query string, offset int) (SearchResult, error) {
 	return c.SearchFiltered(ctx, provider, query, offset, SearchFilters{})
@@ -432,6 +446,12 @@ func (c *Client) SearchFiltered(ctx context.Context, provider, query string, off
 		if filters.Resolution != "" {
 			facets = append(facets, []string{"categories:" + filters.Resolution})
 		}
+		if filters.MinDownloads > 0 {
+			facets = append(facets, []string{fmt.Sprintf("downloads>=%d", filters.MinDownloads)})
+		}
+		if filters.CreatedAfter > 0 {
+			facets = append(facets, []string{fmt.Sprintf("created_timestamp>=%d", filters.CreatedAfter)})
+		}
 		encoded, _ := json.Marshal(facets)
 		q.Set("facets", string(encoded))
 		if filters.Sort != "" {
@@ -471,7 +491,7 @@ func (c *Client) SearchFiltered(ctx context.Context, provider, query string, off
 			if len(hit.Gallery) > 0 {
 				preview = hit.Gallery[0]
 			}
-			result.Items = append(result.Items, Project{Downloads: hit.Downloads, Kind: kind, Tags: hit.Categories, Preview: preview, ID: hit.ProjectID, Provider: provider, Slug: hit.Slug, CreatedAt: hit.CreatedAt, UpdatedAt: hit.UpdatedAt, Name: hit.Title, Description: hit.Description, Author: hit.Author, Icon: hit.Icon, Games: Games(hit.Versions), Loaders: Loaders(hit.Categories), URL: "https://modrinth.com/" + route + "/" + hit.Slug})
+			result.Items = append(result.Items, Project{Downloads: hit.Downloads, Kind: kind, Tags: hit.Categories, Preview: preview, Screenshots: hit.Gallery, ID: hit.ProjectID, Provider: provider, Slug: hit.Slug, CreatedAt: hit.CreatedAt, UpdatedAt: hit.UpdatedAt, Name: hit.Title, Description: hit.Description, Author: hit.Author, Icon: hit.Icon, Games: Games(hit.Versions), Loaders: Loaders(hit.Categories), URL: "https://modrinth.com/" + route + "/" + hit.Slug})
 		}
 		result.Total = response.Total
 		result.NextOffset = offset + len(response.Hits)

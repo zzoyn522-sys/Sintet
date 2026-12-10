@@ -5,29 +5,38 @@ const storage={get(k,f){try{return localStorage.getItem('sintet.'+k)??f}catch{re
 let pageTransition;
 const navTabs = [...document.querySelectorAll('.top-navigation .nav[data-page]')];
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const quickPages = ['screenshots','trends'];
+let lastPrimaryPage = 'home';
+const pageOrder = id => {
+ const tab = navTabs.findIndex(button => button.dataset.page === id);
+ return tab >= 0 ? tab : navTabs.length + quickPages.indexOf(id);
+};
 function page(id) {
  const target = document.getElementById(id);
  if (!target?.classList.contains('page')) return;
+ const current = document.querySelector('.page:not(.hidden)');
+ const currentId = current?.id || 'home';
  const changed = target.classList.contains('hidden');
- const galleryIndex = navTabs.length;
- const from = document.querySelector('#screenshots:not(.hidden)')
-  ? galleryIndex : navTabs.findIndex(button=>button.classList.contains('active'));
- const to = id === 'screenshots' ? galleryIndex : navTabs.findIndex(button=>button.dataset.page === id);
+ if (!quickPages.includes(id)) lastPrimaryPage = id;
+ const from = pageOrder(currentId), to = pageOrder(id);
  document.querySelectorAll('.page').forEach(view => view.classList.toggle('hidden',view !== target));
  document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active',button.dataset.page === id));
  document.querySelector('#screenshots-toggle')?.setAttribute('aria-pressed',String(id === 'screenshots'));
+ document.querySelector('#trends-toggle')?.setAttribute('aria-pressed',String(id === 'trends'));
  if (!changed) return;
  pageTransition?.cancel();
  // Opacity below 1 makes the page a new backdrop root, so its glass
  // panels can no longer sample the launcher background during the slide.
- if (from >= 0 && to >= 0 && !reduceMotion.matches && target.animate) {
-  const offset = id === 'screenshots' ? '0 -18px' : `${Math.sign(to - from) * 18}px 0`;
+ if (from >= 0 && to >= 0 && from !== to && !reduceMotion.matches && target.animate) {
+  const offset = id === 'trends' ? '0 18px' : id === 'screenshots' ? '0 -18px' : `${Math.sign(to - from) * 18}px 0`;
   pageTransition = target.animate([
    {translate:offset},
    {translate:'none'}
   ],{duration:185,easing:'cubic-bezier(.2,.75,.3,1)'});
  }
 }
+window.SintetPage = page;
+window.SintetReturnToPage = () => page(lastPrimaryPage);
 reduceMotion.addEventListener('change',event=>{if(event.matches) pageTransition?.cancel()});
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>page(b.dataset.page));
 document.addEventListener('keydown', event => {
