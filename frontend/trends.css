@@ -15,15 +15,12 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 #trends-refresh {height:34px;padding:0 11px;border-radius:var(--button-radius,8px);background:var(--launcher-surface,#202020);color:inherit;font-size:11px}
 #trends-refresh:hover {background:color-mix(in srgb,var(--launcher-surface,#202020) 80%,white)}
 #trends-refresh svg {width:14px;height:14px;margin-right:6px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.trends-tabs {display:flex;align-items:center;gap:3px;flex:none;width:max-content;max-width:100%;overflow:auto;padding:4px;border-radius:9px;background:#191919;scrollbar-width:thin}
-.trends-tab {height:30px;padding:0 12px;border-radius:6px;background:transparent;color:var(--custom-muted,#999);font-size:11px;font-weight:600;white-space:nowrap}
-.trends-tab:hover {background:#242424;color:var(--custom-text,#eee)}
-.trends-tab[aria-pressed=true] {background:#303030;color:var(--custom-text,#fff)}
-.trends-scroll {min-height:0;flex:1;overflow:auto;padding:0 1px 22px;scrollbar-width:auto;scrollbar-gutter:stable;overscroll-behavior:contain;scroll-behavior:auto}
-.trends-scroll::-webkit-scrollbar {width:4px;height:4px}
-.trends-scroll::-webkit-scrollbar-thumb {background:#444;border-radius:4px}
-.trends-scroll::-webkit-scrollbar-thumb:hover {background:#606060}
+.trends-scroll {min-height:0;min-width:0;flex:1;overflow:auto;padding:0 7px 24px 0;scrollbar-width:auto;scrollbar-color:auto;scrollbar-gutter:stable;overscroll-behavior:contain;scroll-behavior:auto}
+.trends-scroll::-webkit-scrollbar,.trends-sidebar .trends-tabs::-webkit-scrollbar {width:3px;height:3px}
+.trends-scroll::-webkit-scrollbar-thumb {background:#ffffff26;border:0;border-radius:3px}
+.trends-scroll::-webkit-scrollbar-thumb:hover {background:#ffffff55}
 .trends-scroll::-webkit-scrollbar-track {background:transparent}
+.trends-scroll::-webkit-scrollbar-button,.trends-sidebar .trends-tabs::-webkit-scrollbar-button {display:none}
 .trends-section {margin:0 0 22px;scroll-margin-top:10px}
 .trends-section[hidden] {display:none!important}
 .trends-section-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 11px}
@@ -114,17 +111,16 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 @media(prefers-reduced-motion:reduce) {.trends-project-card {transition:none}.trends-server-card {animation:none}.trends-server-art img {transition:none;transform:none}}
 
 /* Keep Discover typography and spacing in line with the Workshop. */
-.trends-page {gap:15px}
+.trends-page {gap:19px}
 .trends-heading h1 {font-size:calc(21px * var(--text-scale,1))}
 .trends-heading p {font-size:12px}
 #trends-refresh {font-size:12px}
-.trends-tab {height:32px;font-size:12px}
 .trends-section {margin-bottom:24px}
 .trends-section-heading {margin-bottom:13px}
 .trends-section-heading h2 {font-size:17px}
 .trends-section-heading p {font-size:12px}
 .trends-source-picker button {font-size:11px}
-.trends-cards {gap:13px}
+.trends-cards,.trends-server-grid {gap:16px}
 .trends-brand {font-size:10px}
 .trends-project-card h3 {font-size:16px}
 .trends-project-card p {font-size:12px;min-height:54px}
@@ -132,29 +128,28 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 .trends-project-facts {font-size:10px}
 .trends-project-open {font-size:11px}
 .trends-status {font-size:12px}
-.trends-news-grid {gap:13px}
+.trends-news-grid {gap:16px}
 @media(max-width:580px) {.trends-page {gap:12px}.trends-heading h1 {font-size:19px}.trends-heading p {font-size:11px}.trends-section-heading {align-items:flex-start;flex-direction:column}.trends-server-source {align-self:flex-start}.trends-cards,.trends-server-grid,.trends-news-grid {grid-template-columns:1fr}.trends-project-card h3 {font-size:16px}.trends-server-card {min-height:184px}}
 
 /* Overview follows the Workshop layout, with artwork above the project rows. */
-.trends-layout {display:grid;grid-template-columns:160px minmax(0,1fr);gap:14px;flex:1;min-height:0}
-.trends-tabs {flex-direction:column;align-items:stretch;align-self:start;width:auto;padding:8px}
-.trends-tab {display:flex;align-items:center;gap:8px;height:37px;text-align:left;font-size:13px}
-.trends-tab svg {width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.trends-sidebar-sources {display:grid;gap:3px;margin:8px 3px 0;padding:10px 0 1px;border-top:1px solid #2a2a2a}
-.trends-sidebar-sources>span {padding:0 6px 3px;color:var(--custom-muted,#aaa);font-size:11px}
-.trends-sidebar-sources button {justify-content:flex-start;padding:6px;border-radius:6px;background:transparent;font-size:12px;text-align:left}
-.trends-sidebar-sources button:hover {background:#292929;color:var(--custom-text,#eee)}
-.trends-scroll[data-view=overview] {display:grid;grid-template-columns:minmax(0,1fr) minmax(238px,.53fr);grid-template-areas:"featured featured" "mods servers" "mods news";gap:12px;align-content:start;align-items:start}
+.trends-layout {display:grid;grid-template-columns:185px minmax(0,1fr);gap:20px;flex:1;min-height:0}
+.trends-sidebar {gap:14px}
+.trends-tab svg {flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.trends-sidebar-sources {display:grid;gap:4px;margin:0 3px;padding:12px 0 0;border-top:1px solid #282828;flex:none}
+.trends-sidebar-sources>span {padding:0 6px 3px;color:#777;font-size:11px}
+.trends-sidebar-sources button {justify-content:flex-start;padding:8px 6px;border-radius:8px;background:transparent;font-size:12px;text-align:left}
+.trends-sidebar-sources button:hover {background:#202020;color:#ddd}
+.trends-scroll[data-view=overview] {display:grid;grid-template-columns:minmax(0,1fr) minmax(248px,.53fr);grid-template-areas:"featured featured" "mods servers" "mods news";gap:16px;align-content:start;align-items:start}
 .trends-featured {grid-area:featured;min-width:0}
 .trends-featured[hidden] {display:none}
-.trends-featured-cards {display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:12px}
+.trends-featured-cards {display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:16px}
 .trends-feature-card {display:flex;flex-direction:column;min-height:0}
 .trends-feature-card .trends-project-visual {height:clamp(105px,11vw,151px);min-height:0}
 .trends-feature-card .trends-project-preview {height:100%;min-height:0}
 .trends-feature-card .trends-project-visual[data-logo-only=true] .trends-project-preview {padding:14px}
 .trends-feature-label {position:absolute;inset:10px auto auto 10px;padding:6px 9px;border-radius:6px;background:#171717eb;color:#eee;font-size:11px;font-weight:650}
 .trends-feature-card .trends-project-icon,.trends-feature-card .trends-project-facts,.trends-feature-card .trends-project-tags {display:none}
-.trends-feature-card .trends-project-body {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"meta meta" "title action" "description action";align-items:center;gap:4px 9px;flex:1}
+.trends-feature-card .trends-project-body {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"meta meta" "title action" "description action";align-items:center;gap:6px 12px;flex:1;padding:15px}
 .trends-feature-card .trends-project-meta {grid-area:meta}
 .trends-feature-card h3 {grid-area:title;margin:0;font-size:17px}
 .trends-feature-card p {grid-area:description;min-height:0;-webkit-line-clamp:1}
@@ -165,11 +160,11 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 .trends-scroll[data-view=overview] [data-trends-section=mods] {grid-area:mods}
 .trends-scroll[data-view=overview] [data-trends-section=servers] {grid-area:servers}
 .trends-scroll[data-view=overview] [data-trends-section=news] {grid-area:news}
-.trends-scroll[data-view=overview] :is([data-trends-section=servers],[data-trends-section=news]) {background:#171717;border-radius:12px;padding:11px 13px}
-.trends-scroll[data-view=overview] :is(.trends-cards,.trends-server-grid,.trends-news-grid) {grid-template-columns:1fr;gap:7px}
+.trends-scroll[data-view=overview] :is([data-trends-section=servers],[data-trends-section=news]) {background:#171717;border-radius:12px;padding:13px 15px}
+.trends-scroll[data-view=overview] :is(.trends-cards,.trends-server-grid,.trends-news-grid) {grid-template-columns:1fr;gap:9px}
 .trends-scroll[data-view=overview] :is(.trends-cards,.trends-server-grid)>:nth-child(n+4),.trends-scroll[data-view=overview] .trends-news-grid>:nth-child(n+2) {display:none}
 .trends-scroll[data-view=overview] :is(.trends-cards,.trends-server-grid,.trends-news-grid):empty {display:none}
-.trends-scroll[data-view=overview] .trends-cards .trends-project-card {display:flex;align-items:center;min-height:0;padding:8px 10px;gap:10px}
+.trends-scroll[data-view=overview] .trends-cards .trends-project-card {display:flex;align-items:center;min-height:0;padding:11px 12px;gap:11px}
 .trends-scroll[data-view=overview] .trends-cards .trends-project-visual {width:35px;height:35px;min-height:0;border-radius:7px;flex:none}
 .trends-scroll[data-view=overview] .trends-cards .trends-project-preview {min-height:0;padding:0}
 .trends-scroll[data-view=overview] .trends-cards .trends-project-icon {inset:0;width:100%;height:100%}
@@ -178,8 +173,8 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 .trends-scroll[data-view=overview] .trends-cards .trends-project-meta {grid-area:meta;justify-content:flex-start}
 .trends-scroll[data-view=overview] .trends-cards .trends-project-actions {grid-area:action;padding:0;margin:0}
 .trends-scroll[data-view=overview] .trends-cards :is(p,.trends-project-tags,.trends-project-thumbs,.trends-project-facts) {display:none}
-.trends-scroll[data-view=mods] .trends-cards {grid-template-columns:1fr;gap:8px}
-.trends-scroll[data-view=mods] .trends-project-card {display:flex;align-items:center;gap:12px;min-height:0;padding:11px 13px}
+.trends-scroll[data-view=mods] .trends-cards {grid-template-columns:1fr;gap:11px}
+.trends-scroll[data-view=mods] .trends-project-card {display:flex;align-items:center;gap:14px;min-height:0;padding:14px 16px}
 .trends-scroll[data-view=mods] .trends-project-visual {width:42px;height:42px;min-height:0;flex:none;border-radius:8px}
 .trends-scroll[data-view=mods] .trends-project-preview {min-height:0;padding:0}
 .trends-scroll[data-view=mods] .trends-project-icon {inset:0;width:100%;height:100%;box-shadow:none}
@@ -214,14 +209,15 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 .trends-scroll[data-view=overview] .trends-news-card h3 {font-size:13px}
 .trends-scroll[data-view=overview] .trends-news-card button {padding:0;background:none;color:var(--custom-muted,#aaa)}
 @media (max-width:980px) {
- .trends-layout {grid-template-columns:126px minmax(0,1fr)}
+ .trends-layout {grid-template-columns:155px minmax(0,1fr);gap:16px}
  .trends-feature-card .trends-project-body {grid-template-areas:"meta" "title" "description" "action";grid-template-columns:minmax(0,1fr)}
  .trends-feature-card .trends-project-actions {margin-top:4px}
 }
 @media (max-width:770px) {
  .trends-layout {display:flex;flex-direction:column}
- .trends-tabs {flex-direction:row;max-width:100%;padding:4px}
- .trends-tab {height:32px}
+ .trends-sidebar {padding:6px}
+ .trends-sidebar .trends-tabs {flex-direction:row;overflow:auto hidden;padding:0}
+ .trends-tab {white-space:nowrap}
  .trends-sidebar-sources {display:none}
  .trends-scroll[data-view=overview] {grid-template-areas:"featured" "mods" "servers" "news";grid-template-columns:minmax(0,1fr)}
 }
