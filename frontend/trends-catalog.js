@@ -1,4 +1,6 @@
 Object.assign(window.SintetLanguageCatalog, {
+ "Источники":["Sources","Источники","Джерела","Fontes","Fuentes"],
+ "Серверы":["Servers","Серверы","Сервери","Servidores","Servidores"],
  "В мастерскую":["Open in Workshop","В мастерскую","У майстерню","Abrir na Oficina","Abrir en el Taller"],
  "Все серверы":["All servers","Все серверы","Усі сервери","Todos os servidores","Todos los servidores"],
  "Серверы онлайн":["Servers online","Серверы онлайн","Сервери онлайн","Servidores online","Servidores en línea"],

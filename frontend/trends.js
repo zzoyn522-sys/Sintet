@@ -20,6 +20,12 @@
  const freshDays = 14, freshDownloads = 1000, freshPageSize = 20, freshMaxPages = 5;
  const serverRefreshInterval = 3 * 60 * 1000;
  const compact = value => new Intl.NumberFormat(document.documentElement.lang || 'ru',{notation:'compact',maximumFractionDigits:1}).format(value || 0);
+ function publicationAge(createdAt) {
+  const timestamp = Date.parse(createdAt || '');
+  if (!Number.isFinite(timestamp) || timestamp > Date.now()) return '';
+  const days = Math.floor((Date.now()-timestamp)/86400000);
+  return new Intl.RelativeTimeFormat(document.documentElement.lang || 'ru',{numeric:'auto'}).format(-days,'day');
+ }
  const text = (tag, className, value) => {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -61,15 +67,18 @@
   const brandIcon = text('img'); brandIcon.src = logo(item.provider); brandIcon.alt = '';
   brand.append(brandIcon,text('span','',label(item.provider)));
   meta.append(brand);
-  if (!feature) meta.append(text('span','trends-project-kind',kind === 'modpacks' ? t('Сборка') : t('Мод')));
+  if (!feature) {
+   const age = publicationAge(item.createdAt);
+   if (age) meta.append(text('span','trends-project-stat',age));
+   if (Number.isFinite(Number(item.downloads))) {
+    meta.append(text('span','trends-project-stat',compact(item.downloads)+' '+t('загрузок')));
+   }
+  }
   const title = text('h3','',item.name || t('Без названия')); title.dataset.noTranslate = '';
   const description = text('p','',item.description || ''); description.dataset.noTranslate = '';
   const tags = text('div','trends-project-tags');
   for (const value of [...(item.loaders||[]).slice(0,2),...(item.games||[]).slice(-1)]) tags.append(text('span','',value[0]?.toUpperCase()+value.slice(1)));
   const facts = text('div','trends-project-facts');
-  facts.append(text('span','',compact(item.downloads)+' '+t('загрузок')));
-  const popularity = text('span','trends-project-downloads',compact(item.downloads)+' '+t('загрузок'));
-  if (!feature) meta.append(popularity);
   if (item.author) { const author=text('span','',item.author); author.dataset.noTranslate=''; facts.append(author); }
   const actions = text('div','trends-project-actions');
   const open = text('button','trends-project-open',t('В мастерскую')+' →');
@@ -177,19 +186,37 @@
  }
  function renderNews(entries) {
   const cards = q('#trends-news-cards');
-  const chosen = entries.slice(0,4);
+  const chosen = [...entries].sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0)).slice(0,8);
   if (!chosen.length) { cards.replaceChildren(); setStatus('news','Пока нет новостей'); return; }
   cards.replaceChildren(...chosen.map(entry=>{
    const card = text('article','trends-news-card');
    const cover = text('div','trends-news-cover');
-   if (entry.image) cover.style.backgroundImage = `url("${entry.image.replaceAll('"','%22')}")`;
+   if (entry.image) {
+    const image = text('img');
+    image.src = entry.image;
+    image.alt = '';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.referrerPolicy = 'no-referrer';
+    image.onerror = () => image.remove();
+    cover.append(image);
+   }
    const title = text('h3','',entry.title);
    title.dataset.noTranslate = '';
-   const date = text('time','',entry.date ? new Date(entry.date+'T00:00:00Z').toLocaleDateString(document.documentElement.lang,{day:'numeric',month:'long'}) : 'Minecraft.net');
-   const open = text('button','trends-project-open',t('Читать'));
+   const meta = text('div','trends-news-meta');
+   meta.append(text('span','','Minecraft.net'));
+   if (Number.isFinite(Date.parse(entry.date))) {
+    const date = text('time','',new Intl.DateTimeFormat(document.documentElement.lang,{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(entry.date)));
+    date.dateTime = entry.date;
+    meta.append(date);
+   }
+   const open = text('button','trends-project-open');
+   open.append(text('span','',t('Читать')),document.createTextNode(' ↗'));
    open.type = 'button';
    open.onclick = async () => { try { await api().OpenMinecraftNews(entry.link); } catch (error) { window.toast?.(String(error?.message || error)); } };
-   card.append(cover,date,title,open);
+   const body = text('div','trends-news-body');
+   body.append(meta,title,open);
+   card.append(cover,body);
    return card;
   }));
   setStatus('news','');
@@ -396,6 +423,10 @@
   } catch (error) { window.toast?.(String(error?.message || error)); }
  };
  screen.querySelectorAll('.trends-tab').forEach(button=>button.onclick=()=>showView(button.dataset.trendsView));
+ screen.querySelectorAll('[data-trends-source]').forEach(button=>button.onclick=()=>{
+  setProvider('mods',button.dataset.trendsSource);
+  showView('mods');
+ });
  screen.querySelectorAll('[data-trend-provider-group] [data-provider]').forEach(button=>button.onclick=()=>setProvider(button.closest('[data-trend-provider-group]').dataset.trendProviderGroup,button.dataset.provider));
  screen.addEventListener('keydown',event=>{
   if (!['ArrowLeft','ArrowRight'].includes(event.key) || event.target.closest('button')) return;

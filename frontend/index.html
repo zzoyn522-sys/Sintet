@@ -167,7 +167,16 @@
  </header>
  <div class="trends-layout">
  <nav class="trends-tabs" aria-label="Разделы тенденций">
-  <button type="button" class="trends-tab" data-trends-view="overview" aria-pressed="true">Обзор</button><button type="button" class="trends-tab" data-trends-view="servers" aria-pressed="false">Сервера</button><button type="button" class="trends-tab" data-trends-view="modpacks" aria-pressed="false">Сборки</button><button type="button" class="trends-tab" data-trends-view="mods" aria-pressed="false">Моды</button><button type="button" class="trends-tab" data-trends-view="news" aria-pressed="false">Новости</button>
+  <button type="button" class="trends-tab" data-trends-view="overview" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c4 0 7-3 7-7 0-3-2-5-4-8 0 2-1 4-3 5 0-4-2-7-4-9 0 4-2 7-3 9-1 2-1 3-1 4 0 4 4 6 8 6Z"/><path d="M12 21c-3-1-4-4-1-7 1 2 3 3 3 5"/></svg><span>Обзор</span></button>
+  <button type="button" class="trends-tab" data-trends-view="servers" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="6" rx="1"/><rect x="4" y="14" width="16" height="6" rx="1"/><path d="M8 7h.01M8 17h.01"/></svg><span>Серверы</span></button>
+  <button type="button" class="trends-tab" data-trends-view="modpacks" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm-8 4.5 8 4.5 8-4.5M12 12v9"/></svg><span>Сборки</span></button>
+  <button type="button" class="trends-tab" data-trends-view="mods" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/></svg><span>Моды</span></button>
+  <button type="button" class="trends-tab" data-trends-view="news" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="1"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg><span>Новости</span></button>
+  <div class="trends-sidebar-sources" role="group" aria-label="Источники">
+   <span>Источники</span>
+   <button type="button" class="trends-brand" data-trends-source="modrinth"><img src="assets/launcher-import/modrinth.svg" alt=""><span>Modrinth</span></button>
+   <button type="button" class="trends-brand" data-trends-source="curseforge"><img src="assets/launcher-import/curseforge.svg" alt=""><span>CurseForge</span></button>
+  </div>
  </nav>
  <div class="trends-scroll" data-view="overview">
   <section class="trends-featured" data-trends-section="overview" aria-label="Подборки из каталогов">
