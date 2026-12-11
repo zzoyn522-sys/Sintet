@@ -1,23 +1,29 @@
-name: Sintet stable releases to Discord
+name: Sintet releases to Discord
 
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag to announce once; leave empty to verify without posting'
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   announce:
-    if: github.repository == 'zzoyn522-sys/Sintet' && (github.event_name == 'workflow_dispatch' || (github.event.release.prerelease == false && github.event.release.draft == false && github.run_attempt == 1))
+    if: github.repository == 'zzoyn522-sys/Sintet' && github.run_attempt == 1 && (github.event_name == 'workflow_dispatch' || github.event.release.draft == false)
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
       - name: Validate release and deliver to changelog
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_CHANGELOG_WEBHOOK }}
           GH_RELEASE_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_CHANGELOG_WEBHOOK }}
           CHANGELOG_CHANNEL: '1576899462637289482'
         run: |
           python3 - <<'PY'
@@ -27,8 +33,8 @@ jobs:
           from urllib.error import HTTPError, URLError
 
           def request(url, payload=None):
-              headers = {'Content-Type': 'application/json', 'User-Agent': 'SintetReleaseNotifier/1.0'}
               host = urlsplit(url).hostname
+              headers = {'Content-Type': 'application/json', 'User-Agent': 'SintetReleaseNotifier/1.0'}
               if host == 'api.github.com':
                   headers.update({'Authorization': 'Bearer ' + os.environ['GH_RELEASE_TOKEN'], 'Accept': 'application/vnd.github+json'})
               req = Request(url, data=None if payload is None else json.dumps(payload).encode(), headers=headers)
@@ -40,10 +46,14 @@ jobs:
               except (URLError, TimeoutError, ValueError):
                   raise SystemExit('Request failed or returned invalid JSON') from None
 
+          def allowed_tag(tag):
+              return re.fullmatch(r'v?\d+(?:\.\d+){2,3}(?:[-.]beta(?:[.-]?\d+)?)?', tag, re.I) is not None
+
           def format_release(release):
               tag = release.get('tag_name') or ''
               title = release.get('name') or ''
-              if release.get('draft') or release.get('prerelease') or not re.fullmatch(r'v?\d+(?:\.\d+){2,3}', tag) or re.search(r'\b(beta|alpha|dev|test|preview|nightly|rc|бета|тест(?:ов\w*)?)\b', title, re.I):
+              beta = bool(re.search(r'\b(?:beta|бета)\b', title + ' ' + tag, re.I) or re.search(r'[-.]beta\d*', tag, re.I))
+              if release.get('draft') or not allowed_tag(tag) or (release.get('prerelease') and not beta) or re.search(r'\b(alpha|dev|test|preview|nightly|rc|тест(?:ов\w*)?)\b', title, re.I):
                   return None
               repo = 'https://github.com/zzoyn522-sys/Sintet/releases/'
               release_url = release.get('html_url') or ''
@@ -55,34 +65,44 @@ jobs:
                   match = re.match(r'^\s*(?:[-*+] |\d+\. )(.+)', line)
                   if match and not re.match(r'^\[|^!?\[|sha.?256|checksum', match[1], re.I):
                       changes.append('• ' + match[1].strip()[:300])
-              notes = '\n'.join(changes[:3]) if changes else 'Подробности и файлы в релизе на GitHub.'
-              return {'allowed_mentions': {'parse': []}, 'embeds': [{'title': 'Sintet ' + tag.removeprefix('v'), 'url': release_url, 'description': notes + '\n\n[Скачать для Windows](' + installer + ') · [Релиз на GitHub](' + release_url + ')', 'color': 5465051, 'footer': {'text': 'Sintet · стабильный релиз'}}]}
+              paragraphs = (release.get('body') or '').strip().split('\n\n')
+              intro = next((p.strip()[:550] for p in paragraphs if p.strip() and not re.match(r'^(?:#|!|\[|[-*+] |\d+\. )', p.strip()) and not re.search(r'sha.?256|checksum', p, re.I)), '')
+              notes = '\n'.join(changes[:3]) if changes else intro or 'Подробности и файлы в релизе на GitHub.'
+              return {'allowed_mentions': {'parse': []}, 'embeds': [{'title': 'Sintet ' + tag.removeprefix('v') + (' BETA' if beta and 'beta' not in tag.lower() else ''), 'url': release_url, 'description': notes + '\n\n[Скачать для Windows](' + installer + ') · [Релиз на GitHub](' + release_url + ')', 'color': 16755200 if beta else 5465051, 'footer': {'text': 'Sintet · бета-версия' if beta else 'Sintet · стабильный релиз'}}]}
 
-          dry = os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch'
-          if dry:
-              release = request('https://api.github.com/repos/zzoyn522-sys/Sintet/releases/latest')
-              for flags in ({'draft': True}, {'prerelease': True}, {'name': 'Sintet TEST'}):
+          manual = os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch'
+          requested_tag = os.environ.get('RELEASE_TAG', '').strip()
+          dry = manual and not requested_tag
+          release_api = 'https://api.github.com/repos/zzoyn522-sys/Sintet/releases/'
+          if manual:
+              if requested_tag and not allowed_tag(requested_tag):
+                  raise SystemExit('Invalid release tag')
+              release = request(release_api + ('latest' if dry else 'tags/' + requested_tag))
+              if not dry and release.get('tag_name') != requested_tag:
+                  raise SystemExit('Unexpected release tag')
+              for flags in ({'draft': True}, {'name': 'Sintet TEST'}):
                   assert format_release({**release, **flags}) is None
           else:
               with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as f:
                   release = json.load(f)['release']
           payload = format_release(release)
           if payload is None:
-              if dry:
-                  raise SystemExit('Latest release does not pass the stable-release filter')
-              print('Non-stable release skipped.')
+              if manual:
+                  raise SystemExit('Release does not pass the publish filter')
+              print('Unlisted release type skipped.')
               raise SystemExit(0)
           webhook = os.environ.get('DISCORD_WEBHOOK', '').strip()
           u = urlsplit(webhook)
           if u.scheme != 'https' or u.netloc not in ('discord.com', 'discordapp.com') or not re.fullmatch(r'/api(?:/v\d+)?/webhooks/\d+/[\w.-]+', u.path) or u.query or u.fragment:
               raise SystemExit('Configure DISCORD_CHANGELOG_WEBHOOK in repository secrets')
-          if str(request(webhook).get('channel_id')) != os.environ['CHANGELOG_CHANNEL']:
+          info = request(webhook)
+          if str(info.get('channel_id')) != os.environ['CHANGELOG_CHANNEL']:
               raise SystemExit('Webhook does not point to the Sintet changelog channel')
           if dry:
-              print('Stable release payload and Discord channel verified. Nothing posted.')
+              print('Release payload and Discord channel verified. Nothing posted.')
           else:
               sent = request(webhook + '?wait=true', payload)
               if not sent.get('id'):
                   raise SystemExit('Discord did not confirm the announcement')
-              print('Discord confirmed the release announcement.')
+              print('Discord confirmed the release announcement: https://discord.com/channels/1568633601183060099/' + os.environ['CHANGELOG_CHANNEL'] + '/' + str(sent['id']))
           PY
