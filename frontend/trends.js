@@ -1,3 +1,5 @@
+import {catalogDescription,catalogText} from './data/workshop-translation.js';
+
 (() => {
  const q = selector => document.querySelector(selector);
  const screen = q('#trends');
@@ -28,7 +30,8 @@
  ];
  const week = 7 * 86400000;
  const featuredRefreshInterval = 60 * 60 * 1000;
- let currentView = 'overview', serverRequest = null, serverItems = [], serverPayload = null, serverUpdatedAt = 0, serverVisibleCount = 12;
+ const serverPageSize = 24;
+ let currentView = 'overview', serverRequest = null, serverItems = [], serverPayload = null, serverUpdatedAt = 0, serverPageIndex = 0;
  let featuresRequest, featuredCheckedAt = 0, serverTimer, themeTimer;
  const featuredPicks = new Map();
  const api = () => window.go?.main?.App;
@@ -117,7 +120,8 @@
    meta.append(text('span','trends-project-stat',compact(item.downloads)+' '+t('загрузок')));
   }
   const title = text('h3','',item.name || t('Без названия')); title.dataset.noTranslate = '';
-  const description = text('p','',item.description || ''); description.dataset.noTranslate = '';
+  const description = catalogDescription(item.description || '');
+  description.dataset.noTranslate = '';
   const tags = text('div','trends-project-tags');
   for (const value of [...(item.loaders||[]).slice(0,2),...(item.games||[]).slice(-1)]) tags.append(text('span','',value[0]?.toUpperCase()+value.slice(1)));
   const rating = visualProject ? visualRating(item,kind) : '';
@@ -422,7 +426,7 @@
     image.onerror = () => image.remove();
     cover.append(image);
    }
-   const title = text('h3','',entry.title);
+   const title = catalogText(text('h3'),entry.title);
    title.dataset.noTranslate = '';
    const meta = text('div','trends-news-meta');
    meta.append(text('span','','Minecraft.net'));
@@ -523,7 +527,8 @@
    addressBar.append(address,copy);
    content.append(top);
    if (server.description?.trim()) {
-    const description = text('p','trends-server-description',server.description.trim());
+    const description = catalogDescription(server.description.trim());
+    description.className = 'trends-server-description';
     description.dataset.noTranslate = '';
     content.append(description);
    }
@@ -534,7 +539,10 @@
  function renderServers() {
   const cards = q('#trends-server-cards');
   const available = serverItems.filter(server=>(serverRegion === 'all' || server.region === serverRegion) && (!offlineOnly || server.cracked === true));
-  const shown = available.slice(0,serverVisibleCount);
+  const pageCount = Math.ceil(available.length/serverPageSize);
+  serverPageIndex = Math.min(serverPageIndex,Math.max(0,pageCount-1));
+  const start = serverPageIndex*serverPageSize;
+  const shown = currentView === 'overview' ? available.slice(0,3) : available.slice(start,start+serverPageSize);
   q('#trends-server-no-matches').hidden = !serverItems.length || !!available.length;
   const visible = new Set(shown.map(server=>server.address));
   for (const [address, entry] of serverCards) {
@@ -563,12 +571,10 @@
    const date = new Date(serverPayload.generated_at);
    updated.textContent = `${t('Данные обновлены')} ${new Intl.DateTimeFormat(document.documentElement.lang || navigator.language || 'ru',{hour:'2-digit',minute:'2-digit'}).format(date)}`;
   }
-  const more = q('#trends-server-more');
-  more.hidden = serverVisibleCount >= available.length;
-  if (!more.dataset.bound) {
-   more.dataset.bound = 'true';
-   more.onclick = () => { serverVisibleCount += 12; renderServers(); };
-  }
+  q('#trends-server-pager').hidden = currentView !== 'servers' || pageCount < 2;
+  q('#trends-server-page').textContent = `${serverNumber(serverPageIndex+1)} / ${serverNumber(pageCount)}`;
+  q('#trends-server-prev').disabled = serverPageIndex === 0;
+  q('#trends-server-more').disabled = serverPageIndex+1 >= pageCount;
  }
  async function loadServers(force = false) {
   if (serverRequest) return serverRequest;
@@ -595,7 +601,6 @@
      }
     }
     serverItems = [...ordered,...byAddress.values()];
-    serverVisibleCount = Math.max(12,Math.min(serverVisibleCount,serverItems.length));
     serverUpdatedAt = Date.now();
     renderServers();
     setStatus('servers',serverItems.length ? '' : 'Пока нет активных серверов',false);
@@ -669,17 +674,24 @@
  regionButtons.forEach(button=>button.onclick=()=>{
   serverRegion = button.dataset.serverRegion;
   storage.set('trends.serverRegion',serverRegion);
-  serverVisibleCount = 12;
+  serverPageIndex = 0;
   paintServerFilter();
   renderServers();
  });
  offlineFilter.onchange = () => {
   offlineOnly = offlineFilter.checked;
   storage.set('trends.offlineOnly',String(offlineOnly));
-  serverVisibleCount = 12;
+  serverPageIndex = 0;
   renderServers();
  };
  paintServerFilter();
+ function moveServerPage(step) {
+  serverPageIndex += step;
+  renderServers();
+  q('.trends-scroll').scrollTop = 0;
+ }
+ q('#trends-server-prev').onclick = () => moveServerPage(-1);
+ q('#trends-server-more').onclick = () => moveServerPage(1);
  const serverPage = text('button','trends-server-overview-link',t('Все серверы')+' →');
  serverPage.type = 'button';
  serverPage.onclick = () => showView('servers');

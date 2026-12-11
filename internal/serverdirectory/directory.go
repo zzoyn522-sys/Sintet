@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-const javaEndpoint = "https://minecraft-java-servers.com/api/v1/servers?online=true&per_page=100"
+const javaEndpoint = "https://minecraft-java-servers.com/api/v1/servers?online=true&min_players=1&per_page=500"
 const fallbackEndpoint = "https://minecraftservers.gg/api/v1/servers?edition=java&limit=500"
 const workerEndpoint = "https://sintet-server-directory.zzoyn522.workers.dev/servers"
 
@@ -125,5 +125,5 @@ func read(ctx context.Context, url string, target any) error {
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("server directory: HTTP %d", response.StatusCode)
 	}
-	return json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(target)
+	return json.NewDecoder(io.LimitReader(response.Body, 4<<20)).Decode(target)
 }

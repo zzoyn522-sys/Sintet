@@ -246,14 +246,35 @@ const visible = new IntersectionObserver(entries => {
 });
 
 export function catalogDescription(original, fallback = '') {
-  const paragraph = document.createElement('p');
-  paragraph.textContent = original || fallback;
-  if (original && language()) {
-    pending.set(paragraph, original);
-    visible.observe(paragraph);
-  }
+  const paragraph = catalogText(document.createElement('p'), original);
+  if (!original) paragraph.textContent = fallback;
   return paragraph;
 }
+
+export function catalogText(element, original) {
+  element.textContent = original;
+  if (original) {
+    element.dataset.catalogTranslation = '';
+    pending.set(element, original);
+    if (language()) visible.observe(element);
+  }
+  return element;
+}
+
+let catalogLanguage = language();
+window.addEventListener('sintet:settings', () => {
+  const target = language();
+  if (target === catalogLanguage) return;
+  catalogLanguage = target;
+  for (const element of document.querySelectorAll('[data-catalog-translation]')) {
+    const original = pending.get(element);
+    if (!original) continue;
+    visible.unobserve(element);
+    element.textContent = original;
+    element.removeAttribute('title');
+    if (target) visible.observe(element);
+  }
+});
 
 let detailRevision = 0;
 export function showCatalogDescription(paragraph, original) {

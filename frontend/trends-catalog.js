@@ -1,4 +1,5 @@
 Object.assign(window.SintetLanguageCatalog, {
+ "Дальше":["Next","Дальше","Далі","Seguinte","Siguiente"],
  "Регион серверов":["Server region","Регион серверов","Регіон серверів","Região dos servidores","Región de servidores"],
  "СНГ":["CIS","СНГ","СНД","CEI","CEI"],
  "Без лицензии":["No license required","Без лицензии","Без ліцензії","Sem licença","Sin licencia"],
