@@ -33,7 +33,7 @@ function page(id) {
   pageTransition = target.animate([
    {translate:offset},
    {translate:'none'}
-  ],{duration:185,easing:'cubic-bezier(.2,.75,.3,1)'});
+  ],{duration:id === 'trends' ? 250 : 185,easing:'cubic-bezier(.2,.75,.3,1)'});
  }
 }
 window.SintetPage = page;

@@ -173,7 +173,7 @@ html[data-custom-canvas] {background-color: var(--custom-canvas)}
 html[data-custom-canvas] #appearance-background {background-color: var(--custom-canvas)}
 html[data-custom-panel] {--launcher-surface: var(--custom-panel)}
 html[data-custom-text] {color: var(--custom-text)}
-html[data-custom-text] :is(.minecraft-panel h1,.panel-heading,.preference-card h2,.current-game strong,.mods-toolbar h2,.mod-info h2,.account-identity h1,.settings-heading h1) {color: var(--custom-text)}
+html[data-custom-text] :is(.minecraft-panel h1,.panel-heading,.preference-card h2,.current-game strong,.mods-toolbar h2,.mod-info h2,.account-identity h1) {color: var(--custom-text)}
 html[data-panel-borders] :is(.minecraft-panel,.launch-settings,.rich-presence,.launchbar,.preference-card,.mod-card,.workshop-empty,.account-dialog:not(#account-dialog),#account-profile-card,#account-details-card,.appearance-editor-tabs,.appearance-library,.logs-dialog) {
   outline: var(--border-width) solid rgb(255 255 255 / var(--border-opacity));
   outline-offset: -1px;
@@ -209,7 +209,7 @@ html[data-launcher-accent] :is(.badge,.mods-count,.news-counter) {
 }
 html[data-launcher-accent] .toggle.on {background-color: var(--launcher-accent)}
 html[data-custom-bar] {--launcher-bar: var(--custom-bar)}
-html[data-custom-muted] :is(.description,.preference-hint,.preference-card label:not(.check-label),.check-label,.current-game>div>span,.mod-info p,.parameter-line,.news-card p,.app-footer,.settings-heading p,.appearance-editor-tabs button:not([aria-selected=true],:hover)) {
+html[data-custom-muted] :is(.description,.preference-hint,.preference-card label:not(.check-label),.check-label,.current-game>div>span,.mod-info p,.parameter-line,.news-card p,.app-footer,.appearance-editor-tabs button:not([aria-selected=true],:hover)) {
   color: var(--custom-muted) !important;
 }
 html[data-panel-shadow] :is(.minecraft-panel,.launch-settings,.rich-presence,.launchbar,.preference-card,.mod-card,.workshop-empty,.appearance-editor-tabs,.appearance-library) {box-shadow: var(--panel-shadow)}
@@ -241,7 +241,7 @@ html[data-panel-shadow] #play-workspace {overflow-clip-margin: 24px}
 .appearance-media-filters[open] {padding-bottom: 10px}
 .appearance-media-filters[open] > summary::after {transform: rotate(225deg)}
 html[data-text-scale] :is(.top-navigation .nav,.panel-body label,.parameter-line,.launchbar .primary,.current-game strong,.ws-action){font-size:calc(14px * var(--text-scale,1))}
-html[data-text-scale] :is(.panel-heading,.preference-card h2,.settings-heading h1){font-size:calc(17px * var(--text-scale,1))}
+html[data-text-scale] :is(.panel-heading,.preference-card h2){font-size:calc(17px * var(--text-scale,1))}
 html[data-text-scale] .minecraft-panel h1{font-size:calc(42px * var(--text-scale,1))}
 html[data-text-weight] :is(button,input,label,.parameter-line,.current-game strong){font-weight:var(--text-weight,600)}
 html[data-button-radius] :is(.nav,.primary,.soft-button,.ws-action,.settings-cancel,.account-done,.s-select-trigger){border-radius:var(--button-radius,10px)}
