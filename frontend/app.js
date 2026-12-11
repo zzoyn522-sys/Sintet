@@ -34,7 +34,8 @@ function page(id) {
  const motion = changed && !reduceMotion.matches;
  const exit = motion && currentId === 'trends' ? {
   translate:getComputedStyle(current).translate,
-  top:current.offsetTop,left:current.offsetLeft,width:current.offsetWidth,height:current.offsetHeight
+  top:current.offsetTop,left:current.offsetLeft,width:current.offsetWidth,height:current.offsetHeight,
+  distance:current.parentElement.clientWidth-current.offsetLeft
  } : null;
  if (changed) clearPageMotion();
  document.querySelectorAll('.page').forEach(view => view.classList.toggle('hidden',view !== target));
@@ -50,9 +51,9 @@ function page(id) {
   current.style.width = `${exit.width}px`;
   current.style.height = `${exit.height}px`;
   const animation = current.animate([
-   {translate:exit.translate,opacity:1},
-   {translate:`${Math.min(exit.width,640)}px 0`,opacity:0}
-  ],{duration:240,easing:'cubic-bezier(.42,0,.8,.6)'});
+   {translate:exit.translate},
+   {translate:`${exit.distance}px 0`}
+  ],{duration:280,easing:'cubic-bezier(.42,0,.8,.6)'});
   pageTransition = animation;
   animation.onfinish = () => { if (pageTransition === animation) clearPageMotion(); };
   return;
