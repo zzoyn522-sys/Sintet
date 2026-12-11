@@ -29,11 +29,11 @@ function page(id) {
  // panels can no longer sample the launcher background during the slide.
  if (from >= 0 && to >= 0 && from !== to && target.animate) {
   const direction = id === 'trends' ? 1 : Math.sign(to - from);
-  const offset = id === 'screenshots' ? '0 -18px' : `${direction * 18}px 0`;
+  const offset = id === 'screenshots' ? '0 -18px' : `${direction * (id === 'trends' ? 96 : 18)}px 0`;
   pageTransition = target.animate([
    {translate:offset},
    {translate:'none'}
-  ],{duration:id === 'trends' ? 250 : 185,easing:'cubic-bezier(.2,.75,.3,1)'});
+  ],{duration:id === 'trends' ? 360 : 185,easing:'cubic-bezier(.2,.75,.3,1)'});
  }
 }
 window.SintetPage = page;

@@ -1,4 +1,6 @@
-.settings-tabs {margin-bottom: 22px}
+.settings-tab-row {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.settings-tab-row .settings-tabs {margin:0}
+#settings:has(#settings-tab-appearance[aria-selected=true]) #open-game-folder {display:none}
 .settings-tabs .workshop-category strong {font-size: 14px}
 #settings.settings-page {height: auto}
 html {background: #0d0d0d}
