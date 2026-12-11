@@ -9,7 +9,6 @@ Object.assign(window.SintetLanguageCatalog, {
  "Нагрузка по каталогу":["Catalog performance impact","Нагрузка по каталогу","Навантаження за каталогом","Impacto indicado no catálogo","Impacto según el catálogo"],
  "Тип визуального проекта":["Visual project type","Тип визуального проекта","Тип візуального проєкту","Tipo de projeto visual","Tipo de proyecto visual"],
  "Подборки под стиль игры":["Picks by play style","Подборки под стиль игры","Добірки за стилем гри","Seleções por estilo de jogo","Selecciones por estilo de juego"],
- "Четыре стиля на сегодня · обновляются в полночь":["Four play styles for today · refreshes at midnight","Четыре стиля на сегодня · обновляются в полночь","Чотири стилі на сьогодні · оновлюються опівночі","Quatro estilos para hoje · mudam à meia-noite","Cuatro estilos para hoy · cambian a medianoche"],
  "Для слабых ПК":["For low-end PCs","Для слабых ПК","Для слабких ПК","Para computadores modestos","Para PC modestos"],
  "Хоррор с друзьями":["Horror with friends","Хоррор с друзьями","Горор із друзями","Terror com amigos","Terror con amigos"],
  "Ванилла+ без перегруза":["Lightweight Vanilla+","Ванилла+ без перегруза","Легка Vanilla+","Vanilla+ leve","Vanilla+ ligero"],
