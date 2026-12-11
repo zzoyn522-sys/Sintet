@@ -542,8 +542,6 @@
   const summary = q('#trends-server-summary');
   if (summary) summary.textContent = `${serverNumber(available.length)} ${t('серверов сейчас онлайн')}`;
   const updated = q('#trends-server-updated');
-  const sourceLink = q('#trends-server-source-link');
-  if (sourceLink && serverPayload?.cite) sourceLink.textContent = new URL(serverPayload.cite).hostname;
   if (updated && serverPayload?.generated_at) {
    const date = new Date(serverPayload.generated_at);
    updated.textContent = `${t('Данные обновлены')} ${new Intl.DateTimeFormat(document.documentElement.lang || navigator.language || 'ru',{hour:'2-digit',minute:'2-digit'}).format(date)}`;
@@ -667,13 +665,6 @@
  serverPage.type = 'button';
  serverPage.onclick = () => showView('servers');
  q('[data-trends-section="servers"] .trends-section-heading > div').append(serverPage);
- q('#trends-server-source-link').onclick = async () => {
-  try {
-   const cite = new URL(serverPayload?.cite || 'https://minecraftservers.gg/russian-servers');
-   if (cite.protocol !== 'https:' || !serverHosts.includes(cite.hostname)) throw new Error(t('Недопустимая ссылка'));
-   await api().OpenWorkshopAuthorLink(cite.href);
-  } catch (error) { window.toast?.(String(error?.message || error)); }
- };
  screen.querySelectorAll('.trends-tab').forEach(button=>button.onclick=()=>showView(button.dataset.trendsView));
  screen.querySelectorAll('[data-trends-source]').forEach(button=>button.onclick=()=>{
   showView('mods',false);

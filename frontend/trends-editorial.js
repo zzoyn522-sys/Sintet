@@ -4,7 +4,11 @@
   {title:'Для слабых ПК',projects:['fabulously-optimized','simply-optimized-reloaded']},
   {title:'Хоррор с друзьями',projects:['multiplayer-mimic-horror','man-in-the-room']},
   {title:'Ванилла+ без перегруза',projects:['vplus','additive']},
-  {title:'Вокруг Create',projects:['create_plus','create-explore-ce']}
+  {title:'Вокруг Create',projects:['create_plus','create-explore-ce']},
+  {title:'Ферма и уют',projects:['homestead','the-farm']},
+  {title:'Ролевые приключения',projects:['prominence-2-fabric','medieval-mc-neoforge-mmc5']},
+  {title:'Выживание на островах',projects:['skyblock-challenge','sky-islands-legacy']},
+  {title:'Мир Cobblemon',projects:['cobblemon-fabric','cobbleverse']}
  ];
  const trackedMods = [
   {name:'Create',modrinth:'LNytGWDc',curseforge:'328085'},

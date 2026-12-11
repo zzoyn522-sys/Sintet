@@ -2,7 +2,12 @@
   justify-content: space-between;
   gap: 10px;
 }
-#rich-presence-toggle {
+.launch-settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.launch-settings-actions button {
   display: grid;
   place-items: center;
   flex: none;
@@ -10,16 +15,22 @@
   height: 33px;
   padding: 0;
   border-radius: 9px;
+}
+#rich-presence-toggle {
   color: #9bd3ae;
   background: #7fcca017;
   transition: background .16s, color .16s;
+}
+#trends-toggle {
+  color: var(--custom-text, #ddd);
+  background: var(--launcher-surface, #252525);
 }
 #rich-presence-toggle:hover,
 #rich-presence-toggle[aria-expanded="true"] {
   color: #b5edc8;
   background: #7fcca032;
 }
-#rich-presence-toggle svg,
+.launch-settings-actions svg,
 .presence-empty svg {
   width: 18px;
   height: 18px;

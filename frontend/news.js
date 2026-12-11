@@ -28,6 +28,7 @@
   workspace.classList.toggle('news-collapsed',newsHidden);
   workspace.classList.toggle('presence-open',presenceOpen);
   panel.inert = newsHidden;
+  toggle.inert = presenceOpen;
   presencePanel.inert = !presenceOpen;
   toggle.setAttribute('aria-expanded',String(!newsHidden));
   presenceToggle.setAttribute('aria-expanded',String(presenceOpen));
@@ -123,12 +124,6 @@
   move(event.key==='ArrowLeft'?-1:1);
  });
  toggle.onclick = () => {
-  if (presenceOpen) {
-   collapsed = false;
-   storage.set('newsCollapsed','false');
-   setPresence(false);
-   return;
-  }
   collapsed = !collapsed;
   applyLayout();
   storage.set('newsCollapsed',String(collapsed));

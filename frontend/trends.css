@@ -1,8 +1,4 @@
-#play-workspace>.trends-entry {position:absolute;z-index:2;top:var(--home-shortcut-top);right:0}
-.trends-entry {flex:none}
-#trends-toggle {display:flex;align-items:center;gap:6px;height:30px;padding:0 11px 0 7px;border-radius:9px;background:#252525;color:#eee;font-size:13px;font-weight:650;white-space:nowrap}
-#trends-toggle svg,#trends-back svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#trends-toggle {transition:none}
+#trends-back svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #trends-back:hover {background:#393939}
 .trends-heading-actions {display:flex;align-items:center;gap:7px}
 #trends-back {display:grid;place-items:center;width:34px;height:34px;border-radius:var(--button-radius,8px);background:var(--launcher-surface,#202020)}
@@ -97,9 +93,7 @@ html[data-launcher-panels] #trends .trends-sidebar {backdrop-filter:none}
 .trends-server-actions .trends-server-play {padding:6px 10px;border-radius:6px;background:#ededed;color:#151515;font-weight:650}
 .trends-server-actions .trends-server-play:hover {background:#d9d9d9}
 .trends-server-actions .trends-server-play:disabled {opacity:.55;cursor:wait}
-.trends-server-source {display:flex;align-items:center;gap:13px;flex:none;color:var(--custom-muted,#888);font-size:11px}
-.trends-server-source button {padding:6px 9px;border-radius:6px;background:#222;color:#aaa;font-size:11px;font-weight:600}
-.trends-server-source button:hover {background:#303030;color:#eee}
+#trends-server-updated {flex:none;color:var(--custom-muted,#888);font-size:11px}
 .trends-server-more {display:block;min-width:150px;margin:15px auto 0;padding:9px 14px;border-radius:7px;background:#242424;color:#ddd;font-size:12px;font-weight:600}
 .trends-server-more:hover {background:#303030;color:#fff}
 .trends-server-more[hidden] {display:none}
@@ -139,7 +133,7 @@ html[data-launcher-panels] #trends .trends-sidebar {backdrop-filter:none}
 .trends-project-open {font-size:11px}
 .trends-status {font-size:12px}
 .trends-news-grid {gap:16px}
-@media(max-width:580px) {.trends-page {gap:12px}.trends-heading h1 {font-size:19px}.trends-heading p {font-size:11px}.trends-section-heading {align-items:flex-start;flex-direction:column}.trends-server-source {align-self:flex-start}.trends-cards,.trends-server-grid,.trends-news-grid {grid-template-columns:1fr}.trends-project-card h3 {font-size:16px}.trends-server-card {min-height:184px}}
+@media(max-width:580px) {.trends-page {gap:12px}.trends-heading h1 {font-size:19px}.trends-heading p {font-size:11px}.trends-section-heading {align-items:flex-start;flex-direction:column}#trends-server-updated {align-self:flex-start}.trends-cards,.trends-server-grid,.trends-news-grid {grid-template-columns:1fr}.trends-project-card h3 {font-size:16px}.trends-server-card {min-height:184px}}
 
 /* Overview follows the Workshop layout, with artwork above the project rows. */
 .trends-layout {display:grid;grid-template-columns:185px minmax(0,1fr);gap:20px;flex:1;min-height:0}
@@ -215,8 +209,7 @@ html[data-launcher-panels] #trends .trends-sidebar {backdrop-filter:none}
 .trends-scroll[data-view=overview] [data-trends-section=servers] .trends-section-heading {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;margin-bottom:5px}
 .trends-scroll[data-view=overview] [data-trends-section=servers] .trends-section-heading>div:first-child {display:contents}
 .trends-scroll[data-view=overview] [data-trends-section=servers] h2 {font-size:15px}
-.trends-scroll[data-view=overview] .trends-server-source {grid-column:1/-1;font-size:10px;flex-wrap:wrap;gap:4px 8px}
-.trends-scroll[data-view=overview] .trends-server-source button {background:none;padding:0;font-size:10px}
+.trends-scroll[data-view=overview] #trends-server-updated {grid-column:1/-1;font-size:10px}
 .trends-server-overview-link {display:none}
 .trends-scroll[data-view=overview] .trends-server-overview-link {display:block;padding:0;background:none;color:var(--custom-muted,#aaa);font-size:11px;white-space:nowrap}
 .trends-scroll[data-view=overview] [data-trends-section=news] .trends-section-heading p {display:none}
