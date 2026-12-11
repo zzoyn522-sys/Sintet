@@ -3,7 +3,8 @@
 .trends-heading-actions {display:flex;align-items:center;gap:7px}
 #trends-back {display:grid;place-items:center;width:34px;height:34px;border-radius:var(--button-radius,8px);background:var(--launcher-surface,#202020)}
 .trends-page {display:flex;flex-direction:column;gap:14px;height:100%;min-height:0;max-width:1420px;margin:0 auto;overflow:hidden;color:var(--custom-text,#ededed)}
-body>main:has(>#trends:not(.hidden)) {overflow:hidden}
+body>main:has(>#trends:is(:not(.hidden),.trends-leaving)) {position:relative;overflow:hidden}
+#trends.trends-leaving {display:flex!important;position:absolute;z-index:2;margin:0;pointer-events:none}
 #trends :where(button,.trends-project-card) {transition:none}
 html[data-launcher-panels] #trends .trends-sidebar {backdrop-filter:none}
 .trends-heading {display:flex;align-items:center;justify-content:space-between;gap:18px;flex:none}

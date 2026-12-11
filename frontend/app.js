@@ -3,6 +3,7 @@ const $=s=>document.querySelector(s);
 document.addEventListener('dragstart', event => event.preventDefault());
 const storage={get(k,f){try{return localStorage.getItem('sintet.'+k)??f}catch{return f}},set(k,v){try{localStorage.setItem('sintet.'+k,v)}catch{}}};
 let pageTransition;
+let leavingTrends;
 const navTabs = [...document.querySelectorAll('.top-navigation .nav[data-page]')];
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const quickPages = ['screenshots','trends'];
@@ -11,6 +12,17 @@ const pageOrder = id => {
  const tab = navTabs.findIndex(button => button.dataset.page === id);
  return tab >= 0 ? tab : navTabs.length + quickPages.indexOf(id);
 };
+function clearPageMotion() {
+ pageTransition?.cancel();
+ pageTransition = null;
+ if (!leavingTrends) return;
+ leavingTrends.classList.remove('trends-leaving');
+ leavingTrends.inert = false;
+ leavingTrends.style.removeProperty('inset');
+ leavingTrends.style.removeProperty('width');
+ leavingTrends.style.removeProperty('height');
+ leavingTrends = null;
+}
 function page(id) {
  const target = document.getElementById(id);
  if (!target?.classList.contains('page')) return;
@@ -19,15 +31,42 @@ function page(id) {
  const changed = target.classList.contains('hidden');
  if (!quickPages.includes(id)) lastPrimaryPage = id;
  const from = pageOrder(currentId), to = pageOrder(id);
+ const motion = changed && !reduceMotion.matches;
+ const exit = motion && currentId === 'trends' ? {
+  translate:getComputedStyle(current).translate,
+  top:current.offsetTop,left:current.offsetLeft,width:current.offsetWidth,height:current.offsetHeight
+ } : null;
+ if (changed) clearPageMotion();
  document.querySelectorAll('.page').forEach(view => view.classList.toggle('hidden',view !== target));
  document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active',button.dataset.page === id));
  document.querySelector('#screenshots-toggle')?.setAttribute('aria-pressed',String(id === 'screenshots'));
  document.querySelector('#trends-toggle')?.setAttribute('aria-expanded',String(id === 'trends'));
- if (!changed) return;
- pageTransition?.cancel();
+ if (!motion) return;
+ if (exit) {
+  leavingTrends = current;
+  current.classList.add('trends-leaving');
+  current.inert = true;
+  current.style.inset = `${exit.top}px auto auto ${exit.left}px`;
+  current.style.width = `${exit.width}px`;
+  current.style.height = `${exit.height}px`;
+  const animation = current.animate([
+   {translate:exit.translate,opacity:1},
+   {translate:`${Math.min(exit.width,640)}px 0`,opacity:0}
+  ],{duration:240,easing:'cubic-bezier(.42,0,.8,.6)'});
+  pageTransition = animation;
+  animation.onfinish = () => { if (pageTransition === animation) clearPageMotion(); };
+  return;
+ }
+ if (id === 'trends') {
+  pageTransition = target.animate([
+   {translate:`${Math.min(target.offsetWidth,640)}px 0`},
+   {translate:'none'}
+  ],{duration:380,easing:'cubic-bezier(.22,.8,.24,1)'});
+  return;
+ }
  // Opacity below 1 makes the page a new backdrop root, so its glass
  // panels can no longer sample the launcher background during the slide.
- if (id !== 'trends' && currentId !== 'trends' && from >= 0 && to >= 0 && from !== to && !reduceMotion.matches && target.animate) {
+ if (from >= 0 && to >= 0 && from !== to && target.animate) {
   const offset = id === 'screenshots' ? '0 -18px' : `${Math.sign(to - from) * 18}px 0`;
   pageTransition = target.animate([
    {translate:offset},
@@ -37,7 +76,7 @@ function page(id) {
 }
 window.SintetPage = page;
 window.SintetReturnToPage = () => page(lastPrimaryPage);
-reduceMotion.addEventListener('change',event=>{if(event.matches) pageTransition?.cancel()});
+reduceMotion.addEventListener('change',event=>{if(event.matches) clearPageMotion()});
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>page(b.dataset.page));
 document.addEventListener('keydown', event => {
  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;

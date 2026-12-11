@@ -5,8 +5,8 @@ import {catalogDescription,catalogText} from './data/workshop-translation.js';
  const screen = q('#trends');
  const toggle = q('#trends-toggle');
  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
- let opening;
- reducedMotion.addEventListener('change',event=>{if(event.matches) opening?.cancel();});
+ let viewMotion;
+ reducedMotion.addEventListener('change',event=>{if(event.matches) viewMotion?.cancel();});
  q('#trends-server-cards').after(q('#trends-servers-status'));
  const cache = new Map(), pending = new Map();
  const renderedProjects = new Map();
@@ -624,7 +624,16 @@ import {catalogDescription,catalogText} from './data/workshop-translation.js';
   screen.querySelectorAll('[data-trends-section]').forEach(section=>{
    section.hidden = view === 'overview' ? ['modpacks','visuals'].includes(section.dataset.trendsSection) : section.dataset.trendsSection !== view;
   });
-  if (changed) scroll.scrollTop = 0;
+  if (changed) {
+   scroll.scrollTop = 0;
+   viewMotion?.cancel();
+   if (!reducedMotion.matches) {
+    viewMotion = scroll.animate([
+     {opacity:.55,translate:'8px 0'},
+     {opacity:1,translate:'none'}
+    ],{duration:170,easing:'cubic-bezier(.2,.75,.3,1)'});
+   }
+  }
   if (!load) return;
   if (view === 'overview') void loadOverview();
   else if (view === 'servers') void loadServers();
@@ -645,8 +654,6 @@ import {catalogDescription,catalogText} from './data/workshop-translation.js';
  function open() {
   if (!screen.classList.contains('hidden')) { close(); return; }
   window.SintetPage?.('trends');
-  opening?.cancel();
-  if (!reducedMotion.matches) opening = screen.animate([{translate:'min(100%, 640px) 0'},{translate:'0 0'}],{duration:380,easing:'cubic-bezier(.22,.8,.24,1)'});
   q('#trends-back').focus({preventScroll:true});
   screen.closest('main').scrollTop = 0;
   showView(currentView);
@@ -658,7 +665,8 @@ import {catalogDescription,catalogText} from './data/workshop-translation.js';
  }
  function close() {
   clearTimeout(themeTimer);
-  opening?.cancel();
+  clearInterval(serverTimer);
+  viewMotion?.cancel();
   window.SintetPage?.('home');
   toggle.focus({preventScroll:true});
  }
