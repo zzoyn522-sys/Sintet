@@ -452,7 +452,7 @@ import {catalogDescription,catalogText} from './data/workshop-translation.js';
   return ['en','es','de','pt','fr','ru','tr'].includes(code) ? code : '';
  };
  const serverNumber = value => new Intl.NumberFormat(document.documentElement.lang || navigator.language || 'ru').format(value || 0);
- const serverHosts = ['minecraftservers.gg','minecraft-java-servers.com','fly-monitoring.net'];
+ const serverHosts = ['minecraftservers.gg','minecraft-java-servers.com','fly-monitoring.net','mclist.ru','monitoringminecraft.com'];
  function serverMode(value) {
   const labels = {survival:'Выживание',minigames:'Мини-игры',skyblock:'Скайблок',creative:'Креатив',pvp:'PvP',rpg:'RPG',parkour:'Паркур',vanilla:'Ванильный'};
   const label = labels[String(value || '').toLowerCase()];
