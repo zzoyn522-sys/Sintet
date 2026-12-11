@@ -28,7 +28,8 @@ function page(id) {
  // Opacity below 1 makes the page a new backdrop root, so its glass
  // panels can no longer sample the launcher background during the slide.
  if (from >= 0 && to >= 0 && from !== to && target.animate) {
-  const offset = quickPages.includes(id) ? '0 -18px' : `${Math.sign(to - from) * 18}px 0`;
+  const direction = id === 'trends' ? 1 : Math.sign(to - from);
+  const offset = id === 'screenshots' ? '0 -18px' : `${direction * 18}px 0`;
   pageTransition = target.animate([
    {translate:offset},
    {translate:'none'}
