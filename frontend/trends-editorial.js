@@ -3,69 +3,134 @@
  // Each consecutive group of four mixes different kinds of gameplay.
  const themes = [
   {title:'Стимпанк',projects:['steam-punk','steampunk']},
+  {title:'Дирижабли и полёты',projects:['aeroscapes','create-aeronautics-expanded']},
   {title:'Зомби-апокалипсис',projects:['zombie-apocalypse-reborn','day-of-the-dead-zombie-apocalypse']},
+  {title:'Свободное приключение в духе Zelda',projects:['true-calamity','hyrule-reborn']},
+
   {title:'Большой город',projects:['bmtr','minecraftcity']},
+  {title:'Электроника и код',projects:['helloworldcc','create-computers-aeronautics']},
   {title:'Мир Cobblemon',projects:['cobblemon-fabric','cobbleverse']},
+  {title:'Походы викингов',projects:['vikings-httyd','emberfall-viking-modpack']},
 
   {title:'Вокруг Create',projects:['create_plus','create-explore-ce']},
+  {title:'Фабрики Mekanism',projects:['mekanism-create','draconicmekanism']},
   {title:'Хоррор с друзьями',projects:['multiplayer-mimic-horror','man-in-the-room']},
+  {title:'Путь самурая',projects:['jinkaizenns-samurais','sengoku-legends']},
+
   {title:'Ферма и уют',projects:['homestead','the-farm']},
+  {title:'Умные склады',projects:['create-too-many-addons','more-mods-with-avaritia']},
   {title:'Ролевые приключения',projects:['prominence-2-fabric','medieval-mc-neoforge-mmc5']},
+  {title:'Дикий Запад',projects:['western-frontier','inthewest']},
 
   {title:'Путешествия в космос',projects:['ad-astra-remastered','the-ultimate-space-exploration-project']},
+  {title:'Логистика и конвейеры',projects:['clw','create-strongbox']},
   {title:'Выживание на островах',projects:['skyblock-challenge','sky-islands-legacy']},
+  {title:'Мифы Древней Греции',projects:['ambrosia-modpack','ef-trojan-war']},
+
   {title:'Мир динозавров',projects:['dinosaurs-extinction-park','prehistoric-world-modpack']},
+  {title:'Поездки за рулём',projects:['cars-and-plane','creative-chaos-guns-cars-blocks']},
   {title:'Декор и интерьеры',projects:['more-decorations','decoration-perfomance']},
+  {title:'Вампиры и оборотни',projects:['vampires-werewolfs-and-hunters','vampirereborn']},
 
   {title:'Сложные цепочки GregTech',projects:['gregtech-ceu-with-optimization','gregtech-pack-forge']},
+  {title:'Торнадо и грозы',projects:['tornado-alley-protomanlys-weather','weather-extreme']},
   {title:'Вечная зима',projects:['100-days-winter-survival-hardcore','eternal-winter-frozen-survival']},
+  {title:'Верховая езда',projects:['homestead-horses','horse-upgrades-girlcoolkidy123450']},
+
   {title:'Ведьмовство',projects:['saphs-witchcraft','elden-witchcraft']},
+  {title:'Приключения в джунглях',projects:['amazon-rainforest-survival','voyages-prehistoric-jungle']},
   {title:'Тихая рыбалка',projects:['floatfishing','the-fishing-pack']},
+  {title:'Свой зоопарк',projects:['zoo-craft','the-zoo-mc-modpack']},
 
   {title:'Железные дороги',projects:['create-trains-trams','all-the-trains-mtr']},
+  {title:'Тропический отпуск',projects:['tropicaland','platano-tropical-adventure']},
   {title:'Пиратские приключения',projects:['piratescraft','pirates-domain']},
+  {title:'Деревня в духе Stardew Valley',projects:['society-sunlit-valley','stardew-village-3']},
+
   {title:'Битвы с боссами',projects:['all-the-bosses','dungeons-and-bosses']},
+  {title:'Плоский мир',projects:['superflat-create','curseds-superflat-expansion-modpack']},
   {title:'Ванилла+ без перегруза',projects:['vplus','additive']},
+  {title:'Жизнь в ритме Animal Crossing',projects:['time-synced','oakleaf']},
 
   {title:'Магия и технологии',projects:['techmagic','wc-tech-magic']},
+  {title:'Начни с одного чанка',projects:['chunklock-modpack','chunkbound']},
   {title:'Выживание в пустыне',projects:['thrites-desert-survival','desert_wastelands']},
+  {title:'Уютные зимние каникулы',projects:['winterlands','winter-wonderland']},
+
   {title:'Колония с нуля',projects:['minecolonies-plus','minecolonies-extra']},
+  {title:'Расширяющаяся граница мира',projects:['neoterra','border-survival-persisting-worlds']},
   {title:'Новые биомы',projects:['biomes-beyond','all-the-biomes-youll-go']},
+  {title:'Домик в сказочном лесу',projects:['lavendre','jarparzs-angel-gardens']},
 
   {title:'Автоматизация производства',projects:['automation','immersive-automation']},
+  {title:'Испытания Lucky Block',projects:['lucky-block-challenge','mods-for-lucky-block-race']},
   {title:'Кошмары в пещерах',projects:['from-the-caves','caves-nightmares']},
+  {title:'Мебельная мастерская',projects:['decorative-buildpack','furniture-tech']},
+
   {title:'Охота на драконов',projects:['dragon-realm','of-scales-and-claws']},
+  {title:'Жизнь кочевника',projects:['minecraft-nomad','nomadic-style']},
   {title:'Кулинарные эксперименты',projects:['cinematic-cooking','ultra-cooking']},
+  {title:'Ролевые королевства',projects:['mystical-medieval-roleplay','conquest-of-dragonserk-modpack']},
 
   {title:'Схемы из редстоуна',projects:['redstoned','rso']},
+  {title:'Мир без спешки',projects:['aksus-peaceful-gameplay-pack','peaceful-world']},
   {title:'Один блок',projects:['one-block-modpack','better-oneblock']},
+  {title:'Торговля и экономика',projects:['j3-create','farmers-paradise']},
+
   {title:'Подземелья и добыча',projects:['spells-swords-and-dungeons-forge','mc-java-x-mc-dungeons']},
+  {title:'Бесконечные коридоры Backrooms',projects:['backroomsff','into-the-backrooms-found-footage']},
   {title:'Питомцы и звери',projects:['more-animals','alders-animals-world']},
+  {title:'Прокачка и деревья навыков',projects:['swords-and-skills','chronicles-of-the-lost-lands']},
 
   {title:'Индустриальное ретро',projects:['factory-revival','techno']},
+  {title:'Легенда о Хиробрине',projects:['herobrine-is-real','alpha-herobrine']},
   {title:'Выживание в океане',projects:['endless-ocean-survival','abandoned-rig']},
+  {title:'Перестраиваем Край',projects:['1.22-the-end-update','end-progression-bosses']},
+
   {title:'Расы и способности',projects:['osmp','new-origins']},
+  {title:'Аномалии фонда SCP',projects:['the-scp','scp-foundation']},
   {title:'Для слабых ПК',projects:['fabulously-optimized','simply-optimized-reloaded']},
+  {title:'Археология и раскопки',projects:['fossils-archeology-unearthed','fossils-archeology-plus']},
 
   {title:'Цветочная магия Botania',projects:['botania-plus-plus','build-with-botania-and-create']},
+  {title:'Тёмные глубины',projects:['eclipsed-depths-the-ultimate-deep-dark-experience','wisps-deep-dark']},
   {title:'Мир паразитов',projects:['100-days-spores-infection-out-breaks','parasite']},
+  {title:'Путешествия на ТАРДИС',projects:['tardis-universe-modpack','adventures-of-the-tardis']},
+
   {title:'Средневековая стройка',projects:['medieval-heaven','herbstlande']},
+  {title:'Нашествие скалка',projects:['sculk-horde-survival','evolved-sculk-apocalypse']},
   {title:'Небесное царство Aether',projects:['aether-enhanced','aetherplus']},
+  {title:'Путешествия по измерениям',projects:['dimensional','dimensional-drift-realms-beyond']},
 
   {title:'Экспертное производство',projects:['foundation-expert','the-answer-beyond-expert']},
+  {title:'Тренировка PvP',projects:['theobalds-pvp-map','fogpvp-crystal-pvp-modpack']},
   {title:'Хардкорное выживание',projects:['ultra-hardcore','better-than-wolves-hardcore-plus']},
+  {title:'Спидран',projects:['speedrun','minecraftspeedrunning']},
+
   {title:'Бои в стиле Souls',projects:['eternal-trail','rabbits-soulslike-rpg']},
+  {title:'Вечер BedWars',projects:['bwp','enhanced-bedwars']},
   {title:'Инструменты строителя',projects:['tools-for-builders','buildersessentials']},
+  {title:'Minecraft в VR',projects:['vr-starter-pack','vivecraft-plus']},
 
   {title:'Заклинания Ars Nouveau',projects:['create-nouveau','create-x-ars-nouveau']},
+  {title:'Охота на беглеца',projects:['manhuntpack','manhunt-modpack']},
   {title:'В глубинах океана',projects:['subnautica-in-mc','no-mans-sea']},
+  {title:'Игра с геймпадом',projects:['controllercraft','optimized-for-controllers']},
+
   {title:'Заброшенные поселения и деревни',projects:['better_villages','villages-vindicators-ii']},
+  {title:'Трассы для паркура',projects:['castle-exaroton-parkour-challenge','moon-exaroton-parkour-challenge']},
   {title:'Назад к старому Minecraft',projects:['so-retro','retro-style']},
+  {title:'Съёмка и монтаж',projects:['cinematic-pack','create-cinematic']},
 
   {title:'Научная фантастика',projects:['star-factory','sci-fantasy-mc']},
+  {title:'Загадки и головоломки',projects:['creative-co-operation','lumegrins-advent-masiks-puzzle-dungeon']},
   {title:'Жизнь под землёй',projects:['underworld-smp-modpack','cavestone']},
+  {title:'Превращаем мир в мультфильм',projects:['cams-cartoonied','cartoonmc']},
+
   {title:'Тёмное фэнтези',projects:['the-dark-fantasy','dark-fantasy']},
-  {title:'Новое поколение миров',projects:['vanila_world_reloaded','better-world-generation']}
+  {title:'Побег из комнаты',projects:['project-cure','fishs-create-a-halloween-escape-room']},
+  {title:'Новое поколение миров',projects:['vanila_world_reloaded','better-world-generation']},
+  {title:'Реалистичное выживание',projects:['realistic-survival','realismcraft']}
  ];
  const trackedMods = [
   {name:'Create',modrinth:'LNytGWDc',curseforge:'328085'},
