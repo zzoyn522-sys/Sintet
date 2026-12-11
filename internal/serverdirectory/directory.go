@@ -15,6 +15,7 @@ import (
 
 const javaEndpoint = "https://minecraft-java-servers.com/api/v1/servers?online=true&per_page=100"
 const fallbackEndpoint = "https://minecraftservers.gg/api/v1/servers?edition=java&limit=500"
+const workerEndpoint = "https://sintet-server-directory.zzoyn522.workers.dev/servers"
 
 type Server struct {
 	Name        string   `json:"name"`
@@ -27,6 +28,8 @@ type Server struct {
 	Version     string   `json:"version"`
 	URL         string   `json:"url"`
 	Description string   `json:"description,omitempty"`
+	Region      string   `json:"region,omitempty"`
+	Cracked     *bool    `json:"cracked"`
 }
 
 type Listing struct {
@@ -50,6 +53,10 @@ type javaServer struct {
 }
 
 func Fetch(ctx context.Context) (Listing, error) {
+	var edge Listing
+	if err := read(ctx, workerEndpoint, &edge); err == nil && !edge.GeneratedAt.IsZero() && len(edge.Servers) > 0 {
+		return edge, nil
+	}
 	listing, primaryErr := fetchJavaDirectory(ctx)
 	if primaryErr == nil {
 		return listing, nil

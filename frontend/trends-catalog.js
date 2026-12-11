@@ -1,4 +1,9 @@
 Object.assign(window.SintetLanguageCatalog, {
+ "Регион серверов":["Server region","Регион серверов","Регіон серверів","Região dos servidores","Región de servidores"],
+ "СНГ":["CIS","СНГ","СНД","CEI","CEI"],
+ "Без лицензии":["No license required","Без лицензии","Без ліцензії","Sem licença","Sin licencia"],
+ "По этому фильтру серверов нет":["No servers match this filter","По этому фильтру серверов нет","За цим фільтром серверів немає","Nenhum servidor corresponde ao filtro","Ningún servidor coincide con el filtro"],
+ "Для этого сервера выбери аккаунт Microsoft с Minecraft Java или сервер с отметкой «Без лицензии»":["Select a Microsoft account with Minecraft Java, or choose a server marked No license required","Для этого сервера выбери аккаунт Microsoft с Minecraft Java или сервер с отметкой «Без лицензии»","Вибери акаунт Microsoft із Minecraft Java або сервер із позначкою «Без ліцензії»","Seleciona uma conta Microsoft com Minecraft Java ou um servidor sem licença","Elige una cuenta Microsoft con Minecraft Java o un servidor sin licencia"],
  "Шейдеры и визуал":["Shaders & visuals","Шейдеры и визуал","Шейдери й оформлення","Shaders e visuais","Shaders y visuales"],
  "Галереи проектов и категории нагрузки от каталога":["Project galleries and catalog performance labels","Галереи проектов и категории нагрузки от каталога","Галереї проєктів і категорії навантаження з каталогу","Galerias dos projetos e categorias de desempenho do catálogo","Galerías de proyectos y categorías de rendimiento del catálogo"],
  "Нагрузка по каталогу":["Catalog performance impact","Нагрузка по каталогу","Навантаження за каталогом","Impacto indicado no catálogo","Impacto según el catálogo"],

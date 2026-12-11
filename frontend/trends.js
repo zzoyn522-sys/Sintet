@@ -2,24 +2,9 @@
  const q = selector => document.querySelector(selector);
  const screen = q('#trends');
  const toggle = q('#trends-toggle');
- const workspace = q('#play-workspace');
- const homeEntry = q('#trends-home-entry');
  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
  let opening;
  reducedMotion.addEventListener('change',event=>{if(event.matches) opening?.cancel();});
- function placeHomeEntry() {
-  const presence = workspace.classList.contains('presence-open');
-  const newsCollapsed = workspace.classList.contains('news-collapsed');
-  if (presence) {
-   const heading = q('.presence-heading-actions');
-   if (homeEntry.parentElement !== heading) heading.prepend(homeEntry);
-  } else if (!newsCollapsed) {
-   const headingToggle = q('#rich-presence-toggle');
-   if (homeEntry.parentElement !== headingToggle.parentElement) headingToggle.before(homeEntry);
-  } else if (homeEntry.parentElement !== workspace) workspace.prepend(homeEntry);
- }
- new MutationObserver(placeHomeEntry).observe(workspace,{attributes:true,attributeFilter:['class']});
- placeHomeEntry();
  q('#trends-server-cards').after(q('#trends-servers-status'));
  const cache = new Map(), pending = new Map();
  const renderedProjects = new Map();
@@ -28,6 +13,15 @@
  let visualKind = 'shaders';
  const editorial = window.SintetTrendsEditorial;
  const serverCards = new Map();
+ let serverRegion = storage.get('trends.serverRegion','all');
+ let offlineOnly = storage.get('trends.offlineOnly','false') === 'true';
+ if (!['all','cis','eu'].includes(serverRegion)) serverRegion = 'all';
+ const preferredRegion = () => {
+  const country = new Intl.Locale(navigator.language || 'en-US').maximize().region;
+  if (['RU','BY','KZ','AM','AZ','KG','MD','TJ','TM','UZ','GE','UA'].includes(country)) return 'cis';
+  if (['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','GB','CH','IS','LI','NO','RS'].includes(country)) return 'eu';
+  return 'global';
+ };
  const featuredProjects = [
   {kind:'modpacks',title:'Сборка за последние 7 дней',empty:'За последние 7 дней новых сборок нет'},
   {kind:'shaders',title:'Шейдеры за последние 7 дней',empty:'За последние 7 дней новых шейдеров нет'}
@@ -437,7 +431,7 @@
   return ['en','es','de','pt','fr','ru','tr'].includes(code) ? code : '';
  };
  const serverNumber = value => new Intl.NumberFormat(document.documentElement.lang || navigator.language || 'ru').format(value || 0);
- const serverHosts = ['minecraftservers.gg','minecraft-java-servers.com'];
+ const serverHosts = ['minecraftservers.gg','minecraft-java-servers.com','fly-monitoring.net'];
  function serverMode(value) {
   const labels = {survival:'Выживание',minigames:'Мини-игры',skyblock:'Скайблок',creative:'Креатив',pvp:'PvP',rpg:'RPG',parkour:'Паркур',vanilla:'Ванильный'};
   const label = labels[String(value || '').toLowerCase()];
@@ -476,6 +470,7 @@
    (server.gamemodes || []).slice(0,3).forEach(mode=>modes.append(text('span','',serverMode(mode))));
    if (server.version && !modes.childElementCount) modes.append(text('span','',server.version));
    if (!modes.childElementCount) modes.append(text('span','',t('Java Edition')));
+   if (server.cracked === true) modes.append(text('span','',t('Без лицензии')));
    title.append(nameRow,modes);
    const live = text('span','trends-server-live');
    live.append(text('span','trends-server-online-dot'),document.createTextNode(''));
@@ -521,7 +516,9 @@
  }
  function renderServers() {
   const cards = q('#trends-server-cards');
-  const shown = serverItems.slice(0,serverVisibleCount);
+  const available = serverItems.filter(server=>(serverRegion === 'all' || server.region === serverRegion) && (!offlineOnly || server.cracked === true));
+  const shown = available.slice(0,serverVisibleCount);
+  q('#trends-server-no-matches').hidden = !serverItems.length || !!available.length;
   const visible = new Set(shown.map(server=>server.address));
   for (const [address, entry] of serverCards) {
    if (visible.has(address)) continue;
@@ -530,7 +527,7 @@
   }
   let cursor = cards.firstElementChild;
   for (const server of shown) {
-   const key = JSON.stringify([server.name,server.gamemodes,server.version,server.description,server.url]);
+   const key = JSON.stringify([server.name,server.gamemodes,server.version,server.description,server.url,server.cracked]);
    let entry = serverCards.get(server.address);
    if (!entry || entry.key !== key) {
     if (entry?.card === cursor) cursor = cursor.nextElementSibling;
@@ -543,7 +540,7 @@
    cursor = entry.card.nextElementSibling;
   }
   const summary = q('#trends-server-summary');
-  if (summary) summary.textContent = `${serverNumber(serverItems.length)} ${t('серверов сейчас онлайн')}`;
+  if (summary) summary.textContent = `${serverNumber(available.length)} ${t('серверов сейчас онлайн')}`;
   const updated = q('#trends-server-updated');
   const sourceLink = q('#trends-server-source-link');
   if (sourceLink && serverPayload?.cite) sourceLink.textContent = new URL(serverPayload.cite).hostname;
@@ -552,7 +549,7 @@
    updated.textContent = `${t('Данные обновлены')} ${new Intl.DateTimeFormat(document.documentElement.lang || navigator.language || 'ru',{hour:'2-digit',minute:'2-digit'}).format(date)}`;
   }
   const more = q('#trends-server-more');
-  more.hidden = serverVisibleCount >= serverItems.length;
+  more.hidden = serverVisibleCount >= available.length;
   if (!more.dataset.bound) {
    more.dataset.bound = 'true';
    more.onclick = () => { serverVisibleCount += 12; renderServers(); };
@@ -568,9 +565,11 @@
     if (!Array.isArray(payload?.servers)) throw new Error('Invalid server list');
     serverPayload = payload;
     const language = serverLanguage();
+    const region = preferredRegion();
     const sorted = payload.servers
      .filter(server=>server?.online === true && Number(server.players) > 0 && server.address && server.name)
-     .sort((a,b)=>Number(Boolean(b.languages?.includes(language)))-Number(Boolean(a.languages?.includes(language))) || Number(b.players)-Number(a.players));
+     .sort((a,b)=>Number(b.region === region)-Number(a.region === region) ||
+      Number(Boolean(b.languages?.includes(language)))-Number(Boolean(a.languages?.includes(language))) || Number(b.players)-Number(a.players));
     const byAddress = new Map(sorted.map(server=>[server.address,server]));
     const ordered = [];
     if (!force) {
@@ -626,7 +625,7 @@
   if (!screen.classList.contains('hidden')) { close(); return; }
   window.SintetPage?.('trends');
   opening?.cancel();
-  if (!reducedMotion.matches) opening = screen.animate([{translate:'48px 0'},{translate:'none'}],{duration:200,easing:'cubic-bezier(.2,.7,.3,1)'});
+  if (!reducedMotion.matches) opening = screen.animate([{translate:'min(100%, 640px) 0'},{translate:'0 0'}],{duration:380,easing:'cubic-bezier(.22,.8,.24,1)'});
   q('#trends-back').focus({preventScroll:true});
   screen.closest('main').scrollTop = 0;
   showView(currentView);
@@ -644,6 +643,26 @@
  toggle.onclick = open;
  q('#trends-back').onclick = close;
  q('#trends-refresh').onclick = () => void refresh();
+ const regionButtons = [...screen.querySelectorAll('[data-server-region]')];
+ const offlineFilter = q('#trends-offline-only');
+ function paintServerFilter() {
+  regionButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.serverRegion === serverRegion)));
+  offlineFilter.checked = offlineOnly;
+ }
+ regionButtons.forEach(button=>button.onclick=()=>{
+  serverRegion = button.dataset.serverRegion;
+  storage.set('trends.serverRegion',serverRegion);
+  serverVisibleCount = 12;
+  paintServerFilter();
+  renderServers();
+ });
+ offlineFilter.onchange = () => {
+  offlineOnly = offlineFilter.checked;
+  storage.set('trends.offlineOnly',String(offlineOnly));
+  serverVisibleCount = 12;
+  renderServers();
+ };
+ paintServerFilter();
  const serverPage = text('button','trends-server-overview-link',t('Все серверы')+' →');
  serverPage.type = 'button';
  serverPage.onclick = () => showView('servers');

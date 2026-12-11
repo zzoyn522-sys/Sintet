@@ -35,6 +35,8 @@ type App struct {
 	workshop           *workshop.Manager
 	avatarDB           *avatarDatabase
 	news               *newsFeed
+	trendsOffline      map[string]bool
+	trendsDirectoryAt  time.Time
 	authMu             sync.Mutex
 	profiles           *profileRoster
 	mu                 sync.RWMutex
@@ -273,6 +275,12 @@ func (a *App) LaunchServer(id, name, address string) error {
 	if _, _, err := launcher.ParseQuickPlayServer(address); err != nil {
 		return err
 	}
+	a.authMu.Lock()
+	err := a.checkServerLogin(address)
+	a.authMu.Unlock()
+	if err != nil {
+		return err
+	}
 	if linked, err := a.launchLinkedBuild(id, name, address); linked {
 		return err
 	}
@@ -299,6 +307,11 @@ func (a *App) launchSharedInstance(id, name string, destination launchDestinatio
 	}
 	a.authMu.Lock()
 	defer a.authMu.Unlock()
+	if destination.server != "" {
+		if err := a.checkServerLogin(destination.server); err != nil {
+			return err
+		}
+	}
 	if err := a.profileChangeAllowed(quickPlayPort > 0); err != nil {
 		return err
 	}
