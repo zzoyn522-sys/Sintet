@@ -3,21 +3,7 @@
 .trends-heading-actions {display:flex;align-items:center;gap:7px}
 #trends-back {display:grid;place-items:center;width:34px;height:34px;border-radius:var(--button-radius,8px);background:var(--launcher-surface,#202020)}
 .trends-page {display:flex;flex-direction:column;gap:14px;height:100%;min-height:0;max-width:1420px;margin:0 auto;overflow:hidden;color:var(--custom-text,#ededed)}
-body>main:has(>#trends:is(:not(.hidden),.trends-leaving)) {position:relative;overflow:hidden}
-#trends.trends-leaving {display:flex!important;position:absolute;z-index:2;margin:0;pointer-events:none}
-body>main:has(>#trends.trends-leaving)>.page:not(.hidden) {isolation:isolate}
-body>main:has(>#trends.trends-leaving)::after {
-  content:'';
-  position:absolute;
-  inset:0;
-  z-index:1;
-  pointer-events:none;
-  animation:trends-exit-background 280ms ease-out both;
-}
-@keyframes trends-exit-background {
-  0%,55% {backdrop-filter:blur(18px);background:rgba(9,9,9,.24)}
-  100% {backdrop-filter:blur(0);background:transparent}
-}
+body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 #trends :where(button,.trends-project-card) {transition:none}
 html[data-launcher-panels] #trends .trends-sidebar {backdrop-filter:none}
 .trends-heading {display:flex;align-items:center;justify-content:space-between;gap:18px;flex:none}
