@@ -29,7 +29,7 @@
  const week = 7 * 86400000;
  const featuredRefreshInterval = 60 * 60 * 1000;
  let currentView = 'overview', serverRequest = null, serverItems = [], serverPayload = null, serverUpdatedAt = 0, serverVisibleCount = 12;
- let featuresRequest, featuredCheckedAt = 0, serverTimer;
+ let featuresRequest, featuredCheckedAt = 0, serverTimer, themeTimer;
  const featuredPicks = new Map();
  const api = () => window.go?.main?.App;
  const t = value => window.SintetText?.translate(value) || value;
@@ -297,13 +297,18 @@
   return card;
  }
  async function loadThemes(force = false) {
-  const weekIndex = editorial.utcWeek(Date.now());
-  if (!force && cache.get('themes') === weekIndex) return;
-  if (pending.has('themes')) return pending.get('themes');
+  const {dayIndex,cycle,picks} = editorial.dailyThemes();
+  if (!force && cache.get('themes') === dayIndex) return;
+  const request = 'themes:'+dayIndex;
+  if (pending.has(request)) return pending.get(request);
   const grid = q('#trends-theme-cards');
+  if (grid.dataset.day !== String(dayIndex)) {
+   grid.replaceChildren();
+   grid.dataset.day = String(dayIndex);
+  }
   if (!grid.childElementCount) setStatus('themes','Загружаем подборку…');
-  const task = Promise.allSettled(editorial.themes.map(async theme=>{
-   const index = weekIndex % theme.projects.length;
+  const task = Promise.allSettled(picks.map(async theme=>{
+   const index = cycle % theme.projects.length;
    for (let i=0; i<theme.projects.length; i++) {
     try {
      const project = await api().ModDetails('modrinth',theme.projects[(index+i)%theme.projects.length]);
@@ -312,13 +317,25 @@
    }
    return null;
   })).then(results=>{
+   if (grid.dataset.day !== String(dayIndex)) return;
    const cards = results.flatMap(result=>result.status === 'fulfilled' && result.value ? [result.value] : []);
    if (cards.length) grid.replaceChildren(...cards);
-   if (cards.length === editorial.themes.length) cache.set('themes',weekIndex);
+   if (cards.length === picks.length) cache.set('themes',dayIndex);
    setStatus('themes',cards.length ? '' : 'Не удалось загрузить подборку',!cards.length);
-  }).finally(()=>pending.delete('themes'));
-  pending.set('themes',task);
+  }).finally(()=>pending.delete(request));
+  pending.set(request,task);
   return task;
+ }
+ function scheduleThemeRotation() {
+  clearTimeout(themeTimer);
+  if (currentView !== 'overview' || screen.classList.contains('hidden')) return;
+  const midnight = new Date();
+  midnight.setHours(24,0,0,0);
+  themeTimer = setTimeout(() => {
+   if (currentView !== 'overview' || screen.classList.contains('hidden')) return;
+   void loadThemes();
+   scheduleThemeRotation();
+  },Math.max(1,midnight.getTime()-Date.now()));
  }
  function majorCard(item, update) {
   const card = text('article','trends-major-card');
@@ -593,6 +610,7 @@
   const scroll = q('.trends-scroll');
   const changed = scroll.dataset.view !== view;
   currentView = view;
+  scheduleThemeRotation();
   scroll.dataset.view = view;
   screen.querySelectorAll('.trends-tab').forEach(button=>{
    const selected = button.dataset.trendsView === view;
@@ -634,6 +652,7 @@
   },serverRefreshInterval);
  }
  function close() {
+  clearTimeout(themeTimer);
   opening?.cancel();
   window.SintetPage?.('home');
   toggle.focus({preventScroll:true});
