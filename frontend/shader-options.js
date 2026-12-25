@@ -282,7 +282,10 @@ function filter() {
  status.textContent = found ? '' : 'Параметры не найдены.';
 }
 
-search.oninput = filter;
+search.oninput = () => {
+ layout.scrollTop = groups.scrollTop = 0;
+ filter();
+};
 preset.onchange = () => {
  const profile = preset.value !== '' && editor?.schema?.profiles?.[Number(preset.value)];
  if (profile) {
@@ -403,7 +406,7 @@ export async function openShaderOptions(api, context, item) {
    button.onclick = () => {
     activeGroup = index;
     search.value = '';
-    groups.scrollTop = 0;
+    layout.scrollTop = groups.scrollTop = 0;
     filter();
    };
    navigation.append(button);
@@ -417,7 +420,7 @@ export async function openShaderOptions(api, context, item) {
    section.append(heading, ...group.options.map(field));
    groups.append(section);
   });
-  groups.scrollTop = 0;
+  layout.scrollTop = groups.scrollTop = 0;
   const profiles = schema.profiles || [];
   q('#ws-shader-preset-label').hidden = !profiles.length;
   const placeholder = element('option', 'Выбрать');

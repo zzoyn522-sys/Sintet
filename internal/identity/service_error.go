@@ -18,6 +18,11 @@ type serviceError struct {
 	retryAt                time.Time
 }
 
+type serviceCooldown struct {
+	until  time.Time
+	status int
+}
+
 func (e *serviceError) Error() string { return e.message }
 func (e *serviceError) Unwrap() error { return e.cause }
 

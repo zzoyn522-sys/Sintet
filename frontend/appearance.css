@@ -36,6 +36,8 @@ html {background: #0d0d0d}
 #appearance-background::after {content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / var(--background-dim,.45))}
 html[data-launcher-font] {font-family: var(--launcher-font)}
 html[data-launcher-font] dialog {font-family: inherit}
+/* Primary system dialogs retain the original Sintet typography. */
+html[data-launcher-font] dialog.sintet-primary-modal {font-family: Inter, 'Segoe UI', sans-serif}
 html[data-launcher-accent] .primary {
   background: var(--launcher-accent);
   border-color: var(--launcher-accent);
@@ -94,7 +96,7 @@ html[data-launcher-theme="warm"] {background: #181210; --launcher-surface: #3025
 .appearance-library-header h2 svg {
   padding: 8px; border-radius: 9px; background: #ffffff0d; color: var(--launcher-accent, #ededed);
 }
-.appearance-library-header .soft-button {display: inline-flex; align-items: center; gap: 7px}
+.appearance-library-header .settings-action {display: inline-flex}
 .appearance-library-header svg,.appearance-slot svg:not(.appearance-slot-thumbnail) {
   flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor;
   stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
@@ -251,7 +253,7 @@ html[data-button-radius] :is(.nav,.primary,.soft-button,.ws-action,.settings-can
 
 .appearance-section-heading {display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:13px}
 #appearance-form .appearance-section-heading h2 {margin:0}
-#appearance-form .appearance-section-heading .soft-button {height:30px; padding:0 10px}
+#appearance-form .appearance-section-heading .settings-action {min-height:32px; padding-inline:10px}
 .appearance-heading-title {display:flex; align-items:center; flex-wrap:wrap; gap:14px}
 .appearance-depth-controls {margin-top:12px}
 .appearance-depth-controls > .appearance-panel-options {margin:4px 0 8px}
@@ -521,7 +523,7 @@ html[data-text-scale] #logs-dialog :where(pre,.journal-evidence code,.journal-ac
 }
 .overlay-preview-actions button {padding:9px 13px}
 .overlay-preview-stage {position:relative; overflow:hidden; margin:0 0 16px; border-radius:12px; background:#171717}
-#overlay-preview-canvas {display:block; width:100%; height:auto; transform:scaleY(-1); pointer-events:none}
+#overlay-preview-canvas {display:block; width:100%; height:auto; transform:scaleY(-1); touch-action:pan-y}
 #overlay-preview-status:not(:empty) {position:absolute; inset:0; display:grid; place-content:center; padding:14px; font-size:12px; color:var(--text-color,#ededed); background:#171717}
 .overlay-inherit-accent {display:flex; align-items:center; gap:8px; margin-bottom:14px}
 .overlay-appearance-heading {margin:18px 0 12px; padding-top:14px; border-top:1px solid rgb(255 255 255 / 8%); font-size:14px}
@@ -542,3 +544,46 @@ html[data-text-scale] #logs-dialog :where(pre,.journal-evidence code,.journal-ac
 .profile-wave-fields .appearance-element-colors label{display:grid;gap:7px}
 .profile-wave-fields .appearance-element-colors input[type=color]{height:39px;margin:0}
 #appearance-form .profile-wave-fields input[type=color]:disabled{opacity:.35;cursor:default}
+
+#appearance-pane-background .home-glow-setting {
+  position:relative;isolation:isolate;overflow:hidden;margin:14px 0 20px;min-height:58px;
+  background:#101010;color:#eee;padding:12px 14px;border-radius:var(--button-radius,10px)
+}
+#appearance-pane-background .home-glow-setting::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:url("assets/studio-light.svg") center 65%/cover;
+  opacity:var(--home-glow,1);filter:var(--home-boost,none)
+}
+
+
+#appearance-form .appearance-mascot {margin-top:18px;padding-top:16px;border-top:1px solid rgb(255 255 255 / 8%)}
+#appearance-form .appearance-mascot h3 {margin:0 0 4px;font-size:calc(14px * var(--text-scale,1));font-weight:650}
+#appearance-form .appearance-mascot-controls {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:10px
+}
+#appearance-form .appearance-mascot-controls > div {min-width:0}
+#appearance-form .appearance-mascot-controls select,#appearance-form .appearance-mascot-controls .s-select {width:100%}
+#appearance-form #appearance-mascot-animation-row[hidden] {display:none}
+
+#appearance-form #appearance-mascot-upload:not([hidden]) {
+  display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:14px
+}
+#appearance-mascot-preview {
+  width:72px;height:72px;object-fit:contain;border-radius:10px;background:rgb(0 0 0 / 20%)
+}
+#appearance-form #appearance-mascot-upload .preference-hint {margin:6px 0 0}
+#appearance-form #appearance-mascot-remove {margin-left:auto}
+#appearance-form #appearance-mascot-upload [hidden],
+#appearance-form .appearance-mascot-speed-grid label[hidden] {display:none}
+#appearance-form .appearance-mascot-speeds {
+  min-width:0;margin:14px 0 0;padding:0;border:0
+}
+#appearance-form .appearance-mascot-speeds[hidden] {display:none}
+#appearance-form .appearance-mascot-speeds legend {
+  margin:0 0 8px;padding:0;color:var(--custom-text,#ddd);font-size:calc(12px * var(--text-scale,1));font-weight:650
+}
+#appearance-form .appearance-mascot-speed-grid {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px 16px;max-width:700px
+}
+#appearance-form .appearance-mascot-speed-grid .appearance-range {margin:0}
+#appearance-form .appearance-mascot-speed-grid output {min-width:5ch;text-align:right;font-variant-numeric:tabular-nums}

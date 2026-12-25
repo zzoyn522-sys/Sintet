@@ -123,6 +123,7 @@
  document.querySelector('.launcher-invitations').append(turnNotice);
  const turnLobby=turnMeter(false),turnSettings=turnMeter(true);
  let shownTURNNotice=0,turnNoticeTimer,settingsUsageLoading=false,settingsUsageGeneration=0;
+ let settingsEntering=false,settingsUsagePending=false,settingsUsageDeferred=null,settingsUsageRefreshedAt=-Infinity;
  document.querySelector('#launcher-settings-social').append(turnSettings);
  function turnMeter(settings){
   const root=element(settings?'article':'section',settings?'preference-card wide turn-meter':'turn-meter turn-meter-lobby');
@@ -182,8 +183,17 @@
    }
   }
  }
- async function refreshSettingsTurn(){
-  if(!api()?.TurnUsage||settingsUsageLoading||turnSettings.getClientRects().length===0)return;
+ function applySettingsUsage(generation,usage,fallback=''){
+  if(generation!==settingsUsageGeneration)return;
+  if(settingsEntering){settingsUsageDeferred={generation,usage,fallback};return;}
+  updateTurnMeter(turnSettings,usage,fallback);
+  if(usage)settingsUsageRefreshedAt=performance.now();
+ }
+ async function refreshSettingsTurn(force=false){
+  if(settingsEntering){settingsUsagePending=settingsUsagePending||force;return;}
+  if(!api()?.TurnUsage||turnSettings.getClientRects().length===0)return;
+  if(settingsUsageLoading){settingsUsagePending=settingsUsagePending||force;return;}
+  if(!force&&performance.now()-settingsUsageRefreshedAt<2000)return;
   if(!state?.enabled){
    updateTurnMeter(turnSettings,null,'Выбери профиль для лобби');
    return;
@@ -192,17 +202,43 @@
   const generation=settingsUsageGeneration;
   try{
    const usage=await api().TurnUsage();
-   if(generation===settingsUsageGeneration)updateTurnMeter(turnSettings,usage);
+   applySettingsUsage(generation,usage);
   }catch{
-   if(generation===settingsUsageGeneration)updateTurnMeter(turnSettings,null,'Расход временно недоступен');
-  }finally{settingsUsageLoading=false}
+   applySettingsUsage(generation,null,'Расход временно недоступен');
+  }finally{
+   settingsUsageLoading=false;
+   if(settingsUsagePending&&!settingsEntering){settingsUsagePending=false;void refreshSettingsTurn(true);}
+  }
  }
- document.querySelector('#settings-nav').addEventListener('click',()=>requestAnimationFrame(refreshSettingsTurn));
- document.querySelector('#settings-tab-launcher').addEventListener('click',()=>requestAnimationFrame(refreshSettingsTurn));
+ window.addEventListener('sintet:pagechange',({detail})=>{
+  settingsEntering=detail.page==='settings';
+  if(!settingsEntering&&settingsUsageDeferred){settingsUsageDeferred=null;settingsUsageRefreshedAt=-Infinity;}
+ });
+ window.addEventListener('sintet:page-settled',({detail})=>{
+  if(detail.page!=='settings')return;
+  settingsEntering=false;
+  if(settingsUsageDeferred){
+   const {generation,usage,fallback}=settingsUsageDeferred;
+   settingsUsageDeferred=null;
+   applySettingsUsage(generation,usage,fallback);
+  }
+  const force=settingsUsagePending;
+  settingsUsagePending=false;
+  void refreshSettingsTurn(force);
+ });
+ document.querySelector('#settings-tab-launcher').addEventListener('click',()=>requestAnimationFrame(()=>refreshSettingsTurn()));
  window.addEventListener('sintet:identity',()=>{
   settingsUsageGeneration++;
-  updateTurnMeter(turnSettings,null,'Считаем расход…');
-  refresh();
+  settingsUsageDeferred=null;
+  settingsUsageRefreshedAt=-Infinity;
+  if(settingsEntering||settingsUsageLoading)settingsUsagePending=true;
+  applySettingsUsage(settingsUsageGeneration,null,'Считаем расход…');
+  const generation=settingsUsageGeneration;
+  void refresh().then(()=>{
+   if(generation!==settingsUsageGeneration)return;
+   if(settingsEntering)settingsUsagePending=true;
+   else if(!settingsUsageLoading)void refreshSettingsTurn();
+  },()=>{});
  });
  setInterval(refreshSettingsTurn,60000);
  updateTurnMeter(turnSettings,null,'Считаем расход…');
@@ -236,7 +272,7 @@
  offlineNotice.setAttribute('role','status');
  offlineNotice.hidden=true;
  panel.append(offlineNotice,tabs,friendPage,lobbyPage,lobbySettings);friendPage.append(tools,list);lobbyPage.append(footer);
- function selectTab(name){activeTab=name;const friends=name==='friends';friendPage.hidden=lobbySettingsOpen||!friends;lobbyPage.hidden=lobbySettingsOpen||friends;friendTab.setAttribute('aria-selected',String(friends));lobbyTab.setAttribute('aria-selected',String(!friends));friendTab.tabIndex=friends?0:-1;lobbyTab.tabIndex=friends?-1:0;}
+ function selectTab(name){activeTab=name;const friends=name==='friends';friendsTitle.textContent=friends?'Друзья':'Лобби';friendsCount.hidden=lobbySettingsOpen||!friends;friendPage.hidden=lobbySettingsOpen||!friends;lobbyPage.hidden=lobbySettingsOpen||friends;friendTab.setAttribute('aria-selected',String(friends));lobbyTab.setAttribute('aria-selected',String(!friends));friendTab.tabIndex=friends?0:-1;lobbyTab.tabIndex=friends?-1:0;}
  function setLobbySettings(open,focus=true){
   if(lobbySettingsOpen===open)return;
   lobbySettingsOpen=open;
@@ -245,7 +281,8 @@
   }
   panel.toggleAttribute('data-lobby-settings',open);
   lobbySettingsButton.setAttribute('aria-expanded',String(open));
-  lobbySettingsButton.hidden=friendsTitle.hidden=friendsMark.hidden=friendsCount.hidden=open;
+  lobbySettingsButton.hidden=friendsTitle.hidden=friendsMark.hidden=open;
+  friendsCount.hidden=open||activeTab!=='friends';
   lobbySettingsBack.hidden=lobbySettingsTitle.hidden=!open;
   if(focus){
    render();
@@ -287,9 +324,11 @@
   if(guideAccepted)open();else showGuide(open);
  }
  presence.querySelector('#presence-open-friends').onclick=()=>openSocialTab('friends');
- presence.querySelector('#presence-open-lobby').onclick=()=>openSocialTab('lobby');
+ const openLobbyPanel=()=>openSocialTab('lobby');
+ presence.querySelector('#presence-open-lobby').onclick=openLobbyPanel;
+ window.SintetOpenLobbyPanel=openLobbyPanel;
  presenceLogin.onclick=()=>document.querySelector('#account-button').click();
- footer.innerHTML='<div id="friends-room" class="friends-room" hidden><span>Код комнаты</span><button type="button" id="friends-copy-room"></button></div><button type="button" id="friends-host" class="friends-create-lobby">Создать комнату</button><form id="friends-join" class="friends-search"><input id="friends-code" placeholder="Код комнаты · 6 цифр" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required><button type="submit">Войти в лобби</button></form><p id="friends-connection" role="status"></p><div class="lobby-address-actions"><button type="button" id="friends-endpoint" hidden></button><button type="button" id="friends-auto-join" hidden><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2v12l10-6z"/></svg></button></div><p id="friends-error" role="alert"></p>';
+ footer.innerHTML='<div id="friends-room" class="friends-room" hidden><span>Код комнаты</span><button type="button" id="friends-copy-room"></button></div><button type="button" id="friends-host" class="friends-create-lobby">Создать комнату</button><form id="friends-join" class="friends-search"><input id="friends-code" aria-label="Код комнаты · 6 цифр" placeholder="Код комнаты · 6 цифр" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required><button type="submit">Войти в лобби</button></form><p id="friends-connection" role="status"></p><div class="lobby-address-actions"><button type="button" id="friends-endpoint" hidden></button><button type="button" id="friends-auto-join" hidden><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2v12l10-6z"/></svg></button></div><p id="friends-error" role="alert"></p>';
  footer.prepend(turnLobby);
  const lobbyWarning=element('details','lobby-profile-warning');
  const lobbyWarningButton=element('summary','');
@@ -673,11 +712,14 @@
  let lastPresenceView='';
  const musicCovers=new Map();
  const privacyDialog=element('dialog','presence-dialog');
+ privacyDialog.classList.add('presence-visibility');
  privacyDialog.setAttribute('aria-labelledby','presence-privacy-title');
  privacyDialog.innerHTML=`<form>
-  <header><h2 id="presence-privacy-title">Настройки видимости</h2><p>Sintet Rich Presence</p></header>
-  <label class="presence-switch"><span><strong>Режим невидимки</strong><small>Текущий статус, игра и музыка скрываются от друзей.</small></span><input type="checkbox" name="invisible" role="switch"></label>
-  <label class="presence-switch"><span><strong>Показывать музыку</strong><small>Друзья увидят трек из плеера Windows и его обложку.</small></span><input type="checkbox" name="shareMusic" role="switch"></label>
+  <header><h2 id="presence-privacy-title">Настройки видимости</h2></header>
+  <div class="visibility-options">
+  <label class="presence-switch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M9 5.5a10 10 0 0 1 3-.5c6 0 10 7 10 7a18 18 0 0 1-3 4M6 6.5A18 18 0 0 0 2 12s4 7 10 7a11 11 0 0 0 5.5-1.5M10 10a3 3 0 0 0 4 4"/></svg><span><strong>Режим невидимки</strong><small>Текущий статус, игра и музыка скрываются от друзей.</small></span><input type="checkbox" name="invisible" role="switch"></label>
+  <label class="presence-switch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="18" cy="15.5" rx="3" ry="2.5"/></svg><span><strong>Показывать музыку</strong><small>Друзья увидят трек из плеера Windows и его обложку.</small></span><input type="checkbox" name="shareMusic" role="switch"></label>
+  </div>
   <p class="presence-dialog-error" role="alert" hidden></p>
   <footer><button type="button" data-cancel>Отмена</button><button type="submit" class="primary">Сохранить</button></footer>
  </form>`;
@@ -830,28 +872,35 @@
   summary.setAttribute('aria-controls',reveal.id);
   const details=element('div','presence-details');
   const content=element('div','presence-detail-content');
+  const footer=element('div','presence-overview');
   if(totals){
-   const profile=element('div','presence-detail-profile');
-   const portrait=friendAvatar(account);portrait.classList.add('presence-portrait');
    const totalsList=element('dl','presence-totals');
    for(const [label,time] of [['Всего в Minecraft',totals.minecraftMs],['Всего в лаунчере',totals.launcherMs]]){
     const stat=element('div','presence-total');
-    stat.append(element('dt','',label),element('dd','',totalPresenceTime(time)));
+    const caption=element('dt','',label);
+    const icon=element('span','presence-stat-icon');icon.setAttribute('aria-hidden','true');
+    icon.innerHTML='<svg viewBox="0 0 24 24">'+(totalsList.childElementCount===0
+     ?'<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/>'
+     :'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')+'</svg>';
+    caption.prepend(icon);
+    stat.append(caption,element('dd','',totalPresenceTime(time)));
     totalsList.append(stat);
    }
-   profile.append(portrait,totalsList);content.append(profile);
+   footer.append(totalsList);
   }
   const game=gamePresence(activity,version,mode);
-  if(game)content.append(game);
+  const media=element('div','presence-media');
+  if(game)media.append(game);
   const music=activity?.music;
   if(music?.title){
+   const player=window.SintetMusicCard(music);
    if(/^[a-f0-9]{64}$/.test(music.digest||'')){
-    content.dataset.coverAccount=account.id;
-    content.dataset.coverDigest=music.digest;
+    player.dataset.coverAccount=account.id;
+    player.dataset.coverDigest=music.digest;
     const backdrop=element('img','presence-music-backdrop');backdrop.alt='';backdrop.hidden=true;
-    content.prepend(backdrop);
+    player.prepend(backdrop);
    }
-   content.append(window.SintetMusicCard(music));
+   media.append(player);
   }
   const actions=element('div','presence-card-actions');
   if(friend.joinableLobby&&!state.room)actions.append(presenceButton('Присоединиться','join-friend',account.id));
@@ -871,7 +920,10 @@
   };
   if(publicID)actions.append(copy);
   actions.append(remove);
-  content.append(actions);details.append(content);reveal.append(details);
+  footer.append(actions);
+  content.append(footer);
+  if(media.childElementCount)content.append(media);
+  details.append(content);reveal.append(details);
   card.append(summary,reveal);
 
   function setExpanded(expanded){
@@ -890,6 +942,25 @@
   return card;
  }
 
+ const presenceSearch=presence.querySelector('#presence-search');
+ const presenceFilters=presence.querySelectorAll('[data-presence-filter]');
+ let onlineOnly=false;
+ function filterPresence(){
+  const query=presenceSearch.value.trim().toLowerCase();
+  let count=0;
+  for(const card of presenceList.children){
+   const name=Array.from(card.querySelectorAll('.presence-player-name,.presence-handle,.presence-public-id'),node=>node.textContent).join(' ');
+   card.hidden=!!card.dataset.mode&&((onlineOnly&&card.dataset.mode==='offline')||!name.toLowerCase().includes(query));
+   if(!card.hidden)count++;
+  }
+  presence.querySelector('#presence-no-results').hidden=count>0||!presenceList.childElementCount;
+ }
+ presenceSearch.addEventListener('input',filterPresence);
+ for(const filter of presenceFilters)filter.onclick=()=>{
+  onlineOnly=filter.dataset.presenceFilter==='online';
+  for(const button of presenceFilters)button.setAttribute('aria-pressed',String(button===filter));
+  filterPresence();
+ };
  function renderPresence(offline=window.SintetNetwork.offline||!!state?.offline){
   if(presence.inert)return;
   const enabled=!!state?.enabled&&(!state.lobbyProvider||state.lobbyProvider==='sintet'||!!state.lobbyProfile)&&!offline;
@@ -934,6 +1005,8 @@
    for(const id of expandedPresence)if(!previousModes.has(id))expandedPresence.delete(id);
   }
   presenceList.replaceChildren(...rows);
+  presence.querySelector('.presence-tools').hidden=!friends.length;
+  filterPresence();
   // Polling can replace a card mid-rotation. Every record shares the same timeline.
   for(const vinyl of presenceList.querySelectorAll('.presence-vinyl')){
    const spin=vinyl.getAnimations().find(animation=>animation.animationName==='presence-record-spin');
@@ -965,7 +1038,7 @@
  document.querySelector('#friend-search-submit').onclick=search;
  document.querySelector('#friend-search').onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();search()}};
  document.querySelector('#friends-join').onsubmit=event=>{event.preventDefault();act('join',document.querySelector('#friends-code').value.trim())};
- const lobbySetup=element('label','lobby-setup');lobbySetup.append(element('span','','Версия или сборка'));
+ const lobbySetup=element('div','lobby-setup');lobbySetup.append(element('span','','Версия или сборка'));
  const lobbyRoom=document.querySelector('#friends-room');
  const lobbyCount=lobbyRoom.querySelector('span');
  const lobbyCountTools=element('div','lobby-count-tools');
@@ -974,6 +1047,10 @@
  capacityToggle.type='button';capacityToggle.title='Изменить размер лобби';
  capacityToggle.setAttribute('aria-label','Изменить размер лобби');
  lobbyCountTools.append(lobbyCount,capacityToggle);
+ const codeGroup=element('div','lobby-code-group');
+ codeGroup.append(element('span','','Код комнаты'),document.querySelector('#friends-copy-room'));
+ lobbyRoom.prepend(codeGroup);
+ document.querySelector('#friends-join').prepend(element('span','join-caption','Войти по коду'));
  lobbyCount.className='lobby-count';
 
  const capacityDialog=element('dialog','ws-dialog ws-build-dialog ws-build-manage ws-utility-dialog lobby-capacity-dialog');
@@ -1063,7 +1140,7 @@
  memberSearch.append(searchButton,searchSlot);
  const showMore=element('button','lobby-show-more','Показать ещё');showMore.type='button';
  const noMembers=element('p','lobby-member-empty','Участники не найдены');
- memberPane.append(memberSearch,members,noMembers,showMore);footer.prepend(memberPane);
+ memberPane.append(memberSearch,members,noMembers,showMore);footer.prepend(lobbyRoom,memberPane);
  let lobbyKey='',memberLimit=12,membersKey='';
  function setLobbySearch(open){
   memberSearch.classList.toggle('is-open',open);
@@ -1156,13 +1233,17 @@
   guideLink,
  );
  lobbySettings.append(lobbySettingsOptions,lobbyConnection);
- const lobbyProfile=element('select','');lobbyProfile.setAttribute('data-floating-select','');lobbyProfile.setAttribute('data-build-select','');lobbyProfile.setAttribute('aria-label','Версия или сборка');lobbySetup.append(lobbyProfile);
+ const lobbyProfile=element('select','');lobbyProfile.setAttribute('data-floating-select','');lobbyProfile.setAttribute('data-build-select','');lobbyProfile.setAttribute('data-lobby-profile-select','');lobbyProfile.setAttribute('aria-label','Версия или сборка');lobbySetup.append(lobbyProfile);
  const manualLobbyOption=()=>{const option=element('option','','Версия из запущенной игры');option.value=manualLobbyProfile;return option};
  lobbyProfile.append(manualLobbyOption());
  const changePack=element('button','pack-cancel','Сменить сборку');changePack.type='button';changePack.hidden=true;
  lobbySetup.append(changePack);document.querySelector('#friends-host').before(lobbySetup);
  let currentLobbyProfile='',lobbyProfileChosen=false;
- lobbyProfile.addEventListener('change',()=>{lobbyProfileChosen=true;changePack.disabled=busy||state?.busy||!lobbyProfile.value||lobbyProfile.value===state?.hostProfile;});
+ lobbyProfile.addEventListener('change',()=>{lobbyProfileChosen=true;syncChangePack();});
+ function syncChangePack(){
+  changePack.hidden=!state?.leader||!lobbyProfile.value||lobbyProfile.value===state.hostProfile;
+  changePack.disabled=changePack.hidden||busy||state.busy||!state.enabled;
+ }
  changePack.onclick=()=>act('change-lobby-pack',lobbyProfile.value);
  let lobbyProfilesAt=0,lobbyProfilesKey='';
  function defaultLobbyVersion(){
@@ -1201,7 +1282,7 @@
  document.querySelector('#friends-endpoint').onclick=()=>{
   if(state?.localPort)navigator.clipboard.writeText('127.0.0.1:'+state.localPort).then(()=>toast('Адрес скопирован'));
  };
- const packDialog=document.createElement('dialog');packDialog.className='pack-sync-confirm';
+ const packDialog=document.createElement('dialog');packDialog.className='pack-sync-confirm lobby-pack-confirm';
  packDialog.innerHTML='<h2>Сборка друга</h2><p class="pack-confirm-details"></p><p class="pack-confirm-note">Моды запускают код на компьютере. Продолжай, если доверяешь хосту. Файлы сохранятся отдельной сборкой, твои моды и конфиги останутся на месте.</p><p class="pack-confirm-restart"></p><footer><button type="button" data-pack-back>Отмена</button><button type="button" data-pack-accept>Продолжить</button></footer>';
  document.body.append(packDialog);let consentDigest='';
  packDialog.querySelector('[data-pack-back]').onclick=()=>packDialog.close();
@@ -1212,7 +1293,7 @@
   let card=document.querySelector('#lobby-pack');const pack=state?.pack;
   if(state?.hostNeedsPack){
    if(!card){card=element('section','lobby-pack');card.id='lobby-pack'}
-   footer.prepend(card);card.className='lobby-pack requires-sync pack-error';
+   memberPane.after(card);card.className='lobby-pack requires-sync pack-error';
    const restore=button('Восстановить сборку','host',state.gameRunning?'':lobbyProfile.value);
    restore.classList.add('pack-sync-button');
    restore.onclick=()=>act('host',state.gameRunning?'':lobbyProfile.value);
@@ -1220,7 +1301,7 @@
    return;
   }
   if(!pack){card?.remove();return}
-  if(!card){card=element('section','lobby-pack');card.id='lobby-pack'}footer.prepend(card);const endpoint=document.querySelector('#lobby-address'),actions=footer.querySelector('.lobby-address-actions');if(endpoint&&actions)card.after(endpoint,actions);card.replaceChildren();
+  if(!card){card=element('section','lobby-pack');card.id='lobby-pack'}memberPane.after(card);const endpoint=document.querySelector('#lobby-address'),actions=footer.querySelector('.lobby-address-actions');if(endpoint&&actions)card.after(endpoint,actions);card.replaceChildren();
   const working=['checking','downloading','stopping','installing','launching'].includes(pack.phase),required=['required','error'].includes(pack.phase);
   card.classList.toggle('requires-sync',required);card.classList.toggle('pack-working',working);
   card.classList.toggle('pack-error',pack.phase==='error');
@@ -1246,7 +1327,7 @@
   }
   if(working){const progress=element('progress','');progress.max=pack.total||100;if(pack.total)progress.value=pack.done;card.append(progress);if(pack.current)card.append(element('span','pack-current',pack.current));if(pack.total)card.append(element('small','',pack.phase==='installing'?Math.round(pack.done)+'%':packSize(pack.done)+' / '+packSize(pack.total)));if(pack.phase!=='checking'&&pack.phase!=='launching'){const cancel=element('button','pack-cancel','Отменить');cancel.onclick=()=>act('cancel-pack');card.append(cancel)}}
   if(pack.phase==='hosting'&&!pack.versionOnly)card.append(element('small','','Передаются моды и обычные конфиги. Личные данные и скрипты не передаются.'));
-  if(pack.phase==='hosting'&&state.preGameLobby&&state.hostProfile!==manualLobbyProfile){const launch=button(state.gameRunning?'Игра запущена':'Запустить Minecraft','launch-host');launch.disabled=busy||state.busy||state.gameRunning;launch.classList.add('pack-sync-button');card.append(launch);if(!pack.versionOnly){const renew=button('Обновить файлы сборки','refresh-pack');renew.classList.add('pack-cancel');card.append(renew)}}
+  if(pack.phase==='hosting'&&state.preGameLobby&&state.hostProfile!==manualLobbyProfile){const launch=button(state.gameRunning?'Игра запущена':'Запустить Minecraft','launch-host');launch.disabled=busy||state.busy||state.gameRunning;launch.classList.add('pack-sync-button','lobby-launch');card.append(launch);if(!pack.versionOnly){const renew=button('Обновить файлы сборки','refresh-pack');renew.classList.add('pack-cancel');card.append(renew)}}
  }
  function render(){
   const offline=window.SintetNetwork.offline||!!state?.offline;
@@ -1285,12 +1366,14 @@
   list.hidden=false;
   const filter=document.querySelector('#friend-search').value.trim().replace(/^@/,'').toLowerCase();
   for(const invite of state.invites||[]){if(invite.account)list.append(row(invite.account,'Приглашает в игру',[button('Принять','invite-accept',invite.id),button('×','invite-decline',invite.id)]))}
+  const onlineRows=[],offlineRows=[];
   for(const friend of state.friends||[]){if(!friend.account)continue;
    if(friend.status==='pending')continue;
    if(filter&&![friend.account.username,friend.account.handle,friend.account.id].some(value=>value?.toLowerCase().includes(filter)))continue;
-   let status=presenceLabels[friendMode(friend,false)];
+   const mode=friendMode(friend,false);
+   let status=presenceLabels[mode];
    let buttons=[...(friend.presence?[button('Пригласить','invite',friend.account.id)]:[]),button('×','friend-remove',friend.account.id)];
-   const inLobby=state.members?.some(member=>member.id===friend.account.id);
+   const inLobby=state.members?.some(member=>member.id===friend.account.id)??false;
    if(inLobby){
     status='В лобби';
     const invite=button('Пригласить','invite',friend.account.id);
@@ -1298,7 +1381,14 @@
     buttons=[invite,button('×','friend-remove',friend.account.id)];
    }
    if(friend.joinableLobby&&!state.room)buttons.unshift(button('Присоединиться','join-friend',friend.account.id));
-   const node=row(friend.account,status,buttons);node.classList.toggle('friend-online',!!friend.presence);list.append(node);
+   const node=row(friend.account,status,buttons);node.classList.toggle('friend-online',mode!=='offline'||inLobby);
+   (mode!=='offline'||inLobby?onlineRows:offlineRows).push(node);
+  }
+  for(const [title,rows] of [['В сети',onlineRows],['Не в сети',offlineRows]]){
+   if(!rows.length)continue;
+   const heading=element('h3','friends-group-title');
+   heading.append(element('span','',title),element('span','',String(rows.length)));
+   list.append(heading,...rows);
   }
   if(!list.children.length){const empty=element('div','friends-empty');empty.append(element('strong','',friendsEnabled?(filter?'Друзья не найдены':'Пока нет друзей'):'Подключаем профиль…'),element('span','',friendsEnabled?'Найди друга по нику, @юзернейму или ID':'В лобби можно войти по коду'));list.append(empty)}
   document.querySelector('#friends-join').hidden=!!state.room||!!state.localPort;
@@ -1309,7 +1399,7 @@
   if(state.hostProfile&&state.hostProfile!==currentLobbyProfile&&[...lobbyProfile.options].some(option=>option.value===state.hostProfile)){
    currentLobbyProfile=state.hostProfile;lobbyProfile.value=state.hostProfile;window.SintetUI?.select.refresh(lobbyProfile);
   }
-  changePack.hidden=!state.leader;
+
   const host=document.querySelector('#friends-host');host.textContent=state.leader?'Закрыть лобби':state.room||state.localPort?'Выйти из лобби':'Создать лобби';host.classList.toggle('lobby-close',!!state.leader);host.disabled=busy||state.busy||!state.enabled;
   document.querySelector('#friends-room').hidden=!state.room;
   lobbyPage.classList.toggle('has-room',!!state.room||!!state.localPort);
@@ -1340,7 +1430,7 @@
   manualNote.textContent='Запусти ту же версию Minecraft, что и у лидера';
   const syncMessage=document.querySelector('#friends-error');syncMessage.textContent=state.error||(state.reconnecting?'Восстанавливаем связь с Sintet ID…':'');syncMessage.classList.toggle('is-reconnecting',!state.error&&!!state.reconnecting);
   for(const field of footer.querySelectorAll('input,button'))if(!field.closest('.lobby-world-transfer'))field.disabled=busy||state.busy||!state.enabled||(field===autoJoin&&!state.gameReady&&state.pack?.phase!=='ready');
-  changePack.disabled=busy||state.busy||!state.enabled||!lobbyProfile.value||lobbyProfile.value===state.hostProfile;
+  syncChangePack();
   let autoOption=document.querySelector('#lobby-auto-connect');
   if(!autoOption){
    autoOption=element('label','lobby-auto-option');autoOption.id='lobby-auto-connect';
@@ -1394,7 +1484,12 @@
     window.dispatchEvent(new CustomEvent('sintet:shared-invites',{detail:sharedInvites}));
    }
    renderTurn(state);
-   if(enabledChanged)refreshSettingsTurn();
+   if(enabledChanged){
+    settingsUsageGeneration++;
+    settingsUsageDeferred=null;
+    settingsUsageRefreshedAt=-Infinity;
+    void refreshSettingsTurn(true);
+   }
    const phase=state.pack?.phase||'';
    if(!acceptedInvite&&['downloading','stopping','installing','launching'].includes(phase)&&phase!==lastPackPhase){
     selectTab('lobby');

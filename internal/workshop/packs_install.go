@@ -33,7 +33,7 @@ func (m *Manager) StartPack(ctx context.Context, id string, target Target, finis
 	delete(m.packPlans, id)
 	run, cancel := context.WithCancel(ctx)
 	m.cancel = cancel
-	m.state = InstallState{Busy: true, Stage: "Загрузка сборки", Total: p.Files}
+	m.state = InstallState{Operation: id, Busy: true, Stage: "Загрузка сборки", Total: p.Files}
 	progress := func(stage string, percent float64) {
 		m.mu.Lock()
 		m.state.Stage = stage

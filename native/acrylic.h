@@ -268,6 +268,9 @@ inline void DrawSurface(Backdrop& backdrop,ImDrawList* draw,ImVec2 position,ImVe
  auto tint=material.surface;
  tint.w=material.opacity;
  draw->AddRectFilled(position,end,ImGui::GetColorU32(tint),rounding);
+ auto edge=material.text;
+ edge.w=.18f*std::sqrt(material.opacity);
+ draw->AddRect(position,end,ImGui::GetColorU32(edge),rounding);
  draw->PopClipRect();
 }
 

@@ -1,0 +1,184 @@
+/* Shader settings use the same workshop shell, tabs, and control rhythm as Build Manager. */
+#ws-shader-options.ws-dialog {
+  --shader-edge:22px;
+  --shader-line:#ffffff10;
+  border-radius:var(--panel-r-dialog,24px);
+}
+html:not([data-launcher-panels]) #ws-shader-options.ws-dialog {
+  --shader-surface:#151515;
+  --shader-toolbar:#171717;
+  --shader-row:#1b1b1b;
+  --shader-control:#242424;
+  --shader-active:#2c2c2c;
+}
+#ws-shader-options > header {
+  flex:none;
+  padding:14px 64px 14px var(--shader-edge);
+  min-height:70px;
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  border-bottom:1px solid var(--shader-line);
+  background:var(--shader-toolbar,transparent);
+}
+#ws-shader-options > header > div {min-width:0}
+#ws-shader-options > header h2 {
+  font-size:calc(20px * var(--text-scale,1));
+  letter-spacing:-.025em;
+  line-height:1.2;
+  margin:0 0 4px;
+}
+#ws-shader-options .account-close {
+  top:17px;
+  right:var(--shader-edge);
+  border-radius:var(--panel-r-control,12px);
+  background:var(--shader-control,var(--shader-row));
+}
+#ws-shader-options .account-close:hover {background:var(--shader-active)}
+#ws-shader-options .ws-shader-tools:not([hidden]) {
+  flex:none;
+  padding:14px var(--shader-edge) 13px;
+  gap:10px;
+}
+#ws-shader-options :is(.ws-shader-tools input,.s-select-trigger,footer button,#ws-shader-skip-translation) {
+  min-height:36px;
+  border-radius:var(--panel-r-control,12px);
+}
+#ws-shader-options :is(.ws-shader-tools input,.s-select-trigger,.soft-button) {
+  background:var(--shader-control,var(--shader-row));
+}
+#ws-shader-options :is(.s-select-trigger,.soft-button):hover:not(:disabled) {background:var(--shader-active)}
+#ws-shader-options .s-select-menu {border-radius:var(--panel-r-card,17px)}
+#ws-shader-options .ws-shader-layout:not([hidden]) {
+  flex:1 1 auto;
+  min-height:0;
+  grid-template-columns:minmax(136px,24%) minmax(0,1fr);
+  align-items:start;
+  gap:16px;
+  margin:0;
+  padding:0 var(--shader-edge) 16px;
+  border:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:var(--shader-active) transparent;
+}
+#ws-shader-options :is(.ws-settings-sections,.ws-shader-groups) {
+  min-width:0;
+  max-height:none;
+  overflow:visible;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+}
+#ws-shader-options .ws-settings-sections {
+  display:grid;
+  align-content:start;
+  gap:4px;
+}
+#ws-shader-options .ws-settings-sections button:not([hidden]) {
+  border-radius:var(--panel-r-control,12px);
+  min-height:40px;
+  padding-inline:11px;
+  font-size:calc(13px * var(--text-scale,1));
+}
+#ws-shader-options .ws-settings-sections button[data-selected] {
+  box-shadow:none;
+  background:var(--shader-active);
+}
+#ws-shader-options .ws-shader-groups > section {
+  padding:13px 15px 6px;
+  border-radius:var(--panel-r-card,17px);
+  background:var(--shader-row);
+}
+#ws-shader-options .ws-shader-groups h3 {
+  font-size:calc(15px * var(--text-scale,1));
+  margin:0;
+  padding:1px 0 7px;
+}
+#ws-shader-options .ws-shader-option:not([hidden]) {
+  background:transparent;
+  padding:8px 0;
+  border-radius:0;
+  margin:0;
+}
+#ws-shader-options .ws-shader-option:not([hidden]) ~ .ws-shader-option:not([hidden]) {
+  border-top:1px solid var(--shader-line);
+}
+/* Draw quiet edges on actual content, not on the whole navigation rail. */
+#ws-shader-options {
+  --shader-card-line:rgb(255 255 255 / .11);
+  --shader-card-line-width:1px;
+}
+html[data-panel-borders] #ws-shader-options {
+  --shader-card-line:rgb(255 255 255 / var(--border-opacity,.11));
+  --shader-card-line-width:var(--border-width,1px);
+}
+#ws-shader-options .ws-shader-groups > section {
+  outline:var(--shader-card-line-width) solid var(--shader-card-line);
+  outline-offset:calc(-1 * var(--shader-card-line-width));
+}
+#ws-shader-options :is(.ws-shader-tools input,.s-select-trigger) {
+  border-color:rgb(255 255 255 / .12);
+}
+#ws-shader-options .s-select-trigger {
+  box-shadow:inset 0 0 0 1px rgb(255 255 255 / .12);
+}
+#ws-shader-options .ws-settings-sections button[data-selected] {
+  box-shadow:inset 0 0 0 1px rgb(255 255 255 / .11);
+}
+#ws-shader-options .ws-shader-option small {line-height:1.5}
+#ws-shader-options :is(button,input,select):focus-visible {
+  outline:2px solid var(--launcher-accent,#ddd);
+  outline-offset:2px;
+}
+#ws-shader-options > footer {
+  padding:12px var(--shader-edge);
+  border-color:var(--shader-line);
+  background:var(--shader-toolbar,transparent);
+}
+#ws-shader-options :is(.ws-settings-status:not(:empty),#ws-shader-preparation:not([hidden])) {padding-inline:var(--shader-edge)}
+#ws-shader-options .ws-shader-note:not([hidden]) {
+  margin:0 var(--shader-edge) 12px;
+  border-radius:var(--panel-r-control,12px);
+}
+@media (min-width:561px) {
+  #ws-shader-options .ws-settings-sections {
+    position:sticky;
+    top:0;
+    align-self:start;
+    max-height:min(460px,47dvh);
+    overflow:auto;
+    scrollbar-width:thin;
+    scrollbar-color:var(--shader-active) transparent;
+  }
+}
+@media (max-width:560px) {
+  #ws-shader-options.ws-dialog {--shader-edge:14px}
+  #ws-shader-options > header {padding-right:50px;min-height:62px}
+  #ws-shader-options .account-close {top:13px}
+  #ws-shader-options .ws-shader-tools:not([hidden]) {flex-wrap:wrap;gap:7px;padding-block:10px}
+  #ws-shader-options .ws-shader-tools input {min-width:120px}
+  #ws-shader-options .ws-shader-tools .s-select {width:min(140px,38vw)}
+  #ws-shader-options .ws-shader-layout:not([hidden]) {grid-template-columns:minmax(0,1fr);gap:8px}
+  #ws-shader-options .ws-settings-sections {
+    display:flex;
+    align-items:center;
+    padding:2px;
+    overflow-x:auto;
+    scrollbar-width:thin;
+  }
+  #ws-shader-options .ws-settings-sections button:not([hidden]) {
+    flex:0 0 auto;
+    width:auto;
+    max-width:210px;
+    min-height:34px;
+  }
+  #ws-shader-options .ws-shader-groups > section {padding-inline:11px}
+}
+html[data-launcher-panels] #ws-shader-options {
+  --panel-r-dialog:var(--launcher-radius,24px);
+  --panel-r-card:var(--launcher-radius,17px);
+}
+html[data-button-radius] #ws-shader-options {--panel-r-control:var(--button-radius,12px)}

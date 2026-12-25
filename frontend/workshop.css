@@ -249,8 +249,8 @@ html[data-panel-shadow] #trends .ws-sidebar {
   inset: auto;
   margin: 0;
   box-sizing: border-box;
-  width: min(404px, calc(100vw - 20px));
-  padding: 16px;
+  width: min(354px, calc(100vw - 20px));
+  padding: 14px;
   border: 0;
   border-radius: 20px;
   background: var(--select-menu,#1c1c1c);
@@ -265,22 +265,17 @@ html[data-panel-shadow] #trends .ws-sidebar {
 }
 #ws-create-build-icon-picker:popover-open { animation: ws-icon-picker-in .16s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes ws-icon-picker-in { from { opacity: 0; transform: translateY(5px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
-.ws-icon-picker-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 10px; }
-.ws-icon-picker-heading > div { display: grid; gap: 3px; min-width: 0; }
-.ws-icon-picker-heading strong { color: var(--build-ink); font-size: 14px; font-weight: 700; letter-spacing: -.15px; }
-.ws-icon-picker-heading > div > span { color: var(--build-muted); font-size: 11px; }
-.ws-icon-picker-count { display: grid; place-items: center; min-width: 25px; height: 25px; padding: 0 7px; border-radius: 9px; background: #303030; color: #929292; font-size: 10px; font-weight: 700; }
-.ws-create-build-presets { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.ws-create-build-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
 #ws-create-build-icon-picker .ws-create-build-presets button {
-  position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 54px; padding: 7px 10px;
+  position: relative; display:flex; flex-direction:column; align-items:center; gap:7px; min-width:0; padding:9px 2px;
   border-color: transparent; border-radius: 15px; background: transparent; color: #bdbdbd;
-  font-size: 12px; font-weight: 600; line-height: 1.3; text-align: left; overflow-wrap: anywhere;
+  font-size: 11px; font-weight: 500; line-height: 1.3; text-align: center; overflow-wrap: anywhere;
   transition: background .14s ease,color .14s ease;
 }
-.ws-create-build-preset-art { display: block; width: 40px; height: 40px; flex: none; overflow: hidden; border-radius: 12px; box-shadow: 0 3px 10px #0002; }
+.ws-create-build-preset-art { display: block; width:54px;height:54px;flex:none;overflow:hidden;border-radius:14px;box-shadow:0 4px 10px #0003; }
 #ws-create-build-icon-picker [data-icon-preset][aria-pressed=true]::after {
   content: '✓';
-  position: absolute; top: 50%; right: 10px; display: grid; place-items: center;
+  position:absolute; top:14px; right:12px; display:grid; place-items:center; box-shadow:0 0 0 2px #222;
   width: 17px; height: 17px; border-radius: 50%; background: #dddddd; color: #171717;
   font-size: 10px; line-height: 1; transform: translateY(-50%);
 }
@@ -334,7 +329,7 @@ html[data-panel-shadow] #trends .ws-sidebar {
   font-weight: 650;
 }
 .ws-build-dialog form footer button.primary { background: #ededed; color: #151515; }
-@media (max-width: 430px) { .ws-create-build-presets { grid-template-columns: 1fr; } }
+@media (max-width: 320px) { .ws-create-build-presets { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (prefers-reduced-motion: reduce) {
   #ws-create-build-icon-picker:popover-open { animation: none; }
   #ws-create-build-icon-picker .ws-create-build-presets button,
@@ -540,6 +535,18 @@ body > main.wails-drop-target-active #ws-local-dropzone:not([hidden]) {
   border-color:var(--launcher-accent,#aaa);
 }
 .ws-local-dropzone { margin-bottom: 12px; padding: 12px 14px; background: #171717; border-radius: 12px; }
+html[data-launcher-panels] #workshop :is(.ws-scope,.ws-local-dropzone) {
+  background:color-mix(in srgb,var(--launcher-surface,#171717) var(--launcher-opacity),transparent);
+  backdrop-filter:blur(var(--launcher-blur));
+}
+html[data-launcher-panels] #workshop .ws-scope button[aria-selected=true],
+html[data-launcher-panels] #workshop .ws-local-dropzone button {
+  background:color-mix(in srgb,var(--custom-text,#eee) 12%,transparent);
+  color:var(--custom-text,#eee);
+  box-shadow:none;
+}
+html[data-launcher-panels] #workshop .ws-local-dropzone strong {color:var(--custom-text,#eee)}
+html[data-launcher-panels] #workshop .ws-local-dropzone span {color:var(--custom-muted,#aaa)}
 .ws-local-dropzone[hidden] { display: none; }
 .ws-local-dropzone > div { min-width: 0; }
 .ws-local-dropzone strong, .ws-local-dropzone span { display: block; overflow-wrap: anywhere; }

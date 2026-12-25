@@ -1,0 +1,91 @@
+dialog#update-cinema {
+  box-sizing: border-box;
+  inline-size: min(466px, calc(100vw - 28px));
+  max-inline-size: none;
+  max-block-size: calc(100dvh - 28px);
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / .11);
+  border-radius: 26px;
+  color: #f2f2f2;
+  background: rgb(43 43 43 / .68);
+  backdrop-filter: blur(22px) saturate(1.06);
+  box-shadow: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+/* showModal can put initial focus on the dialog; only controls need a ring. */
+dialog#update-cinema:focus { outline: none; }
+html[data-launcher-panels] dialog#update-cinema {
+  --update-cinema-tint: color-mix(in srgb, var(--launcher-surface, #2b2b2b) 30%, #2b2b2b);
+  background-color: color-mix(in srgb, var(--update-cinema-tint) clamp(60%, var(--launcher-opacity, 68%), 75%), transparent);
+}
+dialog#update-cinema[open] { animation: update-cinema-enter 330ms cubic-bezier(.2,.7,.22,1) both; }
+dialog#update-cinema::backdrop {
+  background: rgb(0 0 0 / .32);
+}
+@keyframes update-cinema-enter {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+#update-cinema .update-cinema-copy { padding: 1px 24px 20px; }
+#update-cinema .update-cinema-kicker {
+  color: #c4c4c4;
+  font-size: 10px;
+  font-weight: 660;
+  letter-spacing: .105em;
+}
+#update-cinema h2 { margin: 7px 0 0; color: inherit; font-size: 23px; font-weight: 700; line-height: 1.18; }
+#update-cinema p { margin: 10px 0 0; color: #d0d0d0; font-size: 14px; line-height: 1.46; overflow-wrap: anywhere; }
+#update-cinema .update-cinema-offer {
+  margin-top: 13px;
+  padding: 11px 13px;
+  border: 1px solid rgb(255 255 255 / .08);
+  border-radius: 14px;
+  background-color: rgb(255 255 255 / .045);
+}
+#update-cinema .update-cinema-offer h3 {
+  margin: 0;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 690;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+#update-cinema .update-cinema-offer p { margin-top: 4px; }
+#update-cinema .update-cinema-closer { color: #f0f0f0; font-weight: 650; }
+#update-cinema footer { display: flex; justify-content: end; margin-top: 16px; }
+#update-cinema .update-cinema-primary {
+  visibility: hidden;
+  opacity: 0;
+  min-inline-size: 91px;
+  min-block-size: 34px;
+  padding: 5px 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: #171717;
+  background: #eee;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 640;
+  cursor: pointer;
+  transition: opacity 140ms ease;
+}
+#update-cinema[data-ready] .update-cinema-primary { visibility: visible; opacity: 1; }
+#update-cinema .update-cinema-primary:focus-visible { outline: 2px solid #f3f3f3; outline-offset: 3px; }
+@media (max-width: 355px) {
+  #update-cinema .update-cinema-copy { padding-inline: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog#update-cinema[open] { animation: none; }
+  #update-cinema .update-cinema-primary { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :is(html, html[data-launcher-panels]) dialog#update-cinema { background: #2b2b2b; backdrop-filter: none; }
+  dialog#update-cinema::backdrop { backdrop-filter: none; }
+}
+
+
+@media (max-height: 500px) {
+  #update-cinema .update-cinema-visual { height: clamp(92px, 24dvh, 116px); }
+}

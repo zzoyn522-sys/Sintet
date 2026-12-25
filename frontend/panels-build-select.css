@@ -1,0 +1,73 @@
+/* Create Build dropdowns use a matte menu surface, never a modal overlay. */
+#ws-create-build-dialog > .s-select-menu[data-form="ws-create-build-form"] {
+  --create-menu-top: #202020;
+  --create-menu-bottom: #141414;
+  --create-menu-line: #ffffff20;
+  background: linear-gradient(180deg, var(--create-menu-top), var(--create-menu-bottom));
+  border: 1px solid var(--create-menu-line);
+  border-radius: var(--build-radius, var(--panel-r-card, 17px));
+  outline: var(--build-outline, none);
+  outline-offset: -1px;
+  box-sizing: border-box;
+  padding: 5px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #6667 transparent;
+}
+#ws-create-build-dialog > .s-select-menu[data-form="ws-create-build-form"]::backdrop {
+  background: transparent;
+  pointer-events: none;
+}
+#ws-create-build-dialog > .s-select-menu[data-form="ws-create-build-form"] .s-select-option {
+  min-height: 35px;
+  padding: 7px 10px;
+  line-height: 1.35;
+}
+#ws-create-build-dialog > .s-select-menu[data-form="ws-create-build-form"] .s-select-option[aria-selected="true"] {
+  font-weight: 650;
+}
+html:not([data-launcher-panels]) #ws-create-build-dialog > .s-select-menu[data-form="ws-create-build-form"]
+  .s-select-option.is-focused:not([aria-disabled="true"]) {
+  background: var(--panel-control-hover, #333);
+  color: var(--build-ink, #ededed);
+}
+html[data-launcher-panels] #ws-create-build-dialog > .s-select-menu[data-form="ws-create-build-form"] {
+  --create-menu-top: color-mix(in srgb, var(--build-tile), var(--build-ink) 5%);
+  --create-menu-bottom: var(--build-tile);
+}
+html[data-panel-borders] #ws-create-build-dialog > .s-select-menu[data-form="ws-create-build-form"] {
+  --create-menu-line: transparent;
+}
+
+/* This detached Workshop picker uses the version popup's dark surface. */
+.s-select-menu.ws-target-menu {
+  background-color: var(--desk-base, #171717);
+  outline: 1px solid #ffffff12;
+  outline-offset: -1px;
+}
+html[data-launcher-panels] > body > .s-select-menu.ws-target-menu {
+  background-color: color-mix(in srgb, var(--launcher-surface, #1d1d1d) max(75%, var(--launcher-opacity)), transparent);
+}
+html[data-launcher-panels][data-panel-borders] > body > .s-select-menu.ws-target-menu {
+  outline: var(--border-width, 1px) solid rgb(255 255 255 / var(--border-opacity, .08));
+}
+
+html > body > .s-select-menu.ws-target-menu {
+  padding:7px;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#8886 transparent;
+  box-shadow:0 12px 32px #0005;
+  border-radius:min(16px,var(--launcher-radius,14px));
+}
+body > .s-select-menu.ws-target-menu .s-select-option {
+  width:100%;min-width:0;min-height:40px;padding:7px 10px;gap:9px;
+  border-radius:9px;font-size:calc(13px * var(--text-scale,1));font-weight:500;
+}
+body > .ws-target-menu .s-select-option .build-select-label > span:last-child,
+body > .ws-target-menu .s-select-option > span:first-child {
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+body > .ws-target-menu .s-select-option[aria-selected=true] {
+  background:color-mix(in srgb,var(--custom-text,#eee) 10%,transparent);
+}
+body > .ws-target-menu .s-select-check {flex:none;color:var(--launcher-accent,#eee)}

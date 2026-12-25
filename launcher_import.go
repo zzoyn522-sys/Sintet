@@ -127,8 +127,11 @@ func importInProgress(phase string) bool {
 }
 
 func (a *App) StartLauncherImport(ids []string) error {
-	if len(ids) == 0 || len(ids) > 250 {
+	if len(ids) == 0 {
 		return errors.New("Выбери хотя бы одну сборку")
+	}
+	if len(ids) > 500 {
+		return errors.New("За раз можно перенести до 500 сборок")
 	}
 	a.mu.RLock()
 	service := a.service
@@ -221,7 +224,12 @@ func (a *App) runLauncherImport(service *launcher.Service, java string, sources 
 			continue
 		}
 		m.update(func(state *launcherImportProgress) { state.Current = source.Name })
-		files, bytes, err := planLauncherImport(source.Folder)
+		var files []launcherImportFile
+		var bytes int64
+		var err error
+		if !source.VersionOnly {
+			files, bytes, err = planLauncherImport(source.Folder)
+		}
 		if err != nil {
 			fail(source.Name, "Не удалось прочитать файлы сборки")
 			continue
@@ -320,8 +328,12 @@ type launcherImportFile struct {
 	modified time.Time
 }
 
-var importFolders = []string{"mods", "config", "defaultconfigs", "saves", "resourcepacks", "shaderpacks", "screenshots", "kubejs", "scripts", "datapacks", "global_packs", "schematics"}
-var importRootFiles = []string{"options.txt", "optionsof.txt", "optionsshaders.txt", "servers.dat", "hotbar.nbt"}
+var importFolders = []string{
+	"mods", "config", "defaultconfigs", "saves", "resourcepacks", "texturepacks",
+	"shaderpacks", "screenshots", "kubejs", "scripts", "datapacks", "global_packs",
+	"schematics", "journeymap", "XaeroWaypoints", "XaeroWorldMap", "replay_recordings",
+}
+var importRootFiles = []string{"options.txt", "optionsof.txt", "optionsshaders.txt", "servers.dat", "servers.dat_old", "hotbar.nbt"}
 
 func planLauncherImport(source string) ([]launcherImportFile, int64, error) {
 	if !safeImportDir(source) {

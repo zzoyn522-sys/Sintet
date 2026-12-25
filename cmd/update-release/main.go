@@ -20,6 +20,7 @@ import (
 type payload struct {
 	Version        string   `json:"version"`
 	DisplayVersion string   `json:"displayVersion,omitempty"`
+	ReleaseVersion string   `json:"releaseVersion,omitempty"`
 	Channel        string   `json:"channel,omitempty"`
 	Beta           bool     `json:"beta,omitempty"`
 	PublicBeta     bool     `json:"publicBeta,omitempty"`
@@ -39,7 +40,8 @@ func main() {
 	public := flag.Bool("public-key", false, "print the public key as lowercase hex")
 	initKey := flag.Bool("init-key", false, "generate a signing key if missing")
 	version := flag.String("version", "", "release version")
-	displayVersion := flag.String("display-version", "", "visible release version")
+	displayVersion := flag.String("display-version", "", "compatibility release version")
+	releaseVersion := flag.String("release-version", "", "optional four-component public BETA revision")
 	buildVersion := flag.String("build-for", "", "print the update build identifier for this release version")
 	legacyOfficialBeta := flag.Bool("legacy-official-beta", false, "emit a public beta manifest for older official-only clients")
 	channel := flag.String("channel", "", "release channel: empty for stable, beta for a public beta, test for a targeted preview")
@@ -88,7 +90,8 @@ func main() {
 			fatal("manifest signature verification failed")
 		}
 		var p payload
-		if err = json.Unmarshal(raw, &p); err != nil || p.Version == "" || p.Size < 1 {
+		if err = json.Unmarshal(raw, &p); err != nil || p.Version == "" || p.Size < 1 ||
+			(p.ReleaseVersion != "" && (!p.Beta || p.PublicBeta || p.Channel != "" || !releaseversion.BetaRevision(p.ReleaseVersion, p.DisplayVersion, p.Version, "beta"))) {
 			fatal("invalid manifest payload")
 		}
 		fmt.Printf("Verified Sintet %s manifest signature\n", p.Version)
@@ -109,12 +112,15 @@ func main() {
 	if *displayVersion != "" && releaseversion.Display(*displayVersion, *version, *channel) == "" {
 		fatal("-display-version does not match the release channel and build")
 	}
+	if !releaseversion.BetaRevision(*releaseVersion, *displayVersion, *version, *channel) || (*releaseVersion != "" && *legacyOfficialBeta) {
+		fatal("public BETA revision does not match the signed compatibility version and build")
+	}
 	data, err := os.ReadFile(*exe)
 	if err != nil {
 		fatal(err.Error())
 	}
 	sum := sha256.Sum256(data)
-	p := payload{Version: *version, DisplayVersion: *displayVersion, Channel: *channel, URL: fmt.Sprintf("https://sintet-updates.zzoyn522.workers.dev/stable/Sintet-%s.exe", *version), SHA256: hex.EncodeToString(sum[:]), Size: int64(len(data)), Released: time.Now().UTC().Format(time.RFC3339)}
+	p := payload{Version: *version, DisplayVersion: *displayVersion, ReleaseVersion: *releaseVersion, Channel: *channel, URL: fmt.Sprintf("https://sintet-updates.zzoyn522.workers.dev/stable/Sintet-%s.exe", *version), SHA256: hex.EncodeToString(sum[:]), Size: int64(len(data)), Released: time.Now().UTC().Format(time.RFC3339)}
 	if *channel == "dev" {
 		p.URL = "https://sintet-identity.zzoyn522.workers.dev/api/launcher/update/dev/" + *version
 	}

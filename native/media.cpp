@@ -245,6 +245,7 @@ void Stop(){
 }
 
 Track Snapshot(){std::lock_guard<std::mutex> lock(mutex);return track;}
+bool IsPlaying(){std::lock_guard<std::mutex> lock(mutex);return track.playing&&!track.title.empty();}
 void Control(std::uint64_t generation,Action action,double seconds){std::lock_guard<std::mutex> lock(mutex);pending={generation,action,seconds};}
 }
 
@@ -260,6 +261,11 @@ extern "C" __declspec(dllexport) void WINAPI SintetPresenceMediaEnable(unsigned 
  HMODULE pinned;
  if(GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_PIN,
                        reinterpret_cast<LPCWSTR>(&SintetPresenceMediaEnable),&pinned))SintetMedia::Start();
+}
+
+extern "C" __declspec(dllexport) unsigned int WINAPI SintetPresenceMediaPlaying() {
+ try { return SintetMedia::IsPlaying()?1u:0u; }
+ catch (...) { return 0; }
 }
 
 extern "C" __declspec(dllexport) unsigned int WINAPI SintetPresenceMediaRead(SintetPresenceSample* sample,unsigned int size) {

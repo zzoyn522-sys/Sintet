@@ -2,7 +2,65 @@
  const root = document.documentElement;
  const tabs = [...document.querySelectorAll('.settings-tabs [role=tab]')];
  const form = document.querySelector('#appearance-form');
+ const particleSpeedYLabel = document.querySelector('#appearance-particle-speed-y-label');
  const fields = form.elements;
+ const homeMascots = new Set(['ascii','hidden','steve','alex','creeper','enderman','pig','custom']);
+ const mascotAnimations = new Set(['idle','braindance','spin','walk','hop','float','look','stretch']);
+ const mascotAnimationRow = form.querySelector('#appearance-mascot-animation-row');
+ const mascotSpeedGroup = form.querySelector('#appearance-mascot-speeds');
+ const mascotSpeedInputs = Object.fromEntries([...mascotSpeedGroup.querySelectorAll('[data-mascot-speed]')].map(input=>[input.dataset.mascotSpeed,input]));
+ const mascotUpload = form.querySelector('#appearance-mascot-upload');
+ const mascotPreview = form.querySelector('#appearance-mascot-preview');
+ const mascotChoose = form.querySelector('#appearance-mascot-choose');
+ const mascotRemove = form.querySelector('#appearance-mascot-remove');
+ let draftMascot = '', appliedMascot = '';
+ function normalizedMascotSpeeds(settings) {
+  return Object.fromEntries([...mascotAnimations].map(mode=>{
+   const value = settings?.[mode];
+   return [mode,Number.isInteger(value)&&value>=50&&value<=200&&value%10===0?value:100];
+  }));
+ }
+ function mascotSettings(settings) {
+  return {
+   homeMascot: homeMascots.has(settings.homeMascot) ? settings.homeMascot : 'ascii',
+   mascotFile: settings.homeMascot === 'custom' ? settings.mascotFile || '' : '',
+   mascotAnimation: mascotAnimations.has(settings.mascotAnimation) ? settings.mascotAnimation : 'idle',
+   mascotAnimationSpeeds: normalizedMascotSpeeds(settings.mascotAnimationSpeeds),
+  };
+ }
+ function applyHomeMascot(settings) {
+  const data = mascotSettings(settings);
+  const custom = data.homeMascot === 'custom';
+  const minecraft = !custom && data.homeMascot !== 'ascii' && data.homeMascot !== 'hidden';
+  mascotUpload.hidden = !custom;
+  mascotPreview.hidden = mascotRemove.hidden = !data.mascotFile;
+  if (data.mascotFile) {
+   const src = '/custom-background/' + encodeURIComponent(data.mascotFile);
+   if (mascotPreview.getAttribute('src') !== src) mascotPreview.src = src;
+  } else mascotPreview.removeAttribute('src');
+  mascotAnimationRow.hidden = !minecraft;
+  mascotSpeedGroup.hidden = !minecraft;
+  for (const [mode,input] of Object.entries(mascotSpeedInputs)) {
+   input.closest('label').hidden = mode !== data.mascotAnimation;
+   const speed = data.mascotAnimationSpeeds[mode];
+   const text = speed+'%';
+   if (input.disabled === minecraft) input.disabled = !minecraft;
+   if (input.previousElementSibling.value !== text) input.previousElementSibling.value = text;
+   if (input.getAttribute('aria-valuetext') !== text) input.setAttribute('aria-valuetext',text);
+  }
+  if (fields.mascotAnimation.disabled === minecraft) {
+   fields.mascotAnimation.disabled = !minecraft;
+   window.SintetUI?.select.refresh(fields.mascotAnimation);
+  }
+  const signature = JSON.stringify(data);
+  if (appliedMascot === signature) return;
+  appliedMascot = signature;
+  root.dataset.mascotFile = data.mascotFile;
+  root.dataset.homeMascot = data.homeMascot;
+  root.dataset.mascotAnimation = data.mascotAnimation;
+  root.dataset.mascotAnimationSpeed = String(data.mascotAnimationSpeeds[data.mascotAnimation]);
+  window.dispatchEvent(new CustomEvent('sintet:home-mascot', {detail:data}));
+ }
  const defaultProfileWaveTransparency = Number(fields.profileWaveAlpha.defaultValue);
  const defaultProfileWaveHeight = Number(fields.profileWaveHeight.defaultValue);
  const editorTabs = [...form.querySelectorAll('.appearance-editor-tabs [role=tab]')];
@@ -31,7 +89,7 @@
  const edgeBlurControl = fields.videoEdgeBlur.closest('label');
  const videoBackground = /\.(mp4|webm)$/i;
  const motion = matchMedia('(prefers-reduced-motion: reduce)');
- const advancedNumbers=['textScale','textWeight','buttonRadius','backgroundBlur','videoEdgeBlur','backgroundSaturation','backgroundZoom','backgroundBrightness','backgroundContrast','backgroundHue','backgroundGrayscale','backgroundSepia','backgroundOpacity','motionSpeed'];
+ const advancedNumbers=['gradientOpacity','textScale','textWeight','buttonRadius','backgroundBlur','videoEdgeBlur','backgroundSaturation','backgroundZoom','backgroundBrightness','backgroundContrast','backgroundHue','backgroundGrayscale','backgroundSepia','backgroundOpacity','motionSpeed'];
  const fonts = {
   segoe: '"Segoe UI", sans-serif',
   arial: 'Arial, sans-serif',
@@ -80,7 +138,7 @@
  };
  const navigationFields = Object.keys(navigationSliders);
  const resetPaneFields = {
-  style:['theme','font','accent','canvasColor','panelColor','textColor','barColor','mutedColor','textScale','textWeight','buttonRadius','fontFile'],
+  style:['theme','font','accent','canvasColor','panelColor','textColor','barColor','mutedColor','textScale','textWeight','buttonRadius','fontFile','mascotFile','homeMascot','mascotAnimation','mascotAnimationSpeeds'],
   nav:['navColor','navText','navActive','navOpacity','navBlur','navHeight','navTabWidth','navTabHeight','navTabRadius','navTabGap','navTextSize'],
   profile:['profileColor','profileText','profileControl','profileChartGame','profileChartLauncher','profileGradientOff','profileWaveOff','profileWaveLine','profileWaveColor','profileWaveOpacity','profileWaveHeight','profileWaveAlpha','profileWaveTrail'],
   background:['gradient','animate','background','backgroundEffect','waveColor','waveStyle','waveIntensity','waveAmplitude','waveTrail','waveOffset','motionSpeed',
@@ -201,7 +259,41 @@
  const previewContext=previewCanvas.getContext('2d',{alpha:false});
  const previewStatus=form.querySelector('#overlay-preview-status');
  let previewVisible=false,previewRunning=false,previewTimer,previewSignature,previewFrame='0',previewReader=false;
- let previewLanguage='';
+ let previewLanguage='',previewMotionUntil=0;
+ const wakePreview=()=>{previewMotionUntil=performance.now()+500};
+ // The image is flipped in CSS. ImGui accepts top-down coordinates.
+ let pendingPointer=null,moveFrame=0;
+ function sendPointer(kind,event){
+  if(!previewRunning||!api?.OverlayPreviewInput)return;
+  wakePreview();
+  const rect=previewCanvas.getBoundingClientRect();
+  if(!rect.width||!rect.height)return;
+  const x=Math.floor((event.clientX-rect.left)*previewCanvas.width/rect.width);
+  const y=Math.floor((event.clientY-rect.top)*previewCanvas.height/rect.height);
+  const packet=[kind,x,y,0];
+  if(kind===0){
+   pendingPointer=packet;
+   if(!moveFrame)moveFrame=requestAnimationFrame(()=>{
+    moveFrame=0;
+    if(pendingPointer&&previewRunning)void api.OverlayPreviewInput([pendingPointer]);
+    pendingPointer=null;
+   });
+  }else{
+   pendingPointer=null;
+   void api.OverlayPreviewInput([packet]);
+  }
+ }
+ previewCanvas.addEventListener('pointermove',event=>{if(event.isPrimary)sendPointer(0,event)});
+ previewCanvas.addEventListener('pointerdown',event=>{
+  if(event.button!==0||!event.isPrimary)return;
+  previewCanvas.setPointerCapture(event.pointerId);
+  sendPointer(1,event);
+ });
+ previewCanvas.addEventListener('pointerup',event=>{if(event.isPrimary&&event.button===0)sendPointer(2,event)});
+ previewCanvas.addEventListener('pointerleave',event=>{
+  if(event.isPrimary&&!previewCanvas.hasPointerCapture(event.pointerId))sendPointer(4,event);
+ });
+ previewCanvas.addEventListener('pointercancel',event=>{if(event.isPrimary)sendPointer(4,event)});
 
  async function readPreviewFrames() {
   if(previewReader||!previewRunning)return;
@@ -216,7 +308,7 @@
       previewFrame=response.headers.get('X-Preview-Frame')||'0';
      }
     }else if(response.status!==204)break;
-    await new Promise(resolve=>setTimeout(resolve,response.status===204?120:52));
+    await new Promise(resolve=>setTimeout(resolve,performance.now()<previewMotionUntil?22:response.status===204?70:52));
    }
   }catch{
    if(previewRunning)previewStatus.textContent='Не удалось загрузить предпросмотр оверлея';
@@ -245,6 +337,7 @@
   const active=previewVisible&&!document.hidden;
   if(active===previewRunning)return;
   previewRunning=active;
+  if(active)wakePreview();
   void showOverlayPreview(active?1:3);
  }
  new IntersectionObserver(([entry])=>{
@@ -277,6 +370,12 @@
  function read() {
   return {
    ...saved,
+   ...mascotSettings({
+    homeMascot:fields.homeMascot.value,
+    mascotFile:draftMascot,
+    mascotAnimation:fields.mascotAnimation.value,
+    mascotAnimationSpeeds:Object.fromEntries(Object.entries(mascotSpeedInputs).map(([mode,input])=>[mode,input.valueAsNumber])),
+   }),
    overlay:Object.fromEntries(Object.keys(overlayFields).map(key=>{
     const field=overlayField(key);
     if(field.type==='checkbox')return [key,field.checked];
@@ -316,6 +415,8 @@
  }
 
  function fill(settings) {
+  settings = {...settings, ...mascotSettings(settings)};
+  for (const [mode,input] of Object.entries(mascotSpeedInputs)) input.value = settings.mascotAnimationSpeeds[mode];
   for(const key of sectionFields)fields[key].toggleAttribute('data-override',Boolean(settings[key]));
   const overlay=settings.overlay||defaults.overlay;
   for(const key of Object.keys(overlayFields)){
@@ -324,6 +425,7 @@
    else field.value=(overlay[key]||overlayNumericDefaults[key]) ?? overlay[key] ?? 0;
    if(field instanceof HTMLSelectElement)window.SintetUI?.select.refresh(field);
   }
+  draftMascot = settings.mascotFile;
   draftBackground = settings.background;
   draftFont = settings.fontFile;
   fields.font.querySelector('[value=custom]').disabled = !draftFont;
@@ -347,6 +449,7 @@
   fields.profileWaveHeight.value=settings.profileWaveHeight||defaultProfileWaveHeight;
   fields.particleStyle.value=settings.particlesSnow?'snow':'floating';
   window.SintetUI?.select.refresh(fields.particleStyle);
+  fields.gradientOpacity.value=settings.gradientOpacity ?? 45;
   fields.snowSway.value=settings.snowSway ?? defaults.snowSway;
   fields.waveEnabled.checked = settings.backgroundEffect === 'wave' && settings.gradient;
   apply(settings);
@@ -372,6 +475,7 @@
    video.load();
    if (name) (isVideo ? video : image).src = '/custom-background/' + encodeURIComponent(name);
   }
+  root.toggleAttribute('data-studio-media', Boolean(name && !sourceFailed));
   background.hidden = (!name || sourceFailed) && !hasAmbientEffects(settings);
   image.hidden = !name || isVideo;
   video.hidden = !name || !isVideo;
@@ -433,6 +537,9 @@
 
  function applyAmbientEffects(settings) {
   fields.snowSway.closest('label').hidden=!settings.particlesSnow;
+  const speedText = settings.particlesSnow ? 'Скорость снега по вертикали' : 'Движение вверх / вниз';
+  const translatedSpeed = window.SintetText?.translate(speedText) ?? speedText;
+  if (particleSpeedYLabel.textContent !== translatedSpeed) particleSpeedYLabel.textContent = translatedSpeed;
   const config = {
    glintsEnabled:!!settings.glintsEnabled, glintCount:settings.glintCount, glintSize:settings.glintSize,
    glintStrength:settings.glintStrength, glintSpeed:settings.glintSpeed, glintColor:settings.glintColor,
@@ -485,6 +592,7 @@
  }
 
  function apply(settings) {
+  applyHomeMascot(settings);
   document.documentElement.toggleAttribute('data-profile-gradient-off', settings.profileGradientOff === true);
   root.toggleAttribute('data-profile-wave-off',settings.profileWaveOff===true);
   const waveTransparency=settings.profileWaveAlpha?101-settings.profileWaveAlpha:defaultProfileWaveTransparency;
@@ -508,6 +616,7 @@
   root.toggleAttribute('data-text-scale',settings.textScale!==defaults.textScale);
   root.toggleAttribute('data-text-weight',settings.textWeight!==defaults.textWeight);
   root.toggleAttribute('data-button-radius',settings.buttonRadius!==defaults.buttonRadius);
+  root.toggleAttribute('data-launcher-radius',settings.radius!==defaults.radius);
   style.setProperty('--text-scale',settings.textScale/100);
   style.setProperty('--text-weight',settings.textWeight);
   style.setProperty('--button-radius',settings.buttonRadius+'px');
@@ -518,10 +627,16 @@
   style.setProperty('--media-hue',settings.backgroundHue+'deg');
   style.setProperty('--media-grayscale',settings.backgroundGrayscale/100);
   style.setProperty('--media-sepia',settings.backgroundSepia/100);
+  // Studio uses the existing theme gradient intensity. 45% matches the original artwork.
+  const glow = settings.gradientOpacity ?? 45;
+  style.setProperty('--home-glow', Math.min(1,glow / 45));
+  style.setProperty('--home-boost', glow > 45 ? 'brightness('+ (1+(glow-45)/85) +')' : 'none');
+  fields.gradientOpacity.previousElementSibling.value=glow+'%';
   style.setProperty('--media-opacity',settings.backgroundOpacity/100);
   style.setProperty('--media-zoom',settings.backgroundZoom/100);
   const waveEnabled = settings.backgroundEffect === 'wave' && settings.gradient;
   root.toggleAttribute('data-launcher-wave', waveEnabled);
+  root.toggleAttribute('data-studio-still', !settings.animate);
   waveColorValue.value = settings.waveColor.toUpperCase();
   form.querySelector('[data-appearance-shadow]').hidden = settings.shadow === 'off';
   form.querySelector('[data-appearance-borders]').hidden = !settings.borders;
@@ -582,6 +697,7 @@
  function mediaError(event) {
   if (event.target.hidden || !event.target.hasAttribute('src')) return;
   sourceFailed = true;
+  root.removeAttribute('data-studio-media');
   background.hidden = !hasAmbientEffects(read());
   if (event.target === video) fileLabel.textContent = 'Не удалось открыть видео';
   status.textContent = 'Этот файл фона не удалось открыть. Попробуй другой формат.';
@@ -605,6 +721,7 @@
   busy = value;
   choose.disabled = reset.disabled = value;
   save.disabled = value || sourceFailed || fontFailed || fontLoading;
+  mascotChoose.disabled = mascotRemove.disabled = value;
   chooseFont.disabled = value;
   removeFont.disabled = value || !draftFont;
   importButton.disabled = value;
@@ -619,7 +736,7 @@
   if (!saved) return;
   if (sectionFields.includes(event.target.name)) event.target.setAttribute('data-override','');
   if (event.target===fields.particleStyle && fields.particleStyle.value==='snow') {
-   const preset={particleCount:156,particleMinSize:2,particleMaxSize:13,particleSpeedX:-12,particleSpeedY:-100,particleOpacity:72,particleFade:44};
+   const preset={particleCount:156,particleMinSize:2,particleMaxSize:13,particleSpeedX:-12,particleSpeedY:24,particleOpacity:72,particleFade:44};
    if (Object.keys(preset).every(key=>fields[key].valueAsNumber===defaults[key])) {
     for (const [key,value] of Object.entries(preset)) fields[key].value=value;
    }
@@ -647,6 +764,29 @@
    status.textContent = 'Есть несохранённые изменения';
   };
  }
+ mascotChoose.addEventListener('click', async () => {
+  if (!api || busy) return;
+  setBusy(true);
+  try {
+   const selected = await api.ChooseAppearanceMascot();
+   if (selected) {
+    draftMascot = selected;
+    apply(read());
+    status.textContent = 'Есть несохранённые изменения';
+   }
+  } catch (error) {
+   status.textContent = String(error);
+  } finally {
+   setBusy(false);
+  }
+ });
+ mascotRemove.addEventListener('click', () => {
+  draftMascot = '';
+  fields.homeMascot.value = 'ascii';
+  window.SintetUI?.select.refresh(fields.homeMascot);
+  apply(read());
+  status.textContent = 'Есть несохранённые изменения';
+ });
  choose.addEventListener('click', async () => {
   if (!api || busy) return;
   setBusy(true);
@@ -675,22 +815,85 @@
   await refreshLibrary(true);
   return 'Применено оформление по умолчанию.';
  }));
- form.addEventListener('submit', async event => {
-  event.preventDefault();
-  if (!saved || busy || sourceFailed || fontFailed || fontLoading) return;
-  const settings = read();
+ async function saveDraft(settings=read(),updateDraft) {
+  if (!saved || busy || sourceFailed || fontFailed || fontLoading) return {status:'blocked'};
   setBusy(true);
   try {
+   if (settings.homeMascot === 'custom' && !settings.mascotFile) {
+    status.textContent = 'Выбери PNG или GIF для маскота.';
+    return {status:'blocked'};
+   }
    await api.SaveAppearance(settings);
-   await refreshLibrary(true);
+   await refreshLibrary(true,updateDraft);
    status.textContent = 'Оформление сохранено';
    toast('Оформление сохранено');
+   return {status:'saved'};
   } catch (error) {
    status.textContent = String(error);
+   return {status:'failed'};
   } finally {
    setBusy(false);
   }
+ }
+ form.addEventListener('submit', event => {
+  event.preventDefault();
+  void saveDraft();
  });
+
+ async function pixAppearance(action,args,isCurrent) {
+  const helpers=await import('./data/appearance-preview.js');
+  await ready;
+  if(!saved||busy||!isCurrent())return {status:'blocked'};
+  if(action==='read')return {status:'ok',settings:helpers.appearanceSnapshot(read())};
+  if(action==='slots')return {status:'ok',slots:slots.flatMap((slot,index)=>slot.name?
+   [{slot:index+1,name:slot.name,active:index+1===activeSlot}]:[])};
+  const draft=read();
+  if(action==='save'){
+   const before=saved,slot=activeSlot;
+   const result=await saveDraft(draft);
+   if(result.status!=='saved')return result;
+   const changes=helpers.previewDifferences(before,saved);
+   if(!changes.length)return result;
+   return {...result,undo:async canUndo=>{
+    if(!canUndo()||busy)return {status:'blocked'};
+    const latest=await api.GetAppearanceLibrary();
+    if(!canUndo()||busy)return {status:'blocked'};
+    if(latest.activeSlot!==slot||activeSlot!==slot)return {status:'changed_since'};
+    const live=read();
+    const persistedUndo=helpers.revertPreview(latest.current,changes);
+    const draftUndo=helpers.revertPreview(live,changes);
+    if(Object.keys(persistedUndo).length!==changes.length||
+       Object.keys(draftUndo).length!==changes.length)return {status:'changed_since'};
+    const restored=await saveDraft({...latest.current,...persistedUndo},()=>({...live,...draftUndo}));
+    return {status:restored.status==='saved'?'undone':restored.status};
+   }};
+  }
+  let next;
+  if(action==='slot'){
+   const slot=slots[args.slot-1];
+   if(!slot?.name||!slot.settings)return {status:'not_found'};
+   next=slot.settings;
+  }else if(action==='apply'){
+   const patch=helpers.buildAppearancePatch(args,fields);
+   if(!Object.keys(patch).length)return {status:'invalid_settings'};
+   next={...draft,...patch};
+  }else return {status:'unsupported'};
+  fill(next);
+  const actual=read();
+  const changes=helpers.previewDifferences(draft,actual);
+  if(!changes.length)return {status:'unchanged'};
+  status.textContent='Есть несохранённые изменения';
+  return {status:'preview',settings:helpers.appearanceSnapshot(actual),undo:canUndo=>{
+   if(!canUndo()||busy)return {status:'blocked'};
+   const current=read();
+   const patch=helpers.revertPreview(current,changes);
+   if(!Object.keys(patch).length)return {status:'changed_since'};
+   fill({...current,...patch});
+   status.textContent='Есть несохранённые изменения';
+   return {status:Object.keys(patch).length===changes.length?'undone':'partly_undone'};
+  }};
+ }
+
  async function setScreenshotBackground(id) {
   await ready;
   if (!saved || busy) throw Error('Дождись окончания редактирования оформления.');
@@ -889,5 +1092,5 @@
   }
  })();
  window.runtime?.EventsOn?.('sintet:catalog-themes',()=>void ready.then(()=>refreshLibrary()).catch(()=>{}));
- window.SintetAppearance = {ready, refreshLibrary, renderThemeIcon, setScreenshotBackground, getLibrary: () => ({current: saved, slots, activeSlot})};
+ window.SintetAppearance = {ready, refreshLibrary, renderThemeIcon, setScreenshotBackground, pixAppearance, getLibrary: () => ({current: saved, slots, activeSlot})};
 })();

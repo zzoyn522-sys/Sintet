@@ -292,6 +292,10 @@ func (m *socialManager) observeBridgeActivity(headers http.Header) {
 		m.observedWorld, m.observedPort = false, 0
 	}
 	m.bridgeWorld, m.bridgeMode, m.bridgeServer = world == "1", mode, server
+	m.bridgeLANPort = -1
+	if port, err := strconv.Atoi(headers.Get("X-Sintet-LAN-Port")); mode == "singleplayer" && err == nil && port >= 0 && port <= 65535 {
+		m.bridgeLANPort = port
+	}
 	m.bridgeLatency = -1
 	if latency, err := strconv.Atoi(headers.Get("X-Sintet-Game-Latency")); mode == "multiplayer" && err == nil && latency >= 0 && latency <= 60000 {
 		m.bridgeLatency = latency
@@ -368,6 +372,9 @@ func (m *socialManager) gameActivity() (socialActivity, string, int) {
 			activity.Mode, activity.Server, port = "menu", "", 0
 		case "singleplayer":
 			activity.Mode, activity.Server = "singleplayer", ""
+			if m.bridgeLANPort >= 0 {
+				port = m.bridgeLANPort
+			}
 		case "multiplayer":
 			activity.Mode, activity.Server, port = "multiplayer", m.bridgeServer, 0
 			if activity.Server == "" && m.loggedRemote {

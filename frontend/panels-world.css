@@ -1,0 +1,152 @@
+/* World settings follow Build Management, but size to the selected tab. */
+#ws-world-dialog.ws-dialog {
+  --world-edge: 22px;
+  --world-line: rgb(255 255 255 / .11);
+  --world-card-line: rgb(255 255 255 / .11);
+  --world-card-line-width: 1px;
+  --world-rail: transparent;
+}
+
+#ws-world-dialog.ws-dialog[open] {
+  width: min(730px,calc(100vw - 36px));
+  max-width: none;
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+}
+
+html:not([data-launcher-panels]) #ws-world-dialog.ws-dialog[open] {
+  --build-surface: #111111;
+  --build-bar: var(--build-surface);
+  --build-tile: #191919;
+  --build-inset: #171717;
+  --build-control: #202020;
+  --build-hover: #292929;
+  --build-highlight: #292929;
+  --build-line: var(--world-line);
+  --build-radius: var(--panel-r-card,17px);
+  background: var(--build-surface);
+  border-radius: var(--panel-r-dialog,24px);
+}
+
+html:not([data-button-radius]) #ws-world-dialog { --build-control-radius: var(--panel-r-control,12px); }
+
+html[data-panel-borders] #ws-world-dialog {
+  --world-card-line: rgb(255 255 255 / var(--border-opacity,.11));
+  --world-card-line-width: var(--border-width,1px);
+}
+
+#ws-world-dialog > .ws-build-header {
+  gap: 10px;
+  min-height: 65px;
+  padding: 14px 60px 14px var(--world-edge);
+  border-bottom: 1px solid var(--build-line);
+}
+
+html:not([data-launcher-panels]) #ws-world-dialog > :is(.ws-build-header,.ws-build-footer) { background: transparent; }
+
+#ws-world-dialog .ws-build-header [data-world-icon] {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--build-control-radius);
+}
+#ws-world-dialog #ws-world-title {
+  margin: 0 0 3px;
+  font-size: calc(20px * var(--text-scale,1));
+  font-weight: var(--text-weight,600);
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+#ws-world-dialog .ws-build-header .account-close {
+  top: 15px;
+  right: var(--world-edge);
+  background: var(--build-control);
+}
+#ws-world-dialog .ws-build-header .account-close:hover { background: var(--build-hover); }
+
+#ws-world-dialog > #ws-world-form {
+  flex: 0 1 auto;
+  min-height: 0;
+  grid-template-columns: minmax(128px,24%) minmax(0,1fr);
+  align-items: start;
+  gap: 16px;
+  padding: 14px var(--world-edge) 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--build-hover) transparent;
+}
+
+#ws-world-form > .ws-build-tabs {
+  gap: 4px;
+  padding: 0;
+  background: var(--world-rail);
+  outline: none;
+}
+#ws-world-form > .ws-build-tabs button:not([hidden]) {
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: var(--build-control-radius);
+  font-size: calc(13px * var(--text-scale,1));
+}
+#ws-world-form > .ws-build-tabs button[aria-selected=true] {
+  box-shadow: inset 0 0 0 var(--world-card-line-width) var(--world-card-line);
+}
+
+#ws-world-form > .ws-build-panel { padding: 0; overflow: visible; gap: 8px; }
+#ws-world-form :is(.ws-build-control-card,.ws-world-pack,.ws-build-no-mods) {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--build-radius);
+  outline: var(--world-card-line-width) solid var(--world-card-line);
+  outline-offset: calc(-1 * var(--world-card-line-width));
+  background: var(--build-inset);
+  gap: 9px;
+}
+#ws-world-form .ws-build-section-title h2 { font-size: calc(15px * var(--text-scale,1)); }
+#ws-world-form .ws-build-form-row { gap: 8px; }
+#ws-world-form .ws-build-form-row > label { min-width: 0; }
+#ws-world-form :is(input:not([type=checkbox]),select,.s-select-trigger) {
+  box-sizing: border-box;
+  height: 34px;
+  min-height: 34px;
+  box-shadow: inset 0 0 0 1px var(--world-card-line);
+  border-radius: var(--build-control-radius);
+}
+#ws-world-form .ws-build-actions { padding: 0; }
+#ws-world-form .ws-build-actions button { min-height: 34px; border-radius: var(--build-control-radius); }
+
+#ws-world-dialog > .ws-build-footer {
+  min-height: 56px;
+  padding: 9px var(--world-edge);
+  border-top: 1px solid var(--build-line);
+  gap: 7px;
+}
+#ws-world-dialog > .ws-build-footer > button { height: 36px; max-width: 100%; white-space: normal; }
+html:not([data-launcher-panels],[data-launcher-accent]) #ws-world-dialog [data-world-save] {
+  background: #2a2a2a;
+  border-color: rgb(255 255 255 / .18);
+  color: var(--build-ink);
+}
+html:not([data-launcher-panels],[data-launcher-accent]) #ws-world-dialog [data-world-save]:not(:disabled):hover {
+  background: #353535;
+  filter: none;
+}
+#ws-world-dialog :is(button,input,select):focus-visible {
+  outline: 2px solid var(--launcher-accent,#ddd);
+  outline-offset: -2px;
+}
+
+@media (max-width: 560px) {
+  #ws-world-dialog.ws-dialog { --world-edge: 14px; }
+  #ws-world-dialog > .ws-build-header { min-height: 59px; padding-right: 50px; }
+  #ws-world-dialog .ws-build-header .account-close { top: 13px; }
+  #ws-world-dialog > #ws-world-form { grid-template-columns: minmax(108px,27%) minmax(0,1fr); gap: 9px; }
+}
+@media (max-width: 430px) {
+  #ws-world-dialog.ws-dialog[open] { width: calc(100vw - 24px); }
+  #ws-world-dialog > #ws-world-form { grid-template-columns: minmax(0,1fr); }
+  #ws-world-form > .ws-build-tabs button:not([hidden]) { min-height: 32px; }
+  #ws-world-dialog > .ws-build-footer { flex-wrap: wrap; justify-content: flex-end; }
+  #ws-world-dialog .ws-build-footer-copy { flex-basis: 100%; }
+  #ws-world-dialog .ws-build-footer-copy:has([data-world-error]:empty) { display: none; }
+}

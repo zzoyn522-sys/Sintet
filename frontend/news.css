@@ -1,7 +1,6 @@
 #play-workspace {
   --settings-width: 290px;
   --settings-centered-width: 380px;
-  --presence-settings-width: clamp(250px, 34%, 340px);
   --news-gap: 18px;
   position: relative;
   display: block;
@@ -30,22 +29,6 @@
 #play-workspace.news-collapsed .launch-settings {
   width: var(--settings-centered-width);
   left: calc((100% - var(--settings-centered-width)) / 2);
-}
-#play-workspace.presence-open .launch-settings {
-  width: var(--presence-settings-width);
-  left: 0;
-}
-#play-workspace .rich-presence {
-  position: absolute;
-  inset: 0 0 0 calc(var(--presence-settings-width) + var(--news-gap));
-  transform: translateX(100%);
-  visibility: hidden;
-  transition: transform .38s cubic-bezier(.22,.8,.24,1), visibility 0s .38s;
-}
-#play-workspace.presence-open .rich-presence {
-  transform: translateX(0);
-  visibility: visible;
-  transition-delay: 0s;
 }
 .news-photo {
   position: absolute;
@@ -139,10 +122,9 @@
 .news-collapsed .news-toggle {left: 0; width: 96px; background: #252525}
 .news-collapsed .news-toggle span {display: inline}
 .news-collapsed .news-toggle svg {transform: rotate(180deg)}
-.presence-open .news-toggle {opacity: 0; pointer-events: none}
 #play-workspace [hidden] {display: none}
 @media(prefers-reduced-motion:reduce) {
-  #play-workspace .news-panel,#play-workspace .launch-settings,#play-workspace .rich-presence,.news-toggle {transition: none}
+  #play-workspace .news-panel,#play-workspace .launch-settings,.news-toggle {transition: none}
 }
 
 .news-panel.news-offline .news-card{position:absolute;max-width:none;inset:0;display:grid;place-items:center;padding:18px;pointer-events:none}

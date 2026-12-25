@@ -37,10 +37,11 @@ type overlayBridge struct {
 	locked                                *os.File
 	start, stop, setGame, enable, preview uintptr
 	previewFrame, previewInput            uintptr
-	mediaEnable, mediaRead                uintptr
+	mediaEnable, mediaRead, mediaPlaying  uintptr
 	profileSpectrum                       uintptr
 	profileAudioEnabled                   bool
 	profileTrackEnabled                   bool
+	pixMediaEnabled                       bool
 	presenceMediaEnabled                  bool
 	mediaEnabled                          bool
 	mediaCover                            []byte
@@ -152,6 +153,7 @@ func openOverlay(root string) (*overlayBridge, error) {
 	}
 	b.mediaEnable, _ = windows.GetProcAddress(b.handle, "SintetPresenceMediaEnable")
 	b.mediaRead, _ = windows.GetProcAddress(b.handle, "SintetPresenceMediaRead")
+	b.mediaPlaying, _ = windows.GetProcAddress(b.handle, "SintetPresenceMediaPlaying")
 	b.profileSpectrum, _ = windows.GetProcAddress(b.handle, "SintetProfileSpectrum")
 	value, _, _ := syscall.SyscallN(b.start)
 	if value == 0 {

@@ -84,6 +84,33 @@
   height: 29px;
   background: transparent;
 }
+.winter-garland {
+  position: absolute;
+  top: 0;
+  z-index: 0;
+  aspect-ratio: 768 / 162;
+  max-height: 76px;
+  pointer-events: none;
+}
+.winter-garland :is(img,video,canvas) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: top center;
+}
+/* Keep the prior visible span while preserving the new render's natural proportions. */
+.winter-garland :is(img,video) {
+  inset: 0 0 auto;
+  margin-inline: auto;
+  width: min(100%, 360.3px);
+  height: auto;
+  aspect-ratio: 1536 / 216;
+}
+.winter-garland canvas {image-rendering:pixelated}
+.winter-garland[hidden], .winter-garland > [hidden] {display:none}
 .version-delete-selection { display: flex; flex-wrap: wrap; column-gap: 6px; }
 .version-delete-selection span + span::before { content: '·'; margin-inline-end: 6px; }
 .version-delete-effects { display: grid; gap: 12px; margin: 0; list-style: none; }

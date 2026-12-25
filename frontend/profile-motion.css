@@ -1,0 +1,23 @@
+/* Set the responsive layout once; JavaScript moves only the composited panes. */
+#account-dialog,
+#account-dialog #account-profile-card,
+#account-dialog #account-details,
+#account-dialog[data-details-open] #account-details,
+#account-dialog #account-details-card {
+  transition: none;
+}
+/* The outer top-layer box only positions the painted cards. Its generic
+   dialog acrylic and shadow would leave a wide empty shell during motion. */
+#account-dialog { background: transparent; box-shadow: none; backdrop-filter: none; }
+#account-dialog #account-details-card { transform: none; }
+#account-dialog:not([data-details-open]) #account-details { display: none; }
+#account-dialog[data-details-moving] { overflow-anchor: none; }
+#account-dialog[data-details-moving] #account-profile-card { z-index: 1; }
+
+@keyframes account-profile-motion-in {
+  from { opacity: 0; transform: translateY(12px) scale(.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #account-dialog[open] { animation: account-profile-motion-in .22s cubic-bezier(.22,.74,.24,1) both; }
+}

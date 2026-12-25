@@ -28,7 +28,7 @@ type OverlayAppearance struct {
 }
 
 func DefaultOverlay() OverlayAppearance {
-	return OverlayAppearance{Position: "top", Material: "acrylic", Surface: "#181818", Text: "#ededed", Accent: "#d2d2d2", Opacity: 72, Blur: 21, Dim: 21}
+	return OverlayAppearance{Position: "top", Material: "acrylic", Surface: "#101012", Text: "#ededed", Accent: "#d2d2d2", Opacity: 65, Blur: 24, Dim: 28}
 }
 
 func (p OverlayAppearance) Valid() bool {
@@ -51,8 +51,11 @@ func (p OverlayAppearance) WithCurrentDefaults() OverlayAppearance {
 			p.Opacity, p.Blur, p.Dim = defaults.Opacity, defaults.Blur, defaults.Dim
 		}
 	}
-	if p.Material == "acrylic" && p.Surface == defaults.Surface && p.Text == defaults.Text && p.Accent == defaults.Accent && p.Dim == 18 &&
-		(p.Opacity == 88 && p.Blur == 14 || p.Opacity == defaults.Opacity && p.Blur == defaults.Blur) {
+	previous := p.Surface == "#181818" && p.Opacity == 72 && p.Blur == 21 && (p.Dim == 21 || p.Dim == 18)
+	legacy := (p.Surface == "#181818" || p.Surface == defaults.Surface) && p.Dim == 18 &&
+		(p.Opacity == 88 && p.Blur == 14 || p.Opacity == defaults.Opacity && p.Blur == defaults.Blur)
+	if p.Material == "acrylic" && p.Text == defaults.Text && p.Accent == defaults.Accent && (previous || legacy) {
+		p.Surface = defaults.Surface
 		p.Opacity, p.Blur, p.Dim = defaults.Opacity, defaults.Blur, defaults.Dim
 	}
 	return p
@@ -73,7 +76,58 @@ func (p OverlayAppearance) RendererSettings(launcherAccent string) string {
 		p.ControlOpacity, welcomeHidden, p.MiniPlayer)
 }
 
+// The ordinal values are frozen in SLD19. Append new presets rather than reordering.
+var homeMascots = [...]string{"ascii", "hidden", "steve", "alex", "creeper", "enderman", "pig", "custom"}
+var mascotFile = regexp.MustCompile(`^[0-9a-f]{32}\.(png|gif)$`)
+var mascotAnimations = [...]string{"idle", "braindance", "spin", "walk", "hop", "float", "look", "stretch"}
+
+func presetIndex(presets []string, value string) int {
+	for i, preset := range presets {
+		if preset == value {
+			return i
+		}
+	}
+	return -1
+}
+
+// MascotAnimationSpeeds stores independent percentage preferences, ordered as
+// Idle, Braindance, Spin, Walk in v20, followed by Hop, Float, Look, Stretch in v21.
+type MascotAnimationSpeeds struct {
+	Idle       int `json:"idle"`
+	Braindance int `json:"braindance"`
+	Spin       int `json:"spin"`
+	Walk       int `json:"walk"`
+	Hop        int `json:"hop"`
+	Float      int `json:"float"`
+	Look       int `json:"look"`
+	Stretch    int `json:"stretch"`
+}
+
+func DefaultMascotAnimationSpeeds() MascotAnimationSpeeds {
+	return MascotAnimationSpeeds{Idle: 100, Braindance: 100, Spin: 100, Walk: 100, Hop: 100, Float: 100, Look: 100, Stretch: 100}
+}
+
+func mascotSpeedValues(p *MascotAnimationSpeeds) []*int {
+	return []*int{&p.Idle, &p.Braindance, &p.Spin, &p.Walk, &p.Hop, &p.Float, &p.Look, &p.Stretch}
+}
+
+func validMascotSpeed(speed int) bool { return speed >= 50 && speed <= 200 && speed%10 == 0 }
+
+func (p MascotAnimationSpeeds) valid() bool {
+	for _, speed := range mascotSpeedValues(&p) {
+		if !validMascotSpeed(*speed) {
+			return false
+		}
+	}
+	return true
+}
+
 type Appearance struct {
+	MascotAnimationSpeeds MascotAnimationSpeeds `json:"mascotAnimationSpeeds"`
+
+	MascotFile           string            `json:"mascotFile"`
+	HomeMascot           string            `json:"homeMascot"`
+	MascotAnimation      string            `json:"mascotAnimation"`
 	Overlay              OverlayAppearance `json:"overlay"`
 	FontFile             string            `json:"fontFile"`
 	BorderWidth          int               `json:"borderWidth"`
@@ -177,7 +231,7 @@ type Appearance struct {
 }
 
 func Default() Appearance {
-	return Appearance{Overlay: DefaultOverlay(), Theme: "original", Font: "default", Accent: "#ededed", BorderWidth: 1, BorderOpacity: 8, Shadow: "off", ShadowStrength: 40, GradientStyle: "classic", GradientShape: "linear",
+	return Appearance{MascotAnimationSpeeds: DefaultMascotAnimationSpeeds(), HomeMascot: homeMascots[0], MascotAnimation: mascotAnimations[0], Overlay: DefaultOverlay(), Theme: "original", Font: "default", Accent: "#ededed", BorderWidth: 1, BorderOpacity: 8, Shadow: "off", ShadowStrength: 40, GradientStyle: "classic", GradientShape: "linear",
 		GradientAngle: 145, GradientOpacity: 45, GradientStart: "#6142a5", GradientMiddle: "#3957a2", GradientEnd: "#151329",
 		BarColor: "#101010", MutedColor: "#a0a0a0",
 		NavOpacity: 100, NavHeight: 55, NavTabWidth: 130, NavTabHeight: 39, NavTabRadius: 11, NavTabGap: 52, NavTextSize: 15,
@@ -197,7 +251,33 @@ func (p Appearance) WithSupportedFont() Appearance {
 	return p
 }
 
+// WithSupportedHomeMascot repairs only local mascot preferences.
+// Imported packages must pass exact preset validation without repair.
+func (p Appearance) WithSupportedHomeMascot() Appearance {
+	if p.HomeMascot != "custom" || !mascotFile.MatchString(p.MascotFile) {
+		p.MascotFile = ""
+	}
+	if presetIndex(homeMascots[:], p.HomeMascot) < 0 || (p.HomeMascot == "custom" && p.MascotFile == "") {
+		p.HomeMascot = homeMascots[0]
+	}
+	if presetIndex(mascotAnimations[:], p.MascotAnimation) < 0 {
+		p.MascotAnimation = mascotAnimations[0]
+	}
+	for _, speed := range mascotSpeedValues(&p.MascotAnimationSpeeds) {
+		if !validMascotSpeed(*speed) {
+			*speed = DefaultMascotAnimationSpeeds().Idle
+		}
+	}
+	return p
+}
+
 func (p Appearance) Valid() bool {
+	if p.HomeMascot == "custom" && !mascotFile.MatchString(p.MascotFile) || p.HomeMascot != "custom" && p.MascotFile != "" {
+		return false
+	}
+	if presetIndex(homeMascots[:], p.HomeMascot) < 0 || presetIndex(mascotAnimations[:], p.MascotAnimation) < 0 || !p.MascotAnimationSpeeds.valid() {
+		return false
+	}
 	if p.ProfileWaveAlpha < 0 || p.ProfileWaveAlpha > 101 || p.ProfileWaveTrail < 0 || p.ProfileWaveTrail > 101 {
 		return false
 	}

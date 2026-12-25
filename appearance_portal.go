@@ -118,7 +118,7 @@ func (a *App) themeForSharing(index int, current *Appearance) ([]byte, error) {
 	}
 	data, err = a.themePortalRequest(http.MethodPost, "", draft, true)
 	if err != nil {
-		return nil, err
+		return nil, themeDraftSharingError(draft, err)
 	}
 	pack, err := sldcfg.Open(data, sldcfg.TrustedKey())
 	if err != nil {
@@ -147,6 +147,21 @@ func (a *App) themeForSharing(index int, current *Appearance) ([]byte, error) {
 		}
 	}
 	return data, nil
+}
+
+var errMascotThemeSharing = errors.New("Сервер не принял формат темы с маскотом. Локальное оформление не изменено.")
+
+func themeDraftSharingError(draft []byte, err error) error {
+	if err == nil {
+		return nil
+	}
+	switch err.Error() {
+	case "Оформление не прошло проверку формата или ресурсов.", "Файл .sldcfg повреждён или не поддерживается.":
+		if pack, decodeErr := sldcfg.OpenDraft(draft); decodeErr == nil && pack.FormatVersion >= 19 {
+			return errMascotThemeSharing
+		}
+	}
+	return err
 }
 
 func (a *App) appearanceDraft(index int, current *Appearance) (int, AppearanceSlot, []byte, error) {
@@ -179,6 +194,14 @@ func (a *App) appearanceDraft(index int, current *Appearance) (int, AppearanceSl
 	}
 	p := sldcfg.Package{Name: slot.Name, Settings: settings, CreatorVersion: slot.CreatorVersion}
 	p.Settings.Background, p.Settings.FontFile = "", ""
+	if name := settings.MascotFile; name != "" {
+		p.Settings.MascotFile = ""
+		var err error
+		p.Mascot, err = readLimitedFile(filepath.Join(a.backgroundDir, name), sldcfg.MaxMascot)
+		if err != nil {
+			return index, slot, nil, err
+		}
+	}
 	if name := settings.FontFile; name != "" {
 		if filepath.Ext(name) != ".ttf" {
 			return index, slot, nil, errors.New("Для подписи выбери шрифт TrueType (.ttf).")
@@ -207,7 +230,7 @@ func (a *App) appearanceDraft(index int, current *Appearance) (int, AppearanceSl
 	const maxHostedDraft = 4 << 20
 	remaining := maxHostedDraft - len(data)
 	if remaining <= 0 {
-		return index, slot, nil, errors.New("Оформление слишком велико для экспорта. Выбери шрифт или иконку меньшего размера.")
+		return index, slot, nil, errors.New("Оформление слишком велико для экспорта. Уменьши размер файла маскота, шрифта или иконки.")
 	}
 	if name := settings.Background; name != "" {
 		ext := strings.ToLower(filepath.Ext(name))

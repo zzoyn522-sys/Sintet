@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"sintet/internal/accountfiles"
+	"sintet/pix"
 )
 
 var cachedAvatarName = regexp.MustCompile(`^[a-f0-9]{64}\.png$`)
@@ -79,7 +80,7 @@ func (a *App) ResolveAvatar(address string) (string, error) {
 }
 
 func (a *App) serveLauncherAssets(next http.Handler) http.Handler {
-	appearance := a.serveAppearanceBackground(next)
+	appearance := a.serveAppearanceBackground(pix.ServeWeb(next))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, screenshotRoute) {
 			a.serveScreenshot(w, r)

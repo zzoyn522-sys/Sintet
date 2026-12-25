@@ -11,19 +11,52 @@ import (
 	"sintet/internal/identity"
 )
 
-func prefersOfficialUpdates(root, key string) bool {
-	return selectedUpdateChannel(root, key) == "official"
+func normalizedUpdateChannel(channel string) string {
+	switch channel {
+	case "official", "stable":
+		return "stable"
+	case "beta", "test", "dev":
+		return channel
+	}
+	return ""
+}
+
+func runningUpdateChannel() string {
+	if channel := normalizedUpdateChannel(launcherChannel); channel != "" {
+		return channel
+	}
+	return "stable"
+}
+
+func accountUpdateChannelPath(root, key string) string {
+	if storedProfileKey.MatchString(key) || key == "legacy-sintet" {
+		return filepath.Join(root, "accounts", key+".update-channel")
+	}
+	return ""
 }
 
 func selectedUpdateChannel(root, key string) string {
-	if !(storedProfileKey.MatchString(key) || key == "legacy-sintet") {
-		return "test"
+	if root == "" {
+		return runningUpdateChannel()
 	}
-	data, err := os.ReadFile(filepath.Join(root, "accounts", key+".update-channel"))
-	if err == nil && (string(data) == "official" || string(data) == "dev") {
-		return string(data)
+	legacyOfficial := false
+	if path := accountUpdateChannelPath(root, key); path != "" {
+		if raw, err := os.ReadFile(path); err == nil {
+			if string(raw) == "test" || string(raw) == "dev" {
+				return string(raw)
+			}
+			legacyOfficial = string(raw) == "official"
+		}
 	}
-	return "test"
+	if raw, err := os.ReadFile(filepath.Join(root, "public-update-channel")); err == nil {
+		if channel := normalizedUpdateChannel(string(raw)); channel == "stable" || channel == "beta" {
+			return channel
+		}
+	}
+	if legacyOfficial {
+		return "stable"
+	}
+	return runningUpdateChannel()
 }
 
 func updateRoster() *profileRoster {
@@ -42,43 +75,83 @@ func (a *App) updateAccount() (*identity.Client, string, string) {
 	a.authMu.Lock()
 	defer a.authMu.Unlock()
 	if a.profiles != nil {
-		slot := a.profiles.find(a.profiles.active)
-		if slot != nil && slot.Provider == "sintet" {
+		if slot := a.profiles.find(a.profiles.active); slot != nil {
 			return slot.sintet, a.profiles.root, slot.Key
 		}
+		return nil, a.profiles.root, ""
 	}
 	return nil, "", ""
 }
 
 func (a *App) SetOfficialUpdates(official bool) error {
 	if official {
-		return a.SetUpdateChannel("official")
+		return a.SetUpdateChannel("stable")
 	}
 	return a.SetUpdateChannel("test")
 }
 
 func (a *App) SetUpdateChannel(channel string) error {
-	if channel != "official" && channel != "test" && channel != "dev" {
+	if a.updates != nil {
+		a.updates.selectionMu.Lock()
+		defer a.updates.selectionMu.Unlock()
+		if a.updates.view().Downloading {
+			return errors.New("Дождитесь завершения установки обновления")
+		}
+	}
+	channel = normalizedUpdateChannel(channel)
+	if channel == "" {
 		return errors.New("Недопустимый канал обновлений")
 	}
 	client, root, key := a.updateAccount()
-	if client == nil {
-		return errors.New("Канал обновлений доступен только тестировщикам")
+	if root == "" || launcherChannel == "dev" {
+		return errors.New("Настройки обновлений недоступны")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
-	defer cancel()
-	offer, err := client.UpdateOfferDetails(ctx)
-	if err != nil {
-		return err
+	path := accountUpdateChannelPath(root, key)
+	if channel == "test" || channel == "dev" {
+		if client == nil || path == "" {
+			return errors.New("Для этого канала нужен бейдж тестировщика Sintet ID")
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		defer cancel()
+		var offer identity.LauncherUpdateOffer
+		var err error
+		if channel == "dev" {
+			offer, err = client.DevUpdateOffer(ctx)
+		} else {
+			offer, err = client.UpdateOfferDetails(ctx)
+		}
+		if err != nil {
+			return err
+		}
+		if !offer.Tester {
+			return errors.New("Для этого канала нужен бейдж тестировщика Sintet ID")
+		}
 	}
-	if !offer.Tester {
-		return errors.New("Канал обновлений доступен только тестировщикам")
-	}
-	active, _, _ := a.updateAccount()
-	if active != client {
+	active, activeRoot, activeKey := a.updateAccount()
+	if active != client || activeRoot != root || activeKey != key {
 		return errors.New("Аккаунт изменился. Повторите действие")
 	}
-	return accountfiles.Write(filepath.Join(root, "accounts", key+".update-channel"), []byte(channel))
+	if a.updates != nil && channel != "beta" {
+		defer func() {
+			if selectedUpdateChannel(root, key) == channel {
+				a.updates.mu.Lock()
+				defer a.updates.mu.Unlock()
+				a.updates.clearBetaRollbackLocked()
+			}
+		}()
+	}
+	if channel == "test" || channel == "dev" {
+		return accountfiles.Write(path, []byte(channel))
+	}
+	if err := accountfiles.Write(filepath.Join(root, "public-update-channel"), []byte(channel)); err != nil {
+		return err
+	}
+	if path != "" {
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	return nil
 }
 
 // Invoked by the visible prelaunch updater. Only a signed public manifest leaves
@@ -91,15 +164,15 @@ func writeScopedUpdateOffer(destination string) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 	defer cancel()
-	offer, err := slot.sintet.UpdateOffer(ctx)
+	offer, err := slot.sintet.UpdateOfferDetails(ctx)
 	if err != nil {
 		return err
 	}
-	if len(offer) == 0 || string(offer) == "null" {
+	if !offer.Tester || len(offer.Release) == 0 || string(offer.Release) == "null" {
 		return nil
 	}
-	if _, err = parseSignedUpdate(offer); err != nil {
-		return err
+	if parsed, verifyErr := parseSignedUpdate(offer.Release); verifyErr != nil || parsed.releaseChannel() != "test" {
+		return errors.New("Некорректный манифест TEST")
 	}
-	return accountfiles.Write(destination, offer)
+	return accountfiles.Write(destination, offer.Release)
 }

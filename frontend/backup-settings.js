@@ -12,8 +12,7 @@
  let selected = new Set();
  let busy = false;
  let configured = false;
- let latestRequest = 0;
- let profilesRequest = 0;
+ let settingsEntering = false;
 
  function formatLast(value) {
   const date = new Date(value);
@@ -40,18 +39,40 @@
    modList: q('backup-mod-list').value === 'list',
   };
  }
- async function refreshLast() {
-  const request = ++latestRequest;
-  try {
-   const date = await api()?.LastInstanceBackup(directory.value.trim());
-   if (request === latestRequest) formatLast(date);
-  } catch {}
+ // Coalesce background refreshes and hold their DOM writes during page motion.
+ function refreshJob(fetch, render) {
+  let inFlight=null, generation=0, pending=false, deferred=null, refreshedAt=-Infinity;
+  function refresh(force=false) {
+   if(force){generation++;pending=true;deferred=null;}
+   if(settingsEntering){pending=true;return inFlight||Promise.resolve();}
+   if(inFlight)return inFlight.then(()=>inFlight||undefined);
+   if(!pending&&performance.now()-refreshedAt<2000)return Promise.resolve();
+   pending=false;
+   const current=generation;
+   inFlight=(async()=>{
+    try{
+     const value=await fetch();
+     if(current!==generation||value===undefined)return;
+     if(settingsEntering){deferred={value};return;}
+     render(value);
+     refreshedAt=performance.now();
+    }catch{}
+   })().finally(()=>{
+    inFlight=null;
+    if(pending&&!settingsEntering)void refresh();
+   });
+   return inFlight;
+  }
+  refresh.settle=()=>{
+   if(deferred){try{render(deferred.value);refreshedAt=performance.now();}catch{}deferred=null;}
+   void refresh();
+  };
+  refresh.dropDeferred=()=>{if(deferred){deferred=null;refreshedAt=-Infinity;}};
+  return refresh;
  }
- async function refreshProfiles() {
-  const request = ++profilesRequest;
-  try {
-   const list = await api()?.Installations();
-   if (request !== profilesRequest || !list) return;
+ const refreshLast=refreshJob(()=>api()?.LastInstanceBackup(directory.value.trim()),formatLast);
+ const refreshProfiles=refreshJob(()=>api()?.Installations(),list=>{
+   if(!Array.isArray(list))return;
    const rows = list.map(profile => {
     const row = document.createElement('label');
     row.className = 'check-label';
@@ -70,8 +91,7 @@
    });
    profiles.replaceChildren(...rows);
    if (!rows.length) profiles.textContent = 'Пока нет установленных сборок и версий';
-  } catch {}
- }
+ });
  function fill(settings) {
   configured = true;
   directory.value = settings?.directory || '';
@@ -83,29 +103,38 @@
   for (const input of files) input.checked = items.includes(input.dataset.backupItem);
   for (const id of ['backup-keep','backup-mod-list']) window.SintetUI?.select.refresh(q(id));
   update();
-  void refreshLast();
-  void refreshProfiles();
+  void refreshLast(true);
+  void refreshProfiles(true);
  }
  for (const input of [...files,all,q('backup-keep'),q('backup-mod-list')]) input.addEventListener('change',()=>{
   markChanged();
   if (input === all && !all.checked) void refreshProfiles();
  });
  q('world-backup').addEventListener('change',update);
- q('settings-nav').addEventListener('click',()=>{void refreshProfiles(); void refreshLast()});
+ window.addEventListener('sintet:pagechange',({detail})=>{
+  settingsEntering=detail.page==='settings';
+  if(!settingsEntering){refreshProfiles.dropDeferred();refreshLast.dropDeferred();}
+ });
+ window.addEventListener('sintet:page-settled',({detail})=>{
+  if(detail.page!=='settings')return;
+  settingsEntering=false;
+  refreshProfiles.settle();
+  refreshLast.settle();
+ });
  q('backup-browse').addEventListener('click',async () => {
   try {
    const folder = await api()?.ChooseInstanceBackupDirectory();
    if (folder) {
     directory.value = folder;
     markChanged();
-    await refreshLast();
+    await refreshLast(true);
    }
   } catch (error) { status.textContent = String(error); }
  });
  q('backup-reset-directory').addEventListener('click',()=>{
   directory.value = '';
   markChanged();
-  void refreshLast();
+  void refreshLast(true);
  });
  q('open-world-backups').addEventListener('click', async () => {
   try { await api()?.OpenInstanceBackupDirectory(directory.value.trim()); }
@@ -124,14 +153,14 @@
   } finally {
    busy = false;
    update();
-   void refreshLast();
+   void refreshLast(true);
   }
  });
  let subscribed = false;
  window.addEventListener('sintet:settings', () => {
   if (subscribed || !window.runtime?.EventsOn) return;
   subscribed = true;
-  window.runtime.EventsOn('sintet:instance-backup', () => void refreshLast());
+  window.runtime.EventsOn('sintet:instance-backup', () => void refreshLast(true));
   window.runtime.EventsOn('sintet:instance-backup-error',message=>{if(!busy)status.textContent=message});
  });
  window.SintetBackups = {fill,read};

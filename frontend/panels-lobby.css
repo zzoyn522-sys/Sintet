@@ -1,0 +1,356 @@
+/* Studio treatment for the launcher lobby and its own settings. */
+#friends-panel {
+  --lobby-surface: var(--appearance-panel,#151515);
+  --lobby-row: color-mix(in srgb,var(--lobby-surface),var(--notification-muted,#a6a6a6) 5%);
+  --lobby-control: var(--appearance-control,#242424);
+  --lobby-hover: color-mix(in srgb,var(--lobby-control),var(--notification-muted,#a6a6a6) 10%);
+  --lobby-line: var(--notification-line,#ffffff10);
+  --lobby-text: var(--appearance-text,#eee);
+  --lobby-muted: var(--notification-muted,#a6a6a6);
+  --lobby-card-r: 14px;
+  --lobby-control-r: var(--button-radius,10px);
+}
+
+html:not([data-launcher-panels],[data-custom-panel]) #friends-panel:is(:popover-open,[data-tour-preview]) {
+  background: #151515;
+  border-color: #ffffff12;
+  border-radius: 20px;
+  backdrop-filter: none;
+}
+
+#friends-panel > .notification-heading {
+  padding-block: 12px 9px;
+}
+
+/* Match the Workshop Каталог / Моё switcher (workshop.css, Studio overrides). */
+#friends-panel > .social-tabs {
+  align-self: stretch;
+  min-inline-size: 0;
+  gap: 3px;
+  margin: 0 16px 3px;
+  padding: 3px;
+  border: 0;
+  border-radius: 10px;
+  background: #202020;
+  color: var(--desk-ink);
+}
+
+#friends-panel > .social-tabs button {
+  display: block;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  min-height: 0;
+  padding: 9px 6px;
+  border-radius: 7px;
+  background: none;
+  color: #929292;
+  font-size: 13px;
+  font-weight: 510;
+}
+
+#friends-panel > .social-tabs button svg { display: none; }
+
+#friends-panel > .social-tabs button[aria-selected=true] {
+  background: #343434;
+  color: #f5f5f5;
+  box-shadow: 0 2px 7px #0003;
+}
+
+#friends-panel > .social-tabs button[aria-selected=true]::after { content: none; }
+
+html:not([data-launcher-panels]) #friends-panel > .social-tabs {
+  background-color: var(--desk-control);
+  box-shadow: inset 0 0 0 1px var(--desk-line);
+}
+
+html:not([data-launcher-panels]) #friends-panel > .social-tabs,
+html:not([data-launcher-panels]) #friends-panel > .social-tabs button {
+  border-radius: var(--panel-r-control);
+}
+
+html:not([data-launcher-panels]) #friends-panel > .social-tabs button[aria-selected=true] {
+  background: var(--desk-hover);
+  color: var(--desk-ink);
+}
+
+#social-lobby-page > footer {
+  gap: 9px;
+  min-height: 0;
+  padding: 12px 16px 15px;
+}
+
+#social-lobby-page #friends-room {
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  padding: 8px 10px;
+  margin: 0;
+  gap: 6px;
+  flex-wrap: wrap;
+  border: 1px solid var(--lobby-line);
+  border-radius: var(--lobby-card-r);
+  background: var(--lobby-row);
+  color: var(--lobby-muted);
+  font-size: var(--social-detail-size);
+}
+
+#social-lobby-page #friends-copy-room {
+  padding: 7px 9px;
+  font-family: Consolas,monospace;
+  font-size: 15px;
+  line-height: 1;
+  letter-spacing: .085em;
+  font-variant-numeric: tabular-nums;
+}
+
+#social-lobby-page #friends-room .lobby-count {
+  font-size: var(--social-entry-size);
+  font-weight: var(--social-control-weight);
+  white-space: nowrap;
+}
+
+#social-lobby-page #lobby-members {
+  max-height: min(185px,33dvh);
+  padding-inline: 1px 2px;
+}
+
+#social-lobby-page #lobby-members .lobby-member-row {
+  min-height: 46px;
+  padding: 6px 3px;
+  gap: 6px 8px;
+}
+
+#social-lobby-page #lobby-members .lobby-member-row + .lobby-member-row { border-top: 1px solid var(--lobby-line); }
+#social-lobby-page #lobby-members .friend-avatar { width: 30px; height: 30px; border-radius: 9px; }
+#social-lobby-page #lobby-members .friend-details { gap: 3px; }
+#social-lobby-page #lobby-members .friend-details strong { font-size: var(--social-entry-size); font-weight: var(--social-heading-weight); }
+#social-lobby-page #lobby-members .friend-details > span { font-size: calc(11px * var(--text-scale,1)); }
+#social-lobby-page #lobby-members .friend-actions { gap: 4px; }
+
+#social-lobby-page :is(.lobby-setup,.lobby-address-actions,.lobby-profile-warning,.turn-meter-lobby,.lobby-pack) { margin: 0; }
+
+#social-lobby-page :is(.lobby-address-actions,#friends-join) { flex-wrap: wrap; }
+#social-lobby-page #friends-code { min-width: min(140px,100%); }
+#social-lobby-page #friends-code:not(:placeholder-shown) { font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+
+#friends-panel #social-lobby-page :is(
+  .friends-search input,.friends-search button,#friends-copy-room,.friend-action,#friends-auto-join,
+  #lobby-reconnect,.lobby-capacity-toggle,.lobby-search-toggle,.lobby-show-more,.lobby-world-transfer-toggle,
+  .lobby-saved-worlds,.pack-cancel,.lobby-setup .s-select-trigger
+) {
+  background: var(--lobby-control);
+  border-radius: var(--lobby-control-r);
+}
+
+#friends-panel #social-lobby-page :is(
+  .friends-search button,#friends-copy-room,.friend-action,#friends-auto-join,
+  #lobby-reconnect,.lobby-capacity-toggle,.lobby-search-toggle,.lobby-show-more,.lobby-world-transfer-toggle,
+  .lobby-saved-worlds,.pack-cancel,.lobby-setup .s-select-trigger
+):enabled:hover { background: var(--lobby-hover); }
+
+#friends-panel #social-lobby-page #friends-host {
+  min-height: 38px;
+  height: auto;
+  padding: 8px 12px;
+  border-radius: var(--lobby-control-r);
+}
+html:not([data-launcher-accent]) #friends-panel #social-lobby-page:not(.has-room) #friends-host {
+  background: #e3e3e3;
+  color: #151515;
+}
+html:not([data-launcher-accent]) #friends-panel #social-lobby-page:not(.has-room) #friends-host:hover:enabled { background: #f1f1f1; }
+#friends-panel #social-lobby-page.has-room #friends-host:not(.lobby-close) { background: var(--lobby-control); color: var(--lobby-text); }
+#friends-panel #social-lobby-page.has-room #friends-host.lobby-close {
+  background: color-mix(in srgb,var(--lobby-control),#ce7777 11%);
+  color: #efb4b4;
+}
+#friends-panel #social-lobby-page.has-room #friends-host.lobby-close:hover:enabled { background: color-mix(in srgb,var(--lobby-control),#ce7777 23%); }
+
+#social-lobby-page :is(.lobby-pack:not(.requires-sync),.turn-meter-lobby,.lobby-world-transfer:not([data-phase=idle])),
+#social-lobby-settings :is(.lobby-settings-switch,.lobby-settings-range) {
+  border: 1px solid var(--lobby-line);
+  border-radius: var(--lobby-card-r);
+  background: var(--lobby-row);
+}
+
+#social-lobby-page .lobby-pack.requires-sync { border-radius: var(--lobby-card-r); }
+#social-lobby-page .lobby-pack .pack-sync-button { border-radius: var(--lobby-control-r); }
+#social-lobby-page :is(#friends-connection,#friends-error,#lobby-manual-note,#lobby-address) { text-align: start; overflow-wrap: anywhere; }
+#social-lobby-page #lobby-address { font-family: Consolas,monospace; }
+#social-lobby-page #friends-connection { color: var(--lobby-muted); }
+#social-lobby-settings .lobby-settings-options { gap: 6px; }
+#social-lobby-settings :is(.lobby-settings-switch,.lobby-settings-range) { padding: 10px 12px; }
+#social-lobby-settings .lobby-settings-connection { margin-top: 12px; }
+
+#friends-panel :is(#social-lobby-page,#social-lobby-settings) :is(button,input,summary):focus-visible {
+  outline: 2px solid var(--launcher-accent,#ddd);
+  outline-offset: 1px;
+}
+
+html:not([data-launcher-panels]) :is(.lobby-capacity-dialog,.lobby-world-confirm,.lobby-pack-confirm) {
+  background: #151515;
+  border: 1px solid #ffffff12;
+  border-radius: var(--panel-r-dialog,24px);
+}
+
+:is(.lobby-capacity-dialog,.lobby-world-confirm,.lobby-pack-confirm) footer button {
+  border-radius: var(--button-radius,var(--panel-r-control,12px));
+}
+
+/* Only a configured launcher appearance changes the layered lobby surfaces. */
+html[data-launcher-panels] #friends-panel {
+  --lobby-alpha: var(--launcher-opacity,96%);
+  --lobby-surface: var(--notification-surface);
+  --lobby-row-tone: color-mix(in srgb,var(--lobby-surface),var(--lobby-muted) 5%);
+  --lobby-control-tone: var(--appearance-control);
+  --lobby-hover-tone: color-mix(in srgb,var(--lobby-control-tone),var(--lobby-muted) 10%);
+  --lobby-row: color-mix(in srgb,var(--lobby-row-tone) var(--lobby-alpha),transparent);
+  --lobby-control: color-mix(in srgb,var(--lobby-control-tone) var(--lobby-alpha),transparent);
+  --lobby-hover: color-mix(in srgb,var(--lobby-hover-tone) var(--lobby-alpha),transparent);
+  --select-surface: var(--lobby-control);
+  --select-hover: var(--lobby-hover);
+}
+
+html[data-launcher-panels] #friends-panel > .social-tabs {
+  background-color: var(--lobby-control);
+  box-shadow: inset 0 0 0 1px var(--lobby-line);
+}
+html[data-launcher-panels] #friends-panel > .social-tabs button { color: var(--lobby-muted); }
+html[data-launcher-panels] #friends-panel > .social-tabs button[aria-selected=true] {
+  background-color: var(--lobby-hover);
+  color: var(--lobby-text);
+}
+
+html[data-launcher-panels] #social-friends-page .friends-empty { background-color: var(--lobby-row); }
+html[data-launcher-panels] #friends-panel #social-friends-page :is(.friends-search input,.friends-search button,.friend-action) {
+  background-color: var(--lobby-control);
+}
+html[data-launcher-panels] #friends-panel #social-friends-page :is(.friends-search button,.friend-action):hover:enabled {
+  background-color: var(--lobby-hover);
+}
+
+/* A version or recipient chooser is appended directly to the friends popover. */
+html[data-launcher-panels] #friends-panel > .s-select-menu {
+  background: var(--lobby-control);
+  backdrop-filter: none;
+  outline: 1px solid var(--lobby-line);
+  outline-offset: -1px;
+}
+/* A popup sits above other form controls, so use a denser tint than the panel.
+   Blur still carries the themed backdrop through, without legible form text. */
+html[data-launcher-panels] #friends-panel > .s-select-menu.s-select-lobby-profile {
+  background: color-mix(in srgb,var(--lobby-control-tone) max(90%,var(--lobby-alpha)),transparent);
+  backdrop-filter: blur(max(16px,var(--launcher-blur,20px)));
+}
+html[data-launcher-panels] #friends-panel > .s-select-menu .s-select-option.is-focused {
+  background: var(--lobby-hover);
+}
+html[data-launcher-panels] #friends-panel #social-lobby-page .lobby-setup .s-select-trigger[aria-expanded=true] {
+  background: var(--lobby-hover);
+}
+html[data-launcher-panels] #friends-panel #social-lobby-page :is(.lobby-pack.requires-sync) {
+  background-color: var(--lobby-row);
+}
+
+/* Keep the accent and contrast without a solid white slab on a custom panel. */
+html[data-launcher-panels] #friends-panel #social-lobby-page:not(.has-room) #friends-host {
+  --lobby-primary-tone: color-mix(in srgb,var(--lobby-surface),var(--launcher-accent,#e3e3e3) 16%);
+  background: color-mix(in srgb,var(--lobby-primary-tone) var(--lobby-alpha),transparent);
+  color: var(--lobby-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--launcher-accent,#e3e3e3) 36%,transparent);
+}
+html[data-launcher-panels] #friends-panel #social-lobby-page:not(.has-room) #friends-host:hover:enabled {
+  --lobby-primary-tone: color-mix(in srgb,var(--lobby-surface),var(--launcher-accent,#e3e3e3) 24%);
+  background-color: color-mix(in srgb,var(--lobby-primary-tone) var(--lobby-alpha),transparent);
+}
+
+html[data-launcher-panels] #friends-panel #social-lobby-page.has-room #friends-host.lobby-close {
+  --lobby-danger-tone: color-mix(in srgb,var(--lobby-control-tone),#ce7777 11%);
+  background: color-mix(in srgb,var(--lobby-danger-tone) var(--lobby-alpha),transparent);
+}
+html[data-launcher-panels] #friends-panel #social-lobby-page.has-room #friends-host.lobby-close:hover:enabled {
+  --lobby-danger-tone: color-mix(in srgb,var(--lobby-control-tone),#ce7777 23%);
+  background-color: color-mix(in srgb,var(--lobby-danger-tone) var(--lobby-alpha),transparent);
+}
+
+/* One navigation row, with the settings view retaining its back header. */
+#friends-panel:has(> .social-tabs:not([hidden])) > .notification-heading {
+  position:absolute; top:12px; right:12px; width:auto; padding:0; gap:4px; height:36px; background:none; border:0;
+}
+#friends-panel:has(> .social-tabs:not([hidden])) :is(.notification-heading-mark,#friends-title) {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+}
+#friends-panel > .social-tabs:not([hidden]) {
+  margin:12px 90px 2px 16px; padding:0; background:none; box-shadow:none; gap:4px;
+}
+#friends-panel > .social-tabs button[role=tab] {
+  display:flex; align-items:center; justify-content:center; gap:7px; height:36px;
+  font-size:13px; font-weight:530; border-radius:var(--lobby-control-r);
+}
+#friends-panel > .social-tabs button svg {display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+#friends-panel > .social-tabs button[aria-selected=true] {box-shadow:inset 0 0 0 1px var(--lobby-line)}
+#friends-panel > .social-tabs button:hover {background:var(--lobby-hover)}
+#friends-panel .social-tab-page {scrollbar-width:thin}
+#social-friends-page .friends-tools {padding:14px 16px 0}
+#social-friends-page .friends-search, #social-lobby-page #friends-join {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px}
+#friends-panel :is(#friend-search,#friends-code,#friend-search-submit,#friends-join button) {
+  height:37px; border-radius:var(--lobby-control-r); font-size:13px; padding:0 11px;
+  box-shadow:inset 0 0 0 1px var(--lobby-line);
+}
+#friends-panel :is(#friend-search,#friends-code) {background:var(--lobby-row);color:var(--lobby-text);min-width:0;width:100%;box-sizing:border-box}
+#friends-panel :is(#friend-search,#friends-code):focus {box-shadow:inset 0 0 0 1px var(--lobby-muted)}
+#friends-panel #friends-list {padding:0 16px 12px;max-height:min(55dvh,420px)}
+#friends-panel .friends-group-title {
+  margin:16px 0 5px;display:flex;align-items:center;gap:7px;color:var(--lobby-muted);
+  font-size:12px;font-weight:500;letter-spacing:0;
+}
+#friends-panel .friends-group-title span:last-child {font-variant-numeric:tabular-nums;opacity:.8}
+#friends-panel #social-friends-page .friend-row {
+  padding:10px 6px;gap:10px;flex-wrap:wrap;align-items:center;background:transparent;border-radius:0
+}
+#friends-panel #social-friends-page .friend-row + .friend-row {border-top:1px solid var(--lobby-line)}
+#friends-panel #social-friends-page .friend-avatar {width:35px;height:35px;border-radius:11px}
+#friends-panel #social-friends-page .friend-details {flex:1 1 100px;min-width:0;gap:3px}
+#friends-panel #social-friends-page .friend-actions {margin-left:auto;flex-wrap:wrap}
+#friends-panel #social-friends-page .friend-action {font-weight:500;font-size:12px;padding:7px 9px}
+#friends-panel :is(#friends-list,#lobby-members) .friend-details {display:block;line-height:1.35}
+#friends-panel :is(#friends-list,#lobby-members) .friend-details strong {font-weight:550;font-size:14px;display:flex}
+#friends-panel :is(#friends-list,#lobby-members) .friend-details > :is(small,span) {display:inline;font-size:11px;overflow-wrap:anywhere}
+#friends-panel :is(#friends-list,#lobby-members) .friend-handle + span::before {content:" · ";color:var(--lobby-muted)}
+#social-lobby-page > footer {gap:12px;padding:14px 16px 16px}
+#social-lobby-page #friends-join {border-top:1px solid var(--lobby-line);padding-top:14px;margin-top:3px}
+#friends-join .join-caption {grid-column:1/-1;color:var(--lobby-muted);font-size:12px;font-weight:500}
+#social-lobby-page .lobby-setup {grid-template-columns:minmax(0,1fr) auto;gap:7px 0;align-items:center}
+#social-lobby-page .lobby-setup > span:first-child {grid-column:1/-1;color:var(--lobby-muted);font-weight:500}
+#friends-panel #social-lobby-page .lobby-setup .s-select-trigger {height:38px;min-height:38px;font-size:13px;font-weight:500;box-shadow:inset 0 0 0 1px var(--lobby-line)}
+#social-lobby-page .lobby-setup .pack-cancel {height:38px;margin:0 0 0 8px}
+#social-lobby-page #friends-room {padding:10px 12px;justify-content:space-between;align-items:center}
+#friends-room .lobby-code-group {display:flex;align-items:center;gap:10px;font-size:12px}
+#friends-panel #social-lobby-page #friends-copy-room {display:flex;align-items:center;gap:9px;background:none;padding:5px 3px;color:var(--lobby-text);font-size:17px}
+#friends-panel #friends-copy-room::after {
+  content:"";width:9px;height:10px;border:1px solid currentColor;border-radius:2px;
+  box-shadow:3px -3px 0 -1px var(--lobby-row),3px -3px 0 0 currentColor;opacity:.65
+}
+#friends-panel #friends-copy-room:hover::after {opacity:1}
+#social-lobby-page #friends-room .lobby-count {font-size:13px;color:var(--lobby-muted)}
+#social-lobby-page #lobby-members .lobby-member-row {padding:4px;gap:10px}
+#social-lobby-page #lobby-members .friend-avatar {width:34px;height:34px;border-radius:10px}
+#social-lobby-page #lobby-pack {padding:12px;gap:4px 9px}
+#friends-panel #social-lobby-page #lobby-pack .lobby-launch {
+  background:var(--launcher-accent,#ededed);color:var(--launcher-accent-text,#141414);
+  max-width:155px;padding:9px 11px;font-size:12px;font-weight:550;
+}
+#friends-panel #social-lobby-page #lobby-pack .lobby-launch:hover:enabled {filter:brightness(.9)}
+#friends-panel #social-lobby-page.has-room #friends-host {
+  order:10;align-self:flex-end;width:auto;min-height:31px;padding:6px 10px;
+  font-size:12px;font-weight:500;background:transparent;color:color-mix(in srgb,var(--lobby-text),#ec6868 55%);
+}
+#friends-panel #social-lobby-page.has-room #friends-host:hover:enabled {background:#e9707017}
+#friends-panel #social-lobby-page #friends-connection {font-size:12px;line-height:1.5;margin:0}
+#friends-panel #social-lobby-page #friends-connection:empty {display:none}
+
+#friends-panel #social-lobby-page .lobby-setup .s-select-trigger:focus-visible {outline:none;box-shadow:inset 0 0 0 1px var(--lobby-muted)}
+#friends-panel #social-friends-page .friend-actions:has(> :nth-child(3)) {flex-basis:100%;padding-left:45px}
+#friends-panel #social-friends-page .friend-actions:has(> :nth-child(3)) > :last-child {margin-left:auto}
+#friends-panel #friends-list .friend-details strong {min-width:0;flex-wrap:wrap}
+#friends-panel #friends-list .account-display-label {max-width:100%}

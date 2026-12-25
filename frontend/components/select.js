@@ -33,6 +33,8 @@
       this.floating = this.compact || source.hasAttribute('data-floating-select');
       this.buildMenu = source.hasAttribute('data-build-select');
       if (this.buildMenu) this.menu.classList.add('s-select-build-menu');
+      if (source.id === 'ws-target') this.menu.classList.add('ws-target-menu');
+      if (source.hasAttribute('data-lobby-profile-select')) this.menu.classList.add('s-select-lobby-profile');
       if (this.compact) this.menu.classList.add('s-select-menu-compact');
       if (this.floating) this.menu.popover = 'manual';
       if (source.hasAttribute('data-lobby-recipient')) this.menu.classList.add('s-select-lobby-recipient');
@@ -122,7 +124,8 @@
       const below = innerHeight - rect.bottom - margin - gap;
       const above = rect.top - margin - gap;
       const up = below < Math.min(this.menu.scrollHeight, 240) && above > below;
-      const width = Math.min(Math.max(rect.width, this.compact ? 140 : 200), innerWidth - margin * 2);
+      const minWidth = this.source.id === 'ws-target' ? 268 : this.compact ? 140 : 200;
+      const width = Math.min(Math.max(rect.width, minWidth), innerWidth - margin * 2);
       // A transformed/acrylic dialog establishes a fixed-position containing
       // block. Keep the popup in the top layer, but compensate its origin.
       const host = this.menu.parentElement;

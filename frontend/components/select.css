@@ -24,3 +24,43 @@
 .s-select-build-menu .s-select-option {width:max-content;min-width:100%;box-sizing:border-box;white-space:nowrap}
 .s-select-build-menu .s-select-option > span:first-child {overflow-wrap:normal}
 .s-select-build-menu .build-select-label > span:last-child {overflow:visible}
+
+/* Menus detached to body do not inherit their page's appearance tokens.
+   Menus hosted by dialogs and popovers keep their own specialized styling. */
+html[data-launcher-panels] > body > .s-select-menu,
+html[data-launcher-panels] .s-select:has(> :is(#shots-profile,#shots-sort,#ws-target)) {
+  --select-themed-surface: var(--launcher-surface,#1f1f1f);
+  --select-themed-ink: var(--custom-text,#ededed);
+  --select-themed-muted: var(--custom-muted,#bdbdbd);
+  --select-themed-alpha: var(--launcher-opacity,100%);
+  --select-themed-active: color-mix(in srgb,var(--select-themed-surface),var(--select-themed-ink) 20%);
+}
+html[data-launcher-panels] > body > .s-select-menu {
+  background: color-mix(in srgb,var(--select-themed-surface) var(--select-themed-alpha),transparent);
+  backdrop-filter: blur(var(--launcher-blur,20px));
+  border-radius: var(--launcher-radius,12px);
+}
+html[data-launcher-panels][data-panel-borders] > body > .s-select-menu {
+  outline: var(--border-width,1px) solid rgb(255 255 255 / var(--border-opacity,.08));
+  outline-offset: -1px;
+}
+html[data-launcher-panels] > body > .s-select-menu > .s-select-option {
+  color: var(--select-themed-muted);
+}
+html[data-launcher-panels] > body > .s-select-menu > .s-select-option[aria-selected=true],
+html[data-launcher-panels] > body > .s-select-menu > .s-select-option.is-focused {
+  color: var(--select-themed-ink);
+}
+html[data-launcher-panels] > body > .s-select-menu > .s-select-option.is-focused {
+  background: color-mix(in srgb,var(--select-themed-active) max(55%,var(--select-themed-alpha)),transparent);
+}
+html[data-launcher-panels] .s-select:has(> :is(#shots-profile,#shots-sort,#ws-target)) > .s-select-trigger {
+  background: color-mix(in srgb,var(--select-themed-surface) var(--select-themed-alpha),transparent);
+  color: var(--select-themed-ink);
+}
+html[data-launcher-panels] .s-select:has(> :is(#shots-profile,#shots-sort,#ws-target)) > .s-select-trigger:is(:hover,[aria-expanded=true]) {
+  background: color-mix(in srgb,var(--select-themed-active) var(--select-themed-alpha),transparent);
+}
+html[data-launcher-panels] .s-select:has(> :is(#shots-profile,#shots-sort,#ws-target)) > .s-select-trigger svg {
+  stroke: var(--select-themed-muted);
+}

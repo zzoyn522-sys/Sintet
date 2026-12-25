@@ -51,6 +51,15 @@ func themePreviewServer(pack sldcfg.Package) (string, func(), error) {
 		return "", nil, err
 	}
 	theme := pack.Settings
+	mascotType := ""
+	if len(pack.Mascot) > 0 {
+		ext, err := sldcfg.MascotExtension(pack.Mascot)
+		if err != nil {
+			return "", nil, err
+		}
+		theme.MascotFile = "theme-mascot" + ext
+		mascotType = "image/" + ext[1:]
+	}
 	if len(pack.Background) > 0 {
 		theme.Background = "theme-preview.png"
 	}
@@ -92,6 +101,7 @@ func themePreviewServer(pack sldcfg.Package) (string, func(), error) {
 		name, kind string
 		bytes      []byte
 	}{
+		{theme.MascotFile, mascotType, pack.Mascot},
 		{"theme-preview.png", "image/png", pack.Background},
 		{"theme-preview.ttf", "font/ttf", pack.Font},
 	} {

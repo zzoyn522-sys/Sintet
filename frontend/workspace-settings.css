@@ -1,0 +1,120 @@
+/* Shared hierarchy for launch settings, game content and workshop editors. */
+:root {
+  --editor-edge:20px;
+  --editor-border:color-mix(in srgb,var(--desk-ink) 9%,transparent);
+  --editor-radius:var(--button-radius,9px);
+  --editor-card:var(--launcher-radius,14px);
+  --editor-highlight:color-mix(in srgb,var(--desk-ink) 7%,transparent);
+}
+html:not([data-launcher-panels]) :is(#settings,dialog.ws-dialog) {
+  --editor-surface:#121212;
+  --editor-row:#191919;
+  --editor-control:#222;
+  --editor-selected:#252525;
+}
+html:not([data-launcher-panels]) dialog.ws-dialog:is(
+  #ws-shader-options,#ws-build-manage-dialog,#ws-world-dialog,#ws-create-build-dialog,
+  #ws-pack-import-dialog,#ws-optimization-dialog,#sintedot-dialog
+)[open] {
+  --build-surface:var(--editor-surface);
+  --build-bar:var(--editor-surface);
+  --build-control:var(--editor-control);
+  --build-tile:var(--editor-row);
+  --build-radius:var(--editor-card);
+  --build-control-radius:var(--editor-radius);
+  --shader-surface:var(--editor-surface);
+  --shader-toolbar:var(--editor-surface);
+  --shader-row:var(--editor-row);
+  --shader-control:var(--editor-control);
+  --shader-active:var(--editor-selected);
+  --shader-line:var(--editor-border);
+  background:var(--editor-surface);
+  border:1px solid var(--editor-border);
+  border-radius:20px;box-shadow:0 20px 70px #0008;
+}
+:is(#ws-shader-options,#ws-build-manage-dialog,#ws-world-dialog,#ws-create-build-dialog,#ws-pack-import-dialog,#sintedot-dialog).ws-dialog > header {
+  padding:15px 62px 15px var(--editor-edge);min-height:68px;
+  border-bottom:1px solid var(--editor-border);
+}
+:is(#ws-shader-options,#ws-build-manage-dialog,#ws-world-dialog,#ws-create-build-dialog,#ws-pack-import-dialog,#sintedot-dialog).ws-dialog > header :is(h1,h2) {
+  font-size:calc(20px * var(--text-scale,1));line-height:1.23;
+  letter-spacing:-.035em;font-weight:570;
+}
+:is(#ws-shader-options,#ws-build-manage-dialog,#ws-world-dialog,#ws-create-build-dialog,#ws-pack-import-dialog,#sintedot-dialog).ws-dialog > header .account-close {
+  position:absolute;inset:18px 18px auto auto;width:32px;height:32px;margin:0;
+  background:var(--editor-highlight);border-radius:var(--editor-radius);
+}
+:is(#ws-shader-options,#ws-build-manage-dialog,#ws-world-dialog,#ws-create-build-dialog,#ws-pack-import-dialog,#sintedot-dialog).ws-dialog > footer {
+  border-top:1px solid var(--editor-border);padding:12px var(--editor-edge);gap:9px;
+}
+:is(#ws-shader-options,#ws-build-manage-dialog,#ws-world-dialog,#ws-create-build-dialog,#ws-pack-import-dialog,#sintedot-dialog).ws-dialog > footer :is(button.primary,.soft-button,.ws-build-settings-actions > button) {
+  height:auto;min-height:36px;border-radius:var(--editor-radius);font-weight:520;font-size:13px;
+}
+html:not([data-launcher-panels],[data-launcher-accent]) :is(#ws-build-manage-dialog,#ws-world-dialog,#ws-shader-options,#ws-create-build-dialog,#ws-pack-import-dialog).ws-dialog > footer button.primary:enabled {
+  color:#111;background:#ededed;border-color:transparent;
+}
+html:not([data-launcher-panels],[data-launcher-accent]) #ws-build-manage-dialog.ws-dialog #ws-build-save:enabled:hover {background:white}
+:is(#ws-build-manage-dialog,#ws-world-dialog,#ws-shader-options,#sintedot-dialog) {
+  --shader-edge:var(--editor-edge);--world-edge:var(--editor-edge);
+}
+@media(min-width:801px){
+  :is(#ws-build-manage-dialog,#ws-world-dialog,#ws-shader-options).ws-dialog[open] {
+    width:min(872px,calc(100vw - 42px));max-width:none;
+  }
+  :is(#ws-build-manage-dialog,#ws-world-dialog).ws-dialog > .ws-build-workspace,
+  #ws-shader-options.ws-dialog .ws-shader-layout:not([hidden]) {
+    grid-template-columns:176px minmax(0,1fr);gap:18px;
+    padding-inline:var(--editor-edge);padding-bottom:18px;
+  }
+  #ws-shader-options.ws-dialog .ws-shader-layout:not([hidden]) {
+    grid-template-rows:minmax(0,1fr);align-items:stretch;overflow:hidden;
+  }
+  #ws-shader-options.ws-dialog .ws-shader-layout :is(.ws-settings-sections,.ws-shader-groups) {
+    min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#8885 transparent;
+    overscroll-behavior:contain;
+  }
+}
+:is(#ws-build-manage-dialog,#ws-world-dialog,#ws-shader-options,#sintedot-dialog).ws-dialog :is(.ws-build-tabs,.ws-settings-sections) {
+  gap:5px;padding:0;box-shadow:none;border:none;background:transparent;
+}
+:is(#ws-build-manage-dialog,#ws-world-dialog,#ws-shader-options,#sintedot-dialog).ws-dialog :is(.ws-build-tabs,.ws-settings-sections) button:not([hidden]),
+#settings :is(.launcher-settings-nav a,.appearance-editor-tabs button) {
+  min-height:38px;height:auto;padding:9px 12px;gap:9px;line-height:1.35;
+  border-radius:var(--editor-radius);font-weight:480;font-size:calc(13px * var(--text-scale,1));overflow-wrap:anywhere;
+}
+:is(#ws-build-manage-dialog,#ws-world-dialog,#ws-shader-options,#sintedot-dialog).ws-dialog :is(.ws-build-tabs,.ws-settings-sections) button:is([aria-selected=true],[data-selected],[aria-pressed=true]) {
+  background:var(--editor-selected,var(--editor-highlight));color:var(--desk-ink);
+  box-shadow:inset 0 0 0 1px var(--editor-border);font-weight:550
+}
+#ws-build-manage-dialog #ws-build-panel-general,
+#ws-build-manage-dialog #ws-build-panel-performance {gap:12px;align-content:start}
+#ws-build-manage-dialog #ws-build-panel-general .ws-build-control-card,
+#ws-build-manage-dialog #ws-build-panel-performance .ws-build-control-card,
+#ws-world-dialog .ws-build-panel .ws-build-control-card,
+#ws-shader-options.ws-dialog .ws-shader-groups > section {
+  padding:16px 18px;gap:12px 14px;border-radius:var(--editor-card)
+}
+#ws-build-manage-dialog #ws-build-panel-general .ws-build-section-title h2,
+:is(#ws-build-manage-dialog,#ws-world-dialog) .ws-build-section-title h2,
+#ws-shader-options.ws-dialog .ws-shader-groups h3,
+#settings .settings-section .preference-card h2 {
+  font-size:calc(15px * var(--text-scale,1));font-weight:560;letter-spacing:-.02em;
+}
+#ws-shader-options.ws-dialog .ws-shader-option:not([hidden]) {padding:12px 0;gap:14px}
+#ws-shader-options .ws-shader-option small {font-size:calc(12px * var(--text-scale,1));font-weight:440;line-height:1.5}
+#ws-shader-options .ws-shader-option strong {font-weight:540}
+#ws-shader-options .ws-shader-tools:not([hidden]) {padding-block:16px;gap:12px}
+#ws-shader-options .ws-shader-tools :is(input,.s-select-trigger),#ws-shader-options .ws-shader-option .s-select-trigger,
+#ws-build-manage-dialog #ws-build-panel-general :is(#ws-build-name-input,#ws-build-width,#ws-build-height,#ws-build-manage-icon-toggle),
+:is(#ws-build-manage-dialog,#ws-world-dialog,#ws-create-build-dialog,#ws-pack-import-dialog) .ws-build-section :is(input:not([type=checkbox],[type=range],[type=radio]),.s-select-trigger) {
+  height:36px;min-height:36px;border-radius:var(--editor-radius);font-weight:480;
+  box-shadow:inset 0 0 0 1px var(--editor-border)
+}
+:is(#ws-build-manage-dialog,#ws-world-dialog,#ws-shader-options,#ws-create-build-dialog,#ws-pack-import-dialog,#sintedot-dialog).ws-dialog :is(button,input,select,.s-select-trigger):focus-visible {
+  outline:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 30%,transparent)
+}
+@media(prefers-reduced-motion:no-preference){
+  :is(#ws-build-manage-dialog,#ws-world-dialog) .ws-build-panel:not([hidden]),
+  #ws-shader-options .ws-shader-groups > section:not([hidden]) {animation:editor-pane-in .17s ease-out}
+  @keyframes editor-pane-in {from{translate:0 4px;opacity:.55}}
+}

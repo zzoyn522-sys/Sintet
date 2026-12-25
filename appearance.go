@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -47,7 +48,7 @@ func savedAppearanceDefaults() Appearance {
 }
 
 func restoreLegacyAppearance(settings Appearance) (Appearance, bool) {
-	settings = settings.WithSupportedFont()
+	settings = settings.WithSupportedFont().WithSupportedHomeMascot()
 	settings.Overlay = settings.Overlay.WithCurrentDefaults()
 	if settings.BackgroundEffect != "" {
 		return settings, false
@@ -61,10 +62,54 @@ func restoreLegacyAppearance(settings Appearance) (Appearance, bool) {
 	return settings, defaultBackdrop
 }
 
+// A damaged mascot setting should not hide the user's whole local theme or slots.
+func readStoredAppearanceJSON(data []byte, target any) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	repaired := false
+	for key, raw := range fields {
+		if strings.EqualFold(key, "mascotAnimationSpeeds") {
+			var speeds map[string]json.RawMessage
+			if err := json.Unmarshal(raw, &speeds); err != nil {
+				delete(fields, key)
+				repaired = true
+			} else {
+				speedsRepaired := false
+				for name, value := range speeds {
+					var percent int
+					if err := json.Unmarshal(value, &percent); err != nil {
+						delete(speeds, name)
+						speedsRepaired = true
+					}
+				}
+				if speedsRepaired {
+					fields[key], _ = json.Marshal(speeds)
+					repaired = true
+				}
+			}
+			continue
+		}
+		if !strings.EqualFold(key, "mascotFile") && !strings.EqualFold(key, "homeMascot") && !strings.EqualFold(key, "mascotAnimation") {
+			continue
+		}
+		var value string
+		if err := json.Unmarshal(raw, &value); err != nil {
+			delete(fields, key)
+			repaired = true
+		}
+	}
+	if repaired {
+		data, _ = json.Marshal(fields)
+	}
+	return json.Unmarshal(data, target)
+}
+
 func readAppearance(path string) Appearance {
 	settings := savedAppearanceDefaults()
 	if data, err := os.ReadFile(path); err == nil {
-		if json.Unmarshal(data, &settings) == nil {
+		if readStoredAppearanceJSON(data, &settings) == nil {
 			settings, wasDefault := restoreLegacyAppearance(settings)
 			if settings.Valid() {
 				if wasDefault {
@@ -113,6 +158,7 @@ func (a *App) saveAppearanceLocked(settings Appearance) error {
 	if err := a.commitAppearance(settings, slots, a.appearanceActive); err != nil {
 		return err
 	}
+	a.clearDraftMascot()
 	if a.draftBackground == settings.Background {
 		a.draftBackground = ""
 	}
@@ -120,6 +166,44 @@ func (a *App) saveAppearanceLocked(settings Appearance) error {
 		a.draftFont = ""
 	}
 	return nil
+}
+
+func (a *App) ChooseAppearanceMascot() (string, error) {
+	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title:   "Sintet · PNG / GIF",
+		Filters: []runtime.FileFilter{{DisplayName: "PNG / GIF", Pattern: "*.png;*.gif"}},
+	})
+	if err != nil || path == "" {
+		return "", err
+	}
+	return a.importAppearanceMascot(path)
+}
+
+func (a *App) importAppearanceMascot(path string) (string, error) {
+	data, err := readLimitedFile(path, sldcfg.MaxMascot)
+	if err != nil {
+		return "", err
+	}
+	ext, err := sldcfg.MascotExtension(data)
+	if err != nil {
+		return "", err
+	}
+	a.appearanceMu.Lock()
+	defer a.appearanceMu.Unlock()
+	name, err := a.writeAppearanceAsset(ext, int64(len(data)), bytes.NewReader(data), false)
+	if err != nil {
+		return "", err
+	}
+	a.clearDraftMascot()
+	a.draftMascot = name
+	return name, nil
+}
+
+// clearDraftMascot requires appearanceMu.
+func (a *App) clearDraftMascot() {
+	previous := a.draftMascot
+	a.draftMascot = ""
+	a.removeUnusedAppearanceAsset(previous)
 }
 
 func (a *App) ChooseAppearanceBackground() (string, error) {

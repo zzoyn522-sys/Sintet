@@ -1,0 +1,251 @@
+/* Build manager and local build forms share the Studio panel geometry.
+   Leave opt-in theme colours and custom radius settings untouched. */
+html:not([data-launcher-panels]) :is(
+  dialog#ws-create-build-dialog, dialog#ws-pack-import-dialog,
+  dialog#ws-build-manage-dialog, dialog#ws-build-delete-dialog
+) {
+  --build-radius: var(--panel-r-card, 17px);
+  border-radius: var(--panel-r-dialog, 24px);
+}
+
+html:not([data-button-radius]) :is(
+  dialog#ws-create-build-dialog, dialog#ws-pack-import-dialog,
+  dialog#ws-build-manage-dialog, dialog#ws-build-delete-dialog
+) { --build-control-radius: var(--panel-r-control, 12px); }
+
+html:not([data-launcher-panels]) #workshop .ws-build-card {
+  border-radius: var(--panel-r-card, 17px);
+}
+
+html:not([data-button-radius]) #workshop :is(
+  .ws-build-card .ws-action, .ws-build-card .ws-build-more,
+  #ws-build-file-actions button
+) { border-radius: var(--panel-r-control, 12px); }
+
+html:not([data-launcher-panels]) #ws-build-manage-dialog :is(
+  .ws-build-control-card, .ws-build-mod, .ws-build-no-mods,
+  .ws-build-optimization-card, .ws-build-dropzone, .shared-build-section
+) { border-radius: var(--build-radius); }
+
+html:not([data-launcher-panels]) #ws-pack-import-dialog .ws-pack-import-details > div {
+  border-radius: var(--build-radius);
+}
+
+html:not([data-launcher-panels]) #ws-build-manage-dialog #ws-build-actions-menu,
+html:not([data-launcher-panels]) #ws-create-build-icon-picker:popover-open {
+  border-radius: var(--panel-r-card, 17px);
+}
+
+html:not([data-button-radius]) :is(#ws-create-build-dialog,#ws-build-manage-dialog) :is(
+  #ws-create-build-icon-toggle, #ws-build-manage-icon-toggle, #ws-build-optimize,
+  #ws-build-actions-toggle, #ws-build-actions-menu button
+) { border-radius: var(--panel-r-control, 12px); }
+
+:is(#ws-create-build-dialog,#ws-pack-import-dialog,#ws-build-manage-dialog)
+  :is(button, input:not([type=range]), .s-select-trigger):focus-visible {
+  outline: 2px solid var(--launcher-accent, #ddd);
+  outline-offset: 2px;
+}
+
+/* Build settings: a compact command surface above the working list. */
+#ws-build-manage-dialog .ws-build-header {
+  padding-block: 14px;
+  padding-inline-start: 22px;
+}
+
+#ws-build-manage-dialog .ws-build-header .ws-build-manage-icon {
+  width: 42px;
+  height: 42px;
+}
+
+#ws-build-manage-dialog > .ws-build-workspace {
+  gap: 16px;
+  padding-block: 14px 12px;
+}
+
+#ws-build-manage-dialog > .ws-build-footer { min-height: 56px; }
+#ws-build-manage-dialog .ws-build-tabs button { min-height: 38px; }
+
+#ws-build-manage-dialog #ws-build-panel-general { gap: 10px; }
+#ws-build-manage-dialog #ws-build-panel-general .ws-build-control-card {
+  padding: 14px 16px;
+  gap: 10px;
+}
+
+#ws-build-manage-dialog #ws-build-optimization-card {
+  gap: 10px 16px;
+  padding: 10px 12px;
+}
+#ws-build-manage-dialog #ws-build-optimization-card .ws-optimization-icon {
+  width: 32px;
+  height: 32px;
+}
+#ws-build-manage-dialog #ws-build-optimization-heading { font-size: 13px; }
+#ws-build-manage-dialog #ws-build-optimization-description { font-size: 11px; }
+#ws-build-manage-dialog #ws-build-optimize { min-height: 32px; padding: 6px 10px; }
+
+html:not([data-launcher-panels]) dialog.ws-build-manage#ws-build-manage-dialog {
+  --build-surface: #151515;
+  --build-bar: #171717;
+  --build-tile: #1b1b1b;
+  --build-inset: #1b1b1b;
+  --build-control: #242424;
+  --build-hover: #2c2c2c;
+  --build-line: #ffffff10;
+  background: var(--build-surface);
+  border-color: var(--build-line);
+}
+
+html:not([data-launcher-panels]) #ws-build-manage-dialog .ws-build-header,
+html:not([data-launcher-panels]) #ws-build-manage-dialog > .ws-build-footer {
+  background: transparent;
+  border-color: var(--build-line);
+}
+
+html:not([data-launcher-panels],[data-launcher-accent]) #ws-build-manage-dialog
+  :is(.ws-build-tabs button[aria-selected=true], #ws-build-optimize) {
+  color: var(--build-ink);
+  background: var(--build-hover);
+}
+html:not([data-launcher-panels],[data-launcher-accent]) #ws-build-manage-dialog .ws-build-tabs button[aria-selected=true] {
+  box-shadow: none;
+}
+
+html:not([data-launcher-panels]) #ws-build-manage-dialog #ws-build-optimization-card {
+  background: var(--build-tile);
+}
+html:not([data-launcher-panels]) #ws-build-manage-dialog #ws-build-optimization-card .ws-optimization-icon {
+  background: var(--build-control);
+  color: var(--build-muted);
+}
+html:not([data-launcher-panels],[data-launcher-accent]) #ws-build-manage-dialog #ws-build-optimize:not(:disabled):hover {
+  background: color-mix(in srgb,var(--build-hover),var(--build-ink) 10%);
+}
+
+#ws-build-manage-dialog #ws-build-panel-mods,
+#ws-build-manage-dialog #ws-build-local-mods,
+#ws-build-manage-dialog #ws-shared-mods .shared-build-section { gap: 8px; }
+
+#ws-build-manage-dialog #ws-shared-mods .shared-build-section-heading {
+  display: grid;
+  justify-content: stretch;
+  gap: 7px;
+  padding: 0;
+}
+
+#ws-build-manage-dialog .shared-build-mod-title,
+#ws-build-manage-dialog .shared-build-mod-status,
+#ws-build-manage-dialog .shared-build-mod-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+#ws-build-manage-dialog .shared-build-mod-title h2 { margin: 0; }
+
+#ws-build-manage-dialog .shared-build-mod-status {
+  min-width: 0;
+  color: var(--build-muted);
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#ws-build-manage-dialog .shared-build-mod-status strong { color: var(--build-ink); font-weight: 600; }
+
+#ws-build-manage-dialog .shared-build-mod-toolbar > .shared-mod-search {
+  flex: 1 1 150px;
+  width: auto;
+  min-width: min(150px,100%);
+  height: 33px;
+  min-height: 33px;
+}
+#ws-build-manage-dialog .shared-build-mod-toolbar > .shared-build-actions { gap: 5px; }
+#ws-build-manage-dialog #ws-shared-mods .shared-build-dropzone {
+  min-height: 30px;
+  padding-block: 4px;
+}
+#ws-build-manage-dialog #ws-shared-mods .shared-build-availability {
+  min-height: 30px;
+  padding: 5px 8px;
+}
+
+#ws-build-manage-dialog #ws-build-panel-mods > #ws-build-optimization-card {
+  margin: 3px 0 0;
+}
+
+@media (max-width: 720px) {
+  #ws-build-manage-dialog .ws-build-header { padding-inline-start: 15px; }
+  #ws-build-manage-dialog > .ws-build-workspace { gap: 12px; }
+  #ws-build-manage-dialog .shared-build-mod-toolbar > .shared-build-actions { flex: 1 1 auto; }
+}
+
+#ws-build-manage-dialog .ws-build-local-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+/* A single settings column: actions stay on the same matte shell. */
+#ws-build-manage-dialog #ws-build-panel-general {
+  grid-template-columns: minmax(0,1fr);
+  gap: 8px;
+}
+#ws-build-manage-dialog #ws-build-panel-general .ws-build-control-card {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  align-items: end;
+  padding: 10px 14px;
+  gap: 7px 12px;
+}
+#ws-build-manage-dialog #ws-build-panel-general .ws-build-control-card > .ws-build-section-title,
+#ws-build-manage-dialog #ws-build-version-editor { grid-column: 1 / -1; }
+
+#ws-build-manage-dialog #ws-build-panel-general .ws-build-section-title h2 { font-size: 13px; }
+#ws-build-manage-dialog #ws-build-panel-general .ws-build-variant-icon { width: 32px; height: 32px; }
+#ws-build-manage-dialog #ws-build-panel-general .ws-build-check { align-self: end; min-height: 34px; }
+#ws-build-manage-dialog #ws-build-panel-general :is(#ws-build-name-input,#ws-build-width,#ws-build-height,#ws-build-manage-icon-toggle) {
+  height: 34px;
+  min-height: 34px;
+}
+
+html:not([data-launcher-panels]) dialog.ws-build-manage#ws-build-manage-dialog {
+  --build-surface: #111111;
+  --build-bar: var(--build-surface);
+  --build-tile: #191919;
+  --build-inset: #171717;
+  --build-control: #202020;
+  --build-hover: #292929;
+  --build-line: rgb(255 255 255 / .11);
+}
+html:not([data-panel-borders]) #ws-build-manage-dialog :is(
+  .ws-build-control-card, .ws-build-mod, .ws-build-no-mods,
+  #ws-build-optimization-card, .shared-build-availability,
+  #ws-shared-access .shared-build-section
+) {
+  outline: 1px solid rgb(255 255 255 / .11);
+  outline-offset: -1px;
+}
+#ws-build-manage-dialog > :is(.ws-build-header,.ws-build-footer),
+#ws-build-manage-dialog :is(.ws-build-tabs,.ws-build-settings-actions,.ws-build-local-actions,.shared-build-actions) {
+  background: transparent;
+  box-shadow: none;
+}
+#ws-build-manage-dialog .ws-build-tabs {
+  padding: 0;
+  outline: none;
+}
+html:not([data-launcher-panels],[data-launcher-accent]) #ws-build-manage-dialog #ws-build-save {
+  background: #2a2a2a;
+  border-color: rgb(255 255 255 / .18);
+  color: var(--build-ink);
+}
+html:not([data-launcher-panels],[data-launcher-accent]) #ws-build-manage-dialog #ws-build-save:not(:disabled):hover {
+  background: #353535;
+  filter: none;
+}
+
+@media (max-width: 720px) {
+  #ws-build-manage-dialog #ws-build-panel-general .ws-build-control-card { grid-template-columns: minmax(0,1fr); }
+}

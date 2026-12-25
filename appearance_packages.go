@@ -90,6 +90,17 @@ func (a *App) importTheme(data []byte) error {
 		return err
 	}
 	settings := p.Settings
+	if len(p.Mascot) > 0 {
+		ext, err := sldcfg.MascotExtension(p.Mascot)
+		if err != nil {
+			return err
+		}
+		settings.MascotFile, err = a.writeAppearanceAsset(ext, int64(len(p.Mascot)), bytes.NewReader(p.Mascot), false)
+		if err != nil {
+			return err
+		}
+		defer a.removeUnusedAppearanceAsset(settings.MascotFile)
+	}
 	if len(p.Background) > 0 {
 		settings.Background, err = a.writeAppearanceAsset(".png", int64(len(p.Background)), bytes.NewReader(p.Background), false)
 		if err != nil {

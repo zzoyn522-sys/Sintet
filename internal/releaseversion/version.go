@@ -72,3 +72,32 @@ func Display(version, build, channel string) string {
 	}
 	return ""
 }
+
+// BetaRevision validates a four-component user-facing BETA version against its
+// compatibility label and signed numeric build. The wire label still identifies
+// ordering for existing clients; it must advance beyond the revised public patch.
+func BetaRevision(label, wire, build, channel string) bool {
+	if label == "" {
+		return true
+	}
+	if channel != "beta" {
+		return false
+	}
+	parts := strings.Split(label, ".")
+	if len(parts) != 4 || parts[0] != "1" || parts[1] != "1" {
+		return false
+	}
+	base, baseErr := strconv.ParseUint(parts[2], 10, 30)
+	revision, revisionErr := strconv.ParseUint(parts[3], 10, 31)
+	if baseErr != nil || revisionErr != nil || revision == 0 ||
+		strconv.FormatUint(base, 10) != parts[2] || strconv.FormatUint(revision, 10) != parts[3] {
+		return false
+	}
+	expected, err := Build(wire, "beta")
+	if err != nil || expected != build {
+		return false
+	}
+	wireParts := strings.Split(wire, ".")
+	wirePatch, err := strconv.ParseUint(wireParts[2], 10, 30)
+	return err == nil && wirePatch > base
+}

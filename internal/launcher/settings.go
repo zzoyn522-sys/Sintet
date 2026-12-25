@@ -20,6 +20,10 @@ type Settings struct {
 	WorldBackupMinutes   int                    `json:"worldBackupMinutes"`
 	InstanceBackup       InstanceBackupSettings `json:"instanceBackup"`
 	StreamerMode         bool                   `json:"streamerMode"`
+	HolidayDecorations   bool                   `json:"holidayDecorations"`
+	MenuLayout           string                 `json:"menuLayout"`
+	MenuKey              string                 `json:"menuKey"`
+	HolidaySnowSpeed     int                    `json:"holidaySnowSpeed"`
 	InterfaceLanguage    string                 `json:"interfaceLanguage,omitempty"`
 	GamePreferences      GamePreferences        `json:"gamePreferences"`
 	DiscordPresence      bool                   `json:"discordPresence"`
@@ -61,7 +65,7 @@ type Configuration struct {
 }
 
 func DefaultSettings(root string) Settings {
-	return Settings{WorldBackupMinutes: 60, InstanceBackup: InstanceBackupSettings{Keep: 5, All: true, Items: []string{"worlds"}}, DiscordPresence: true, OverlayEnabled: true, ApplyOverlayFont: true, GameDirectory: root, InstanceMode: "profile", Width: 1280, Height: 720, MemoryMB: 4096, AutoMemory: true, GameStartAction: "tray", CloseAction: "quit", OverlayHotkey: "Shift + Tab"}
+	return Settings{WorldBackupMinutes: 60, InstanceBackup: InstanceBackupSettings{Keep: 5, All: true, Items: []string{"worlds"}}, HolidayDecorations: true, HolidaySnowSpeed: 100, DiscordPresence: true, OverlayEnabled: true, ApplyOverlayFont: true, GameDirectory: root, InstanceMode: "profile", Width: 1280, Height: 720, MemoryMB: 4096, AutoMemory: true, GameStartAction: "tray", CloseAction: "quit", OverlayHotkey: "Shift + Tab"}
 }
 func ReadSettings(path string, defaults Settings) (Settings, error) {
 	settings := defaults
@@ -83,6 +87,9 @@ func WriteSettings(path string, settings Settings) error {
 	return accountfiles.Write(path, data)
 }
 func ValidateSettings(s Settings) error {
+	if s.HolidaySnowSpeed != 0 && (s.HolidaySnowSpeed < 25 || s.HolidaySnowSpeed > 200) {
+		return fmt.Errorf("недопустимая скорость снега")
+	}
 	if err := s.InstanceBackup.Validate(s.WorldBackup); err != nil {
 		return err
 	}
@@ -160,6 +167,8 @@ func EffectiveMemory(settings Settings, total int) int {
 }
 
 type LaunchOptions struct {
+	OverlayPixEnabled        bool
+	OverlayPixPinFile        string
 	WorldBackupInterval      time.Duration
 	OverlayAppearance        string
 	GamePreferences          GamePreferences

@@ -28,6 +28,9 @@ type AccountDeletedError struct {
 
 func (*AccountDeletedError) Error() string { return "Аккаунт Sintet ID удалён" }
 
+// Set only by the identity session endpoint explicitly denying the saved session.
+var errSessionExpired = errors.New("Сеанс завершён; войдите снова")
+
 type SkinMetadata struct {
 	URL    string `json:"url"`
 	Model  string `json:"model"`
@@ -44,12 +47,14 @@ type Account struct {
 	Created   string       `json:"created_at"`
 }
 type State struct {
-	Provider     string   `json:"provider"`
-	SessionSaved bool     `json:"sessionSaved"`
-	Pending      bool     `json:"pending"`
-	Checking     bool     `json:"checking"`
-	Account      *Account `json:"account"`
-	Error        string   `json:"error"`
+	Provider                 string   `json:"provider"`
+	SessionSaved             bool     `json:"sessionSaved"`
+	SessionExpired           bool     `json:"sessionExpired,omitempty"`
+	SessionValidationPending bool     `json:"sessionValidationPending,omitempty"`
+	Pending                  bool     `json:"pending"`
+	Checking                 bool     `json:"checking"`
+	Account                  *Account `json:"account"`
+	Error                    string   `json:"error"`
 }
 type credential struct {
 	Account Account   `json:"account"`
@@ -61,7 +66,7 @@ type Client struct {
 	mu            sync.Mutex
 	verifyMu      sync.Mutex
 	serviceMu     sync.Mutex
-	servicePause  map[string]time.Time
+	servicePause  map[string]serviceCooldown
 	base, path    string
 	state         State
 	credential    *credential
@@ -149,15 +154,15 @@ func (c *Client) requestOnce(ctx context.Context, method, path, token string, bo
 	}
 	base := c.base
 	useSessionService := path == "/api/launcher/session" && c.base != "http://127.0.0.1:3033"
-	if (useSessionService || (path == "/api/launcher/update" || path == "/api/launcher/update?channel=dev") || path == minipigPath || path == "/api/shared-builds" || strings.HasPrefix(path, "/api/social")) && c.ServiceBase != "" {
+	if (useSessionService || (path == "/api/launcher/update" || path == "/api/launcher/update?channel=dev") || path == minipigPath || path == pixFreeReservationPath || path == "/api/shared-builds" || strings.HasPrefix(path, "/api/social")) && c.ServiceBase != "" {
 		base = strings.TrimRight(c.ServiceBase, "/")
 	}
 	now := time.Now()
 	c.serviceMu.Lock()
-	blockedUntil := c.servicePause[base]
+	cooldown := c.servicePause[base]
 	c.serviceMu.Unlock()
-	if now.Before(blockedUntil) {
-		return &serviceError{message: "сервис Sintet ID временно недоступен", method: method, route: path, cause: errors.New("service is waiting before retrying"), temporary: true, retryAt: blockedUntil}
+	if now.Before(cooldown.until) {
+		return &serviceError{message: "сервис Sintet ID временно недоступен", method: method, route: path, cause: fmt.Errorf("service is waiting before retrying after HTTP %d", cooldown.status), temporary: true, retryAt: cooldown.until}
 	}
 	r, e := http.NewRequestWithContext(ctx, method, base+path, data)
 	if e != nil {
@@ -181,7 +186,16 @@ func (c *Client) requestOnce(ctx context.Context, method, path, token string, bo
 			return &AccountDeletedError{Reason: notice.Reason}
 		}
 	}
-	if response.StatusCode == 401 {
+	if response.StatusCode == http.StatusUnauthorized {
+		if method == http.MethodGet && path == "/api/launcher/session" && tokenPattern.MatchString(token) {
+			var denial struct {
+				Error string `json:"error"`
+			}
+			if json.NewDecoder(io.LimitReader(response.Body, 4096)).Decode(&denial) == nil &&
+				(denial.Error == "Session expired" || denial.Error == "Сессия завершена.") {
+				return errSessionExpired
+			}
+		}
 		return errors.New("сессия завершена; войдите снова")
 	}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
@@ -190,12 +204,13 @@ func (c *Client) requestOnce(ctx context.Context, method, path, token string, bo
 			if !retryAt.IsZero() {
 				c.serviceMu.Lock()
 				if c.servicePause == nil {
-					c.servicePause = make(map[string]time.Time)
+					c.servicePause = make(map[string]serviceCooldown)
 				}
-				if existing := c.servicePause[base]; existing.After(retryAt) {
-					retryAt = existing
+				if existing := c.servicePause[base]; existing.until.After(retryAt) {
+					retryAt = existing.until
+				} else {
+					c.servicePause[base] = serviceCooldown{until: retryAt, status: response.StatusCode}
 				}
-				c.servicePause[base] = retryAt
 				c.serviceMu.Unlock()
 			}
 			return &serviceError{message: "сервис Sintet ID временно недоступен", method: method, route: path, cause: fmt.Errorf("HTTP %d", response.StatusCode), temporary: true, retryAt: retryAt}
@@ -352,6 +367,9 @@ func (c *Client) Verify(ctx context.Context) (*Account, error) {
 		if generation == c.generation {
 			c.state.Account = nil
 			c.state.Error = e.Error()
+			if errors.Is(e, errSessionExpired) && c.credential != nil && c.credential.Token == saved.Token {
+				c.state.SessionExpired = true
+			}
 		}
 		c.mu.Unlock()
 		return nil, e
@@ -380,6 +398,7 @@ func (c *Client) Verify(ctx context.Context) (*Account, error) {
 	}
 	c.state.Account = &result.Account
 	c.state.Error = ""
+	c.state.SessionExpired = false
 	return &result.Account, nil
 }
 
@@ -394,10 +413,24 @@ func (c *Client) RefreshProfile(ctx context.Context) error {
 	if saved == nil {
 		return nil
 	}
+	defer func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		if generation == c.generation && c.credential != nil && c.credential.Token == saved.Token {
+			c.state.SessionValidationPending = false
+		}
+	}()
 	var result struct {
 		Account Account `json:"account"`
 	}
 	if err := c.request(ctx, http.MethodGet, "/api/launcher/session", saved.Token, nil, &result); err != nil {
+		if errors.Is(err, errSessionExpired) {
+			c.mu.Lock()
+			if generation == c.generation && c.credential != nil && c.credential.Token == saved.Token {
+				c.state.SessionExpired = true
+			}
+			c.mu.Unlock()
+		}
 		return err
 	}
 	if !validAccount(result.Account) || result.Account.ID != saved.Account.ID {
@@ -413,6 +446,7 @@ func (c *Client) RefreshProfile(ctx context.Context) error {
 	}
 	c.state.Account = &result.Account
 	c.state.Error = ""
+	c.state.SessionExpired = false
 	if result.Account == saved.Account {
 		return nil
 	}
@@ -455,6 +489,7 @@ func (c *Client) LoadSaved() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.credential = &saved
+	c.state.SessionValidationPending = true
 	c.state.Account = &saved.Account
 	return true
 }
@@ -601,6 +636,8 @@ func (c *Client) StartWithExcludedAccounts(excluded []string) (string, error) {
 		}
 		c.credential = &result
 		c.state.Account = &result.Account
+		c.state.SessionExpired = false
+		c.state.SessionValidationPending = false
 		c.mu.Unlock()
 		fmt.Fprint(w, callbackHTML("Ты в Sintet.", "Вход выполнен. Возвращайся в лаунчер – эту вкладку можно закрыть."))
 		finish("")

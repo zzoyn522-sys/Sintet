@@ -14,6 +14,7 @@ import (
 
 	"github.com/pion/webrtc/v4"
 
+	"sintet/internal/identity"
 	"sintet/internal/launcher"
 	"sintet/internal/packsync"
 	p2p "sintet/internal/social"
@@ -30,6 +31,7 @@ type lobbyMemberState struct {
 }
 type lobbyExchange struct {
 	WorldReady       bool               `json:"worldReady"`
+	WorldIssue       string             `json:"worldIssue,omitempty"`
 	MixedUnavailable bool               `json:"mixedUnavailable,omitempty"`
 	NoPack           bool               `json:"noPack,omitempty"`
 	VersionOnly      bool               `json:"versionOnly,omitempty"`
@@ -38,6 +40,22 @@ type lobbyExchange struct {
 	RosterVersion    uint64             `json:"rosterVersion,omitempty"`
 	VoiceRange       int                `json:"voiceRange,omitempty"`
 }
+
+func lobbyWorldWaitMessage(issue string) string {
+	switch issue {
+	case "different-pack":
+		return "У хоста запущена другая сборка"
+	case "preparing-pack":
+		return "Хост готовит сборку для подключения"
+	case "pack-error":
+		return "Хосту не удалось подготовить сборку для подключения"
+	case "mixed-profile":
+		return "Вход с разными профилями недоступен в текущем Minecraft хоста"
+	default:
+		return "Ждём, пока лидер откроет мир для сети"
+	}
+}
+
 type lobbyReport struct {
 	lobbyPreparation
 	RosterVersion uint64 `json:"rosterVersion,omitempty"`
@@ -178,16 +196,28 @@ func (m *socialManager) updateHostedWorld(port int) {
 			version, _ = prepareLobbyVersion(info)
 		}
 	}
-	if !game.Running || (!manual && game.Profile != profile) {
+	issue := ""
+	if !game.Running {
 		port = 0
+	} else if !manual && game.Profile != profile {
+		port = 0
+		if profile != "" {
+			issue = "different-pack"
+		}
 	}
 	if port > 0 && !previous && !manual {
+		m.mu.Lock()
+		if m.epoch == epoch && m.hostProfile == profile {
+			m.state.worldIssue = "preparing-pack"
+		}
+		m.mu.Unlock()
 		ctx, cancel := context.WithTimeout(m.ctx, 45*time.Second)
 		err := m.refreshLobbyPack(ctx)
 		cancel()
 		if err != nil {
 			m.logError(err)
 			port = 0
+			issue = "pack-error"
 		}
 	}
 	m.mu.Lock()
@@ -200,6 +230,8 @@ func (m *socialManager) updateHostedWorld(port int) {
 		m.applyLobbyHostLocked(version)
 	}
 	m.state.WorldReady = port > 0
+	m.state.LANPort = port
+	m.state.worldIssue = issue
 	for _, peer := range m.peers {
 		if peer != nil {
 			peer.SetHostPort(port)
@@ -368,7 +400,7 @@ func (m *socialManager) hostLobbyHandler(peerID, guest string) http.Handler {
 			m.memberPreparation[guest] = preparation
 			m.rosterVersion++
 		}
-		result := lobbyExchange{WorldReady: m.state.WorldReady, NoPack: manual, VersionOnly: m.state.Pack != nil && m.state.Pack.VersionOnly, Digest: digest, RosterVersion: m.rosterVersion, VoiceRange: lobbyVoiceRange(m.voice.radius)}
+		result := lobbyExchange{WorldReady: m.state.WorldReady, WorldIssue: m.state.worldIssue, NoPack: manual, VersionOnly: m.state.Pack != nil && m.state.Pack.VersionOnly, Digest: digest, RosterVersion: m.rosterVersion, VoiceRange: lobbyVoiceRange(m.voice.radius)}
 		if result.WorldReady && m.mixedPeerLocked(*membership) && (!m.mixedWorldReadyLocked() || membership.GameProfile == nil) {
 			result.WorldReady = false
 			result.MixedUnavailable = true
@@ -425,6 +457,10 @@ func (m *socialManager) exchangeLobby(ctx context.Context, peer *p2p.Peer, epoch
 		return "", context.Canceled
 	}
 	m.state.WorldReady = result.WorldReady
+	m.state.worldIssue = result.WorldIssue
+	if result.MixedUnavailable {
+		m.state.worldIssue = "mixed-profile"
+	}
 	m.guestRosterVersion = result.RosterVersion
 	m.voice.radius = lobbyVoiceRange(result.VoiceRange)
 	m.state.NoPack = result.NoPack
@@ -467,10 +503,7 @@ func (m *socialManager) exchangeLobby(ctx context.Context, peer *p2p.Peer, epoch
 		m.resetAutoLobbyRetryLocked()
 		m.gameCommandPort = 0
 		m.gameJoinUntil = time.Time{}
-		m.state.Status = "Ждём, пока лидер откроет мир для сети"
-		if result.MixedUnavailable {
-			m.state.Status = "Вход с разными профилями недоступен в текущем Minecraft хоста"
-		}
+		m.state.Status = lobbyWorldWaitMessage(m.state.worldIssue)
 	case m.gameCommandEpoch == epoch && m.gameCommandPort != 0 && m.gameCommandPort == m.state.LocalPort && now.Before(m.gameCommandUntil):
 		// Preserve the menu/handoff stage while the Java bridge is still waiting.
 	case m.gameCommandEpoch == epoch && m.state.LocalPort != 0 && now.Before(m.gameJoinUntil):
@@ -639,7 +672,7 @@ func (m *socialManager) resumeGuestLobby(ctx context.Context, recovery guestLobb
 	var err error
 	if recovery.guarded {
 		err = m.joinOnce(ctx, recovery.code, recovery.peer, true, false, false, 12*time.Second, 13*time.Second)
-		if errors.Is(err, errDirectTunnel) && ctx.Err() == nil {
+		if errors.Is(err, errDirectTunnel) && ctx.Err() == nil && !time.Now().Before(identity.ServiceRetryAt(err)) {
 			m.mu.Lock()
 			current := m.guestRecoveryLocked()
 			relay := m.state.RelayEnabled && current.code == recovery.code

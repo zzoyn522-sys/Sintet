@@ -135,3 +135,22 @@ summary.about-partner-heading::-webkit-details-marker {display: none}
   .about-columns {grid-template-columns: minmax(0, 1fr); gap: 16px}
   .about-partners {border-top: 1px solid #ffffff14; border-left: 0; padding: 14px 0 0}
 }
+
+/* One frame, with the release and partnerships shared by both columns. */
+#about-dialog {
+  --about-line:color-mix(in srgb,currentColor 9%,transparent);
+  --about-fill:color-mix(in srgb,currentColor 5%,transparent);
+}
+#about-dialog .about-main {display:contents}
+#about-dialog .about-columns {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px}
+#about-dialog .about-release {grid-column:1/-1;background:var(--about-fill);border-radius:var(--panel-r-control,12px);padding:12px 14px}
+#about-dialog .about-brand {background:none;width:30px;height:32px}
+#about-dialog :is(.about-team,.about-project,.about-partners) {margin:0;padding:0;border:0}
+#about-dialog :is(.about-team,.about-project,.about-partners) h3 {color:inherit;font-weight:550;font-size:14px;margin:0 0 9px}
+#about-dialog .about-partners {grid-column:1/-1;border-top:1px solid var(--about-line);padding-top:15px}
+#about-dialog .about-partners:has(#about-partners-list[hidden]) {display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#about-dialog .about-partners:has(#about-partners-list[hidden]) :is(h3,p) {margin:0}
+#about-dialog :is(#about-copy,[data-about-close],.about-links .soft-button) {border:0;box-shadow:none;background:var(--about-fill)}
+#about-dialog :is(#about-copy,[data-about-close],.about-links .soft-button,summary):focus-visible {outline:none;background:color-mix(in srgb,currentColor 10%,transparent)}
+#about-dialog :is(#about-copy,[data-about-close],.about-links .soft-button):hover {background:color-mix(in srgb,currentColor 12%,transparent)}
+@media(max-width:600px) {#about-dialog .about-columns {grid-template-columns:minmax(0,1fr)}}

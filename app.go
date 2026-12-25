@@ -11,6 +11,7 @@ import (
 	"sintet/internal/identity"
 	"sintet/internal/launcher"
 	"sintet/internal/workshop"
+	"sintet/pix"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -31,6 +32,8 @@ type App struct {
 	overlayMu          sync.Mutex
 	overlay            *overlayBridge
 	overlayError       error
+	pix                pix.Bridge
+	pixGameEnabled     atomic.Bool
 	contentMu          sync.Mutex
 	workshop           *workshop.Manager
 	avatarDB           *avatarDatabase
@@ -56,9 +59,11 @@ type App struct {
 	appearancePath     string
 	backgroundDir      string
 	draftBackground    string
+	draftMascot        string
 	draftFont          string
 	updates            *updateManager
 	support            *supportManager
+	updateCinema       *updateCinemaCampaign
 	importer           *launcherImporter
 	launcherTourMarker string
 }
@@ -80,6 +85,7 @@ func NewApp() *App {
 	firstLaunch := os.IsNotExist(e)
 	tourMarker := prepareLauncherTour(appRoot, firstLaunch)
 	support := newSupportManager(appRoot, firstLaunch)
+	cinema := selectUpdateCinemaCampaign(appRoot, launcherRevolutionBuild, holidayUpdateBuild, launcherVersion, launcherChannel, previewDataDirectory != "")
 	importer := newLauncherImporter(appRoot, firstLaunch)
 	warning := ""
 	if e != nil {
@@ -111,7 +117,7 @@ func NewApp() *App {
 	}
 	appearancePath := filepath.Join(appRoot, "appearance.json")
 	library := readAppearanceLibrary(appearancePath)
-	return &App{avatarDB: newAvatarDatabase(), appearance: library.Current, appearanceSlots: library.Slots, appearanceActive: library.ActiveSlot, appearancePath: appearancePath, backgroundDir: filepath.Join(appRoot, "Backgrounds"), news: newNewsFeed(appRoot, mojangNewsURL, "minecraft.net"), profiles: newProfileRoster(appRoot, base), service: launcher.New(settings.GameDirectory), settings: settings, defaults: defaults, settingsPath: settingsPath, warning: warning, updates: newUpdateManager(filepath.Join(appRoot, "Updates")), support: support, importer: importer, launcherTourMarker: tourMarker}
+	return &App{avatarDB: newAvatarDatabase(), appearance: library.Current, appearanceSlots: library.Slots, appearanceActive: library.ActiveSlot, appearancePath: appearancePath, backgroundDir: filepath.Join(appRoot, "Backgrounds"), news: newNewsFeed(appRoot, mojangNewsURL, "minecraft.net"), profiles: newProfileRoster(appRoot, base), service: launcher.New(settings.GameDirectory), settings: settings, defaults: defaults, settingsPath: settingsPath, warning: warning, updates: newUpdateManager(filepath.Join(appRoot, "Updates")), support: support, updateCinema: cinema, importer: importer, launcherTourMarker: tourMarker}
 }
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
@@ -178,7 +184,34 @@ func (a *App) startup(ctx context.Context) {
 		}
 	}()
 }
+func (a *App) SetPixViewport(sequence, x, y, size int, enabled, visible, reduced bool) bool {
+	return a.pix.SetViewport(func() (string, *os.File, error) {
+		return lockOverlayDLL(a.profiles.root)
+	}, sequence, x, y, size, enabled, visible, reduced)
+}
+
+func (a *App) SetPixGameEnabled(enabled bool) {
+	a.pixGameEnabled.Store(enabled)
+}
+
+func (a *App) PixInput(dx, dy int, react bool) {
+	a.pix.Input(dx, dy, react)
+}
+
+func (a *App) PixLook(x, y int) {
+	a.pix.Look(x, y)
+}
+
+func (a *App) PixDeform(xx, xy, yy int) {
+	a.pix.Deform(xx, xy, yy)
+}
+
+func (a *App) PixSetState(name string) {
+	a.pix.Play(name)
+}
+
 func (a *App) shutdown(ctx context.Context) {
+	a.pix.Close()
 	if a.tray != nil {
 		a.tray.close()
 	}
@@ -187,6 +220,7 @@ func (a *App) shutdown(ctx context.Context) {
 	}
 	a.appearanceMu.Lock()
 	a.removeDraftBackground()
+	a.clearDraftMascot()
 	font := a.draftFont
 	a.draftFont = ""
 	a.removeUnusedAppearanceAsset(font)
@@ -394,6 +428,7 @@ func (a *App) launchSharedInstance(id, name string, destination launchDestinatio
 	options.QuickPlayPort = quickPlayPort
 	options.QuickPlayWorld = destination.world
 	options.QuickPlayServer = destination.server
+	options.OverlayPixEnabled = a.pixGameEnabled.Load()
 	options.OpenOverlayLobby = openLobby && settings.OverlayEnabled
 	options.OverlayHotkey = settings.OverlayHotkey
 	options.InterfaceLanguage = launcher.InterfaceLanguage(settings.InterfaceLanguage, launcher.SystemLanguage())
@@ -425,6 +460,7 @@ func (a *App) launchSharedInstance(id, name string, destination launchDestinatio
 		options.OverlayAvatar = overlayAvatar
 		options.OverlayNetworkPinFile = filepath.Join(a.profiles.root, "overlay-network-pinned")
 		options.OverlayMiniPlayerPinFile = filepath.Join(a.profiles.root, "overlay-mini-player-pinned")
+		options.OverlayPixPinFile = filepath.Join(a.profiles.root, "overlay-pix-pinned")
 		options.OverlayPillFile = filepath.Join(a.profiles.root, "overlay-pill")
 		options.OverlayPillPingFile = filepath.Join(a.profiles.root, "overlay-pill-ping")
 		options.OverlayScreenshotsRoot = a.service.Root

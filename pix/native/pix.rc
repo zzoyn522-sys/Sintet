@@ -1,0 +1,4 @@
+501 RCDATA "../../native/bin/pix-model.bin"
+502 RCDATA "../web/assets/atlas.png"
+503 RCDATA "../web/assets/reaction-atlas.png"
+504 RCDATA "../web/assets/grass-atlas.png"

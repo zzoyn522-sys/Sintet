@@ -271,7 +271,10 @@ DWORD WINAPI run(void*){
   if(imaging)try{
    if(refresh){
     auto next=loadCatalog();
-    std::lock_guard<std::mutex> lock(mutex);gallery=std::move(next);
+    std::lock_guard<std::mutex> lock(mutex);
+    if(!gallery||!std::equal(next->begin(),next->end(),gallery->begin(),gallery->end(),
+      [](const Item& a,const Item& b){return a.filename==b.filename&&a.modified==b.modified;}))
+     gallery=std::move(next);
    }
    if(!image.empty()){
     auto next=std::make_shared<Image>(decodeImage(image,1600));

@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -44,6 +45,22 @@ type CapeWardrobe struct {
 	Capes    []WardrobeCape `json:"capes"`
 	Catalog  []WardrobeCape `json:"catalog"`
 	Equipped string         `json:"equipped"`
+}
+
+type WardrobeCatalogSkin struct {
+	ID           string   `json:"id"`
+	Title        string   `json:"title"`
+	AuthorName   string   `json:"authorName"`
+	AuthorAvatar string   `json:"authorAvatar,omitempty"`
+	AuthorBadges []string `json:"authorBadges,omitempty"`
+	Model        string   `json:"model"`
+	Image        string   `json:"image"`
+	Preview      string   `json:"preview"`
+}
+
+type WardrobeCatalogPage struct {
+	Items []WardrobeCatalogSkin `json:"items"`
+	Next  *int                  `json:"next"`
 }
 
 func (c *Client) wardrobeRequest(ctx context.Context, id, method, route, contentType string, body io.Reader, out any, match string) error {
@@ -94,13 +111,15 @@ func (c *Client) wardrobeAssetURL(path string) string {
 }
 
 var (
+	wardrobeCatalogID      = regexp.MustCompile(`^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`)
+	wardrobeCatalogImage   = regexp.MustCompile(`^/api/catalog/skins/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/image$`)
 	wardrobeSkinURL        = regexp.MustCompile(`^/api/textures/skin/([a-f0-9-]{36})/[a-f0-9]{64}\.png$`)
 	wardrobeCapeURL        = regexp.MustCompile(`^/api/account/capes\?texture=[a-f0-9]{64}$`)
 	wardrobeDefaultSkinURL = regexp.MustCompile(`^/skins/default\.png(?:\?v=[a-f0-9]{64})?$`)
 )
 
 func validWardrobeTexture(path string) bool {
-	return wardrobeDefaultSkinURL.MatchString(path) || wardrobeSkinURL.MatchString(path) || wardrobeCapeURL.MatchString(path)
+	return wardrobeDefaultSkinURL.MatchString(path) || wardrobeSkinURL.MatchString(path) || wardrobeCapeURL.MatchString(path) || wardrobeCatalogImage.MatchString(path)
 }
 
 func (c *Client) WardrobeTexture(ctx context.Context, id, address string) (string, error) {
@@ -169,6 +188,42 @@ func (c *Client) ApplyWardrobeSkin(ctx context.Context, id, key string) (SkinWar
 		action = "reset"
 	}
 	body, err := json.Marshal(map[string]string{"action": action, "key": key})
+	if err != nil {
+		return SkinWardrobe{}, err
+	}
+	return c.skinWardrobe(ctx, id, http.MethodPatch, "application/json", bytes.NewReader(body))
+}
+
+func (c *Client) WardrobeCatalog(ctx context.Context, id string, offset int) (WardrobeCatalogPage, error) {
+	var page WardrobeCatalogPage
+	if offset < 0 || offset > 10000 {
+		return page, errors.New("Недопустимая страница каталога.")
+	}
+	if err := c.wardrobeRequest(ctx, id, http.MethodGet, "/api/catalog/skins?offset="+strconv.Itoa(offset), "", nil, &page, ""); err != nil {
+		return page, err
+	}
+	items := make([]WardrobeCatalogSkin, 0, len(page.Items))
+	for _, item := range page.Items {
+		if !wardrobeCatalogID.MatchString(item.ID) {
+			continue
+		}
+		path := c.base + "/api/catalog/skins/" + item.ID
+		item.Image = path + "/image"
+		item.Preview = path + "/preview?v=2"
+		items = append(items, item)
+	}
+	page.Items = items
+	if page.Next != nil && (*page.Next <= offset || *page.Next > 10000) {
+		page.Next = nil
+	}
+	return page, nil
+}
+
+func (c *Client) ApplyCatalogSkin(ctx context.Context, id, publicationID string) (SkinWardrobe, error) {
+	if !wardrobeCatalogID.MatchString(publicationID) {
+		return SkinWardrobe{}, errors.New("Выберите скин из каталога.")
+	}
+	body, err := json.Marshal(map[string]string{"action": "catalog", "id": publicationID})
 	if err != nil {
 		return SkinWardrobe{}, err
 	}

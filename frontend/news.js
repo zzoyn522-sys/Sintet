@@ -20,33 +20,16 @@
  let entries = [];
  let index = 0;
  let collapsed = storage.get('newsCollapsed','false') === 'true';
- let presenceOpen = false;
+
  window.addEventListener('sintet:settings',()=>{if(entries.length)render()});
 
  function applyLayout() {
-  const newsHidden = collapsed || presenceOpen;
-  workspace.classList.toggle('news-collapsed',newsHidden);
-  workspace.classList.toggle('presence-open',presenceOpen);
-  panel.inert = newsHidden;
-  toggle.inert = presenceOpen;
-  presencePanel.inert = !presenceOpen;
-  toggle.setAttribute('aria-expanded',String(!newsHidden));
-  presenceToggle.setAttribute('aria-expanded',String(presenceOpen));
-  const action = newsHidden ? 'Развернуть новости' : 'Свернуть новости';
+  workspace.classList.toggle('news-collapsed',collapsed);
+  panel.inert = collapsed;
+  toggle.setAttribute('aria-expanded',String(!collapsed));
+  const action = collapsed ? 'Развернуть новости' : 'Свернуть новости';
   toggle.title = action;
   toggle.setAttribute('aria-label',action);
-  const presenceAction = presenceOpen ? 'Закрыть Sintet Rich Presence' : 'Открыть Sintet Rich Presence';
-  presenceToggle.title = presenceAction;
-  presenceToggle.setAttribute('aria-label',presenceAction);
- }
-
- function setPresence(open) {
-  if (!open && presencePanel.contains(document.activeElement)) presenceToggle.focus();
-  presenceOpen = open;
-  applyLayout();
-  window.dispatchEvent(new Event('sintet:news-layout'));
-  window.dispatchEvent(new Event('sintet:presence-layout'));
-  if (!open && !collapsed && !entries.length) void load();
  }
 
  function showOffline(){
@@ -130,12 +113,16 @@
   window.dispatchEvent(new Event('sintet:news-layout'));
   if (!collapsed && !entries.length) void load();
  };
- presenceToggle.onclick = () => setPresence(!presenceOpen);
- workspace.addEventListener('keydown',event=>{
-  if (event.key!=='Escape'||!presenceOpen) return;
-  if (event.target!==presenceToggle&&!presencePanel.contains(event.target)) return;
+ presenceToggle.onclick=()=>{
+  if(presencePanel.inert)window.SintetPage('rich-presence');
+  else window.SintetReturnToPage();
+ };
+ document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||event.defaultPrevented||presencePanel.inert||document.querySelector('dialog:modal,:popover-open'))return;
+  if(event.target.matches('input[type=search]')&&event.target.value)return;
   event.preventDefault();
-  setPresence(false);
+  window.SintetReturnToPage();
+  presenceToggle.focus({preventScroll:true});
  });
  window.addEventListener('sintet:network',event=>{
   if(event.detail.offline)showOffline();

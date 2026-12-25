@@ -1,0 +1,77 @@
+/* Shared default panel system. Explicit launcher themes retain their own styling. */
+:root {
+  --panel-r-dialog: 24px;
+  --panel-r-card: 17px;
+  --panel-r-control: 12px;
+
+}
+
+/* Respect the separately enabled custom button radius in the default panels too. */
+html[data-button-radius] {
+  --panel-r-control: var(--button-radius, 12px);
+}
+
+/* Profile: one rounded outer card even when the existing details pane is expanded. */
+html:not([data-launcher-panels]) #account-dialog {
+  --account-card-radius: var(--panel-r-dialog);
+}
+html:not([data-launcher-panels]) #account-dialog :is(.account-activity, .account-email, .provider-source, .account-chart-series) {
+  border-radius: var(--panel-r-card);
+}
+html:not([data-launcher-panels]) #account-dialog .account-activity:has(+ .account-email:not([hidden])) {
+  border-radius: var(--panel-r-card) var(--panel-r-card) 0 0;
+}
+html:not([data-launcher-panels]) #account-dialog .account-activity:not([hidden]) + .account-email {
+  border-radius: 0 0 var(--panel-r-card) var(--panel-r-card);
+}
+html:not([data-launcher-panels]) #account-dialog :is(.account-done, .account-close, .account-id, .account-lobby-avatar) {
+  border-radius: var(--panel-r-control);
+}
+
+html:not([data-launcher-panels]) :is(#account-add-dialog, #account-deletion-dialog, #microsoft-device-dialog) {
+  border-radius: var(--panel-r-dialog);
+}
+html:not([data-launcher-panels]) #account-add-dialog :is(.account-method, #account-local-form) {
+  border-radius: var(--panel-r-card);
+}
+html:not([data-launcher-panels]) :is(#account-add-dialog, #account-deletion-dialog, #microsoft-device-dialog) :is(.account-close, .account-done, .account-local-row input, .account-local-row button, .microsoft-code button) {
+  border-radius: var(--panel-r-control);
+}
+
+/* Workshop: the same rounding on every list scope, without touching the scroll or card grid. */
+/* Keep the Workshop navigation frameless; its tabs and controls retain their own surfaces. */
+#trends .trends-layout > .trends-sidebar,
+html:is([data-launcher-panels], [data-panel-borders], [data-panel-shadow]) #trends.page .trends-layout > .trends-sidebar,
+#workshop > .ws-sidebar,
+html:is([data-launcher-panels], [data-panel-borders], [data-panel-shadow]) #workshop.page > .ws-sidebar {
+  background: transparent;
+  border-color: transparent;
+  outline: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+html:not([data-launcher-panels]) #workshop #ws-filters {
+  border-radius: var(--panel-r-card);
+}
+html:not([data-launcher-panels]) #workshop :is(.ws-main .mod-card, .ws-resource-card, .ws-empty) {
+  border-radius: var(--panel-r-card);
+}
+html:not([data-launcher-panels]) #workshop :is(.ws-main .ws-mod-link, .ws-resource-card):focus-visible {
+  outline: 2px solid var(--launcher-accent, #b5b5b5);
+  outline-offset: -2px;
+}
+html:not([data-launcher-panels]) #workshop :is(.ws-scope, .ws-scope button, .ws-category, .ws-sidebar-bottom > button, .ws-catalog-header .s-select-trigger, .ws-sidebar-bottom .s-select-trigger, .ws-toolbar .mods-search, .ws-filter-toggle, .ws-main .ws-action, .ws-more) {
+  border-radius: var(--panel-r-control);
+}
+html:not([data-launcher-panels]) #workshop .ws-main .mod-avatar {
+  border-radius: var(--panel-r-control);
+}
+html:not([data-launcher-panels]) #ws-local-details {
+  border-radius: var(--panel-r-dialog);
+}
+html:not([data-launcher-panels]) #ws-local-details .ws-local-properties {
+  border-radius: var(--panel-r-card);
+}
+html:not([data-launcher-panels]) #ws-local-details :is(.account-close, footer button, .s-select-trigger) {
+  border-radius: var(--panel-r-control);
+}

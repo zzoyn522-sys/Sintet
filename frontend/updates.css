@@ -1,5 +1,8 @@
 .update-button {
-  --update-progress: 1;
+  --update-progress: 0;
+  --update-ink: #eeeeee;
+  --update-accent: #d8d8d8;
+  --update-tray: #b8b8b8;
   display: grid;
   place-items: center;
   position: relative;
@@ -8,48 +11,96 @@
   margin-inline-end: 7px;
   padding: 0;
   flex: none;
-  color: #fff;
+  border-radius: 9px;
+  color: var(--update-ink);
   background: transparent;
   --wails-draggable: no-drag;
 }
 .update-button[hidden] { display: none !important; }
-.update-button:disabled { cursor: progress; }
-.update-bubble { width: 38px; height: 38px; overflow: visible; }
-
-.update-button:hover:not(:disabled) .update-bubble-fill { filter: brightness(1.13); }
-.update-bubble-base { fill: #243652; }
-.update-bubble-fill {
-  transform-box: view-box;
-  transform-origin: 0 50%;
-  transform: scaleX(var(--update-progress));
-  transition: transform .32s ease, filter .2s ease;
-}
-.update-download-icon {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.update-button.downloading .update-download-icon { opacity: 0; }
+.update-button:disabled { opacity: 1; cursor: progress; }
+.update-button:hover:not(:disabled) { background: #ffffff12; }
+.update-button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.update-pixel-icon { display: block; pointer-events: none; fill: currentColor; overflow: visible; }
+.update-pixel-tray { fill: var(--update-accent); }
+.update-pixel-tip { fill: var(--update-ink); }
+.update-pixel-stem { fill: var(--update-ink); }
+.update-transfer-art { display: none; pointer-events: none; position: absolute; top: 2px; width: 32px; height: 21px; overflow: hidden; }
+.update-transfer-tray { fill: var(--update-tray); shape-rendering: crispEdges; }
+.update-flow-glyphs { fill: var(--update-accent); font: 700 8px Consolas, monospace; }
+.update-phase-glyph { display: none; fill: var(--update-accent); shape-rendering: crispEdges; }
+.update-prepare-glyph { font: 700 12px Consolas, monospace; text-anchor: middle; }
+.update-button.downloading .update-pixel-icon { display: none; }
+.update-button.downloading .update-transfer-art { display: block; }
+.update-button[data-update-phase]:not([data-update-phase="download"]) .update-flow-glyphs { display: none; }
+.update-button[data-update-phase="prepare"] .update-prepare-glyph,
+.update-button[data-update-phase="waiting"] .update-wait-glyph,
+.update-button[data-update-phase="install"] .update-install-glyph { display: block; }
 #update-percent {
+  display: none;
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
+  inset: 22px 0 auto;
+  text-align: center;
   font-size: 10px;
-  font-weight: 750;
-  line-height: 1;
+  font-weight: 730;
+  line-height: 11px;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
+.update-button.downloading #update-percent { display: block; }
+.update-meter { display: none; position: absolute; inset: auto 7px 4px; height: 2px; background: #ffffff30; pointer-events: none; }
+.update-button.downloading .update-meter { display: block; }
+.update-meter > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--update-accent);
+  transform: scaleX(var(--update-progress));
+  transform-origin: left;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .update-bubble-glow { animation: update-bubble-light 6.4s ease-in-out infinite; }
+  .update-button[data-update-motion][data-update-phase="download"] .update-flow-glyphs > text {
+    animation: update-glyph-drop .9s steps(6,end) infinite;
+  }
+  .update-button[data-update-motion][data-update-phase="download"] .update-flow-glyphs > text:nth-child(2) { animation-delay: -.30s; }
+  .update-button[data-update-motion][data-update-phase="download"] .update-flow-glyphs > text:nth-child(3) { animation-delay: -.60s; }
+  .update-button[data-update-motion][data-update-phase="prepare"] .update-prepare-glyph { animation: update-pixel-pulse 1.4s steps(4,end) infinite; }
 }
-@keyframes update-bubble-light {
-  0%, 100% { transform: translate(0, 0); opacity: .58; }
-  50% { transform: translate(13px, 7px); opacity: .95; }
+@keyframes update-glyph-drop {
+  0% { transform: translateY(-8px); opacity: .2; }
+  38% { opacity: 1; }
+  90%, 100% { transform: translateY(6px); opacity: .35; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .update-bubble-fill { transition: none; }
+@keyframes update-pixel-pulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+@media (forced-colors: active) {
+  .update-button { --update-ink: ButtonText; --update-accent: ButtonText; --update-tray: ButtonText; }
+  .update-meter { forced-color-adjust: none; background: GrayText; }
+}
+
+
+/* Update channel controls are laid out as one action row, not separate settings columns. */
+#settings .update-channel-controls {display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px;margin-top:10px}
+#settings .update-channel-field {flex:1 1 220px;min-width:min(100%,220px);max-width:350px}
+#settings .update-channel-field .s-select-trigger {min-height:38px}
+#settings .update-channel-actions {display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0;max-width:100%}
+#settings .update-channel-actions:has(> button:not([hidden])) .settings-action {min-height:38px}
+#settings .update-channel-actions:not(:has(> button:not([hidden]))) {display:none}
+#settings #update-channel-tester-note {margin-top:8px}
+:is(#update-channel-confirm,#beta-rollback-confirm)[open] {
+ box-sizing:border-box;display:block;
+ width:min(440px, calc(100vw - 28px));max-height:calc(100dvh - 28px);
+ padding:20px 22px;margin:auto;overflow:auto;
+ --channel-dialog-base:color-mix(in srgb,var(--launcher-surface,#2b2b2b) 92%,#666);
+ background:color-mix(in srgb,var(--channel-dialog-base) 82%,transparent);
+ color:var(--custom-text,#ededed);border:1px solid rgb(255 255 255 / 12%);border-radius:23px;
+ backdrop-filter:blur(22px) saturate(110%);box-shadow:0 16px 54px #0004;
+}
+:is(#update-channel-confirm,#beta-rollback-confirm)::backdrop {background:#0005;backdrop-filter:blur(2px)}
+:is(#update-channel-confirm,#beta-rollback-confirm) h2 {font-size:19px;font-weight:700;line-height:1.25;margin:0}
+:is(#update-channel-confirm,#beta-rollback-confirm) p {font-size:14px;font-weight:400;line-height:1.45;margin:9px 0 0}
+.update-channel-confirm-actions {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:16px}
+.update-channel-confirm-actions button {min-height:37px}
+.update-channel-confirm-actions button:focus-visible {outline:2px solid currentColor;outline-offset:-4px}
+@media (prefers-reduced-transparency:reduce) {
+ :is(#update-channel-confirm,#beta-rollback-confirm)[open] {background:var(--channel-dialog-base);backdrop-filter:none}
+ :is(#update-channel-confirm,#beta-rollback-confirm)::backdrop {backdrop-filter:none}
 }

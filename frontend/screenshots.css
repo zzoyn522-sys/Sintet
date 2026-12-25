@@ -87,7 +87,8 @@ body > main:has(> #screenshots:not(.hidden)) {overflow:hidden}
 .shots-actions,#shots-rename-form:not([hidden]) {display:flex;flex-wrap:wrap;gap:7px;align-items:center}
 .shots-actions {flex:none;justify-content:flex-end}
 .shots-actions > button,#shots-rename-form button {height:33px;padding:0 12px}
-#shots-menu {font-size:13px;font-weight:700;line-height:1;letter-spacing:1px}
+#shots-menu {width:33px;height:33px;padding:0;justify-items:center;align-items:center}
+#shots-menu svg {display:block;width:16px;height:16px;fill:currentColor;pointer-events:none}
 #shots-menu[aria-expanded=true] {background:#ffffff24}
 #shots-context {
  position:fixed;inset:auto;margin:0;width:175px;box-sizing:border-box;padding:5px;

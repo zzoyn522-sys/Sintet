@@ -1,0 +1,50 @@
+/* Default text actions match the modal pills. Explicit Appearance radii, navigation,
+   controls composing a group, and icon buttons keep their existing rules. */
+:root { --launcher-action-pill-radius: 999px; }
+
+html:not([data-button-radius]) button:is(
+  .primary, .soft-button, .ws-action, .ws-build-secondary,
+  .ws-create-build, .danger, .settings-cancel, .account-done,
+  .presence-login, .friends-create-lobby, .tour-next, .tour-back,
+  .tour-skip, .ely-auth-cancel, .news-more
+):not(:where(
+  .nav, .about-copy, .account-close, .ws-more, .ws-build-more,
+  .s-select-trigger, .version-picker, [role="tab"], [role="switch"],
+  [aria-pressed], [data-panel-icon], #play, #ws-build-manage-icon-toggle,
+  #ws-build-actions-toggle
+)),
+html:not([data-button-radius]) .wardrobe-action:not([data-wardrobe-view], #wardrobe-catalog),
+html:not([data-button-radius]) :is(
+  #ws-create-build-dialog #ws-create-build-form > footer > button,
+  #support-dialog :is(.support-donate, .support-continue),
+  #mod-install-dialog > footer button,
+  .ws-dialog > footer > button,
+  #ws-build-manage-dialog .ws-build-settings-actions > button,
+  #friends-panel #social-lobby-page :is(#friends-host, .lobby-launch, .pack-sync-button, .pack-cancel),
+  .ws-theme-gallery > footer button,
+  .ws-theme-dialog form footer .primary,
+  #ws-world-form .ws-build-actions button,
+  #ws-shader-options > footer button,
+  #ws-build-manage-dialog #ws-build-optimize,
+  #workshop .ws-build-card .ws-action,
+  #workshop #workshop-list button.ws-action:not([aria-pressed], [role="tab"], .ws-more, .ws-build-more),
+  #workshop #ws-build-file-actions button,
+  #account-dialog .account-done,
+  .account-local-row button,
+  .microsoft-code button,
+  .account-deletion-links button,
+  .import-footer button,
+  .journal-actions button,
+  .presence-dialog footer button,
+  .social-guide > footer button,
+  .launcher-invitation-actions button,
+  .trends-server-pager button,
+  button.ws-project-link
+) {
+  border-radius: var(--launcher-action-pill-radius);
+}
+
+/* The same visible action shape while workshop items are still loading. */
+html:not([data-button-radius]) .ws-skeleton-action {
+  border-radius: var(--launcher-action-pill-radius);
+}

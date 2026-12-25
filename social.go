@@ -161,8 +161,9 @@ type socialState struct {
 	GameJoining    bool   `json:"gameJoining"`
 	GameRunning    bool   `json:"gameRunning"`
 	WorldReady     bool   `json:"worldReady"`
-	AutoConnect    bool   `json:"autoConnect"`
-	InWorld        bool   `json:"inWorld"`
+	worldIssue     string
+	AutoConnect    bool `json:"autoConnect"`
+	InWorld        bool `json:"inWorld"`
 }
 
 type socialLink struct {
@@ -207,6 +208,7 @@ type socialManager struct {
 	loggedServer                      string
 	connectingAt                      time.Time
 	bridgeWorld                       bool
+	bridgeLANPort                     int
 	bridgeMode                        string
 	bridgeServer                      string
 	bridgeLatency                     int
@@ -400,7 +402,9 @@ func (m *socialManager) snapshot() socialState {
 		state.Status = ""
 	} else if state.LobbyConnected && !state.Busy {
 		if !state.WorldReady {
-			if state.Leader && state.NoPack {
+			if state.worldIssue != "" {
+				state.Status = lobbyWorldWaitMessage(state.worldIssue)
+			} else if state.Leader && state.NoPack {
 				state.Status = "Запусти Minecraft и открой мир для сети"
 			} else if state.Leader {
 				state.Status = "Запусти сборку и открой мир для сети"
@@ -485,6 +489,9 @@ func playerFacingSocialError(err error) string {
 	text := err.Error()
 	if strings.Contains(text, turnLimitMessage) {
 		return turnLimitMessage
+	}
+	if identity.TemporaryServiceError(err) {
+		return "сервис Sintet ID временно недоступен"
 	}
 	if errors.Is(err, errDirectTunnel) || strings.Contains(text, "WebRTC закрыт") || strings.Contains(text, "P2P") || strings.Contains(text, "соединиться напрямую") {
 		return "Не удалось подключиться. Попробуйте ещё раз."
@@ -644,6 +651,7 @@ func (m *socialManager) resetGameLog() {
 	m.loggedServer = ""
 	m.connectingAt = time.Time{}
 	m.bridgeWorld = false
+	m.bridgeLANPort = -1
 	m.bridgeMode = ""
 	m.bridgeServer = ""
 	m.bridgeLatency = -1
@@ -724,7 +732,9 @@ func (m *socialManager) run() {
 				m.updateHostedWorld(port)
 			}
 			m.mu.Lock()
-			m.state.LANPort = port
+			if room := m.state.Room; room == nil || room.Host != m.account {
+				m.state.LANPort = port
+			}
 			if activity.Mode != "launcher" && provider == "sintet" && activity.accountID != m.account {
 				activity, version = socialActivity{Mode: "launcher"}, ""
 			}
@@ -926,6 +936,16 @@ func (m *socialManager) refreshSocial(forceFull bool) {
 		}
 	}
 	m.state.socialRemote = remote
+	// The service can still hold our seat after the launcher has restarted.
+	if m.guest == "" && remote.Room != nil && remote.Room.Host != account {
+		for _, peer := range remote.Peers {
+			if peer.Guest == account && peer.ID != "" {
+				m.guest = peer.ID
+				m.state.NoPack = remote.Room.manual()
+				break
+			}
+		}
+	}
 	if remote.Room == nil {
 		m.voice.stop()
 		m.voice.users = nil
@@ -1119,6 +1139,7 @@ func (m *socialManager) disconnect() uint64 {
 	m.memberPreparation = nil
 	m.rosterVersion, m.guestRosterVersion = 0, 0
 	m.state.WorldReady = false
+	m.state.worldIssue = ""
 	m.state.AutoConnect = false
 	m.resetAutoLobbyRetryLocked()
 	m.state.InWorld = false
@@ -1218,6 +1239,21 @@ func (m *socialManager) joinRoom(ctx context.Context, code string, fromInvite bo
 		{9 * time.Second, 8 * time.Second},
 		{12 * time.Second, 13 * time.Second},
 	}
+	m.mu.Lock()
+	startingPeer := m.guest
+	m.mu.Unlock()
+	attemptJoin := func(retry, relay bool, signaling, tunnel time.Duration) error {
+		target, peer := code, ""
+		if retry {
+			m.mu.Lock()
+			recovery := m.guestRecoveryLocked()
+			m.mu.Unlock()
+			if recovery.guarded && recovery.code != "" && recovery.peer != startingPeer {
+				target, peer = recovery.code, recovery.peer
+			}
+		}
+		return m.joinOnce(ctx, target, peer, retry, fromInvite, relay, signaling, tunnel)
+	}
 	defer func() {
 		m.mu.Lock()
 		m.state.JoinAttempt = 0
@@ -1231,8 +1267,9 @@ func (m *socialManager) joinRoom(ctx context.Context, code string, fromInvite bo
 		m.state.Error = ""
 		m.state.Status = "Входим в лобби"
 		m.mu.Unlock()
-		err = m.joinOnce(ctx, code, "", attempt > 1, fromInvite, false, budget.signaling, budget.tunnel)
-		if attempt == len(attempts) || !errors.Is(err, errDirectTunnel) || ctx.Err() != nil {
+		err = attemptJoin(attempt > 1, false, budget.signaling, budget.tunnel)
+		if attempt == len(attempts) || !errors.Is(err, errDirectTunnel) || ctx.Err() != nil ||
+			time.Now().Before(identity.ServiceRetryAt(err)) {
 			break
 		}
 		m.mu.Lock()
@@ -1243,12 +1280,12 @@ func (m *socialManager) joinRoom(ctx context.Context, code string, fromInvite bo
 		}
 		m.logError(fmt.Errorf("попытка подключения %d: %w", attempt, err))
 	}
-	if errors.Is(err, errDirectTunnel) && ctx.Err() == nil {
+	if errors.Is(err, errDirectTunnel) && ctx.Err() == nil && !time.Now().Before(identity.ServiceRetryAt(err)) {
 		m.mu.Lock()
 		relayEnabled := m.state.RelayEnabled
 		m.mu.Unlock()
 		if relayEnabled {
-			err = m.joinOnce(ctx, code, "", true, fromInvite, true, 40*time.Second, 20*time.Second)
+			err = attemptJoin(true, true, 40*time.Second, 20*time.Second)
 		}
 	}
 	return err
@@ -1448,6 +1485,7 @@ func (m *socialManager) joinOnce(ctx context.Context, code, resumePeer string, r
 			return fmt.Errorf("%w: ожидание ответа хоста: %w", errDirectTunnel, connect.Err())
 		case <-time.After(answerPoll):
 		}
+		answerPoll = min(answerPoll+answerPoll/2, 2*time.Second)
 	}
 	cancel()
 	m.mu.Lock()

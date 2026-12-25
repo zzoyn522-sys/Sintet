@@ -85,7 +85,7 @@ func main() {
 			}
 		},
 		OnBeforeClose: app.beforeClose,
-		Title:         windowTitle, OnStartup: app.startup, OnShutdown: app.shutdown, Bind: []interface{}{app}, Width: windowWidth, Height: windowHeight, MinWidth: windowWidth, MaxWidth: windowWidth, MinHeight: windowHeight, MaxHeight: windowHeight, DisableResize: true,
+		Title:         windowTitle, OnStartup: app.startup, OnShutdown: app.shutdown, Bind: []interface{}{app}, Width: windowWidth, Height: windowHeight, MinWidth: windowWidth, MinHeight: windowHeight,
 		DragAndDrop:      &options.DragAndDrop{EnableFileDrop: true},
 		Frameless:        true,
 		BackgroundColour: background,

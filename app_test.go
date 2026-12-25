@@ -2,6 +2,7 @@ package main
 
 import (
 	"path/filepath"
+	"reflect"
 	"sintet/internal/launcher"
 	"testing"
 )
@@ -25,7 +26,7 @@ func TestSavedSettingsAreBackendSourceOfTruth(t *testing.T) {
 		t.Fatal(result)
 	}
 	read, e := launcher.ReadSettings(a.settingsPath, defaults)
-	if e != nil || read != value {
+	if e != nil || !reflect.DeepEqual(read, value) {
 		t.Fatal(read, e)
 	}
 	value.GameDirectory = filepath.Join(root, "new Minecraft")

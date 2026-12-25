@@ -5,6 +5,58 @@
  const deletionDialog=q('#account-deletion-dialog');
  const deletionDone=deletionDialog.querySelector('.account-done');
  let deletionNotice;
+ const expiredDialog=document.createElement("dialog");
+ expiredDialog.id="account-session-expired";
+ expiredDialog.classList.add("sintet-primary-modal");
+ expiredDialog.setAttribute("aria-labelledby","account-session-expired-title");
+ expiredDialog.setAttribute("aria-describedby","account-session-expired-message");
+ expiredDialog.innerHTML=`<h2 id="account-session-expired-title">Сессия Sintet ID закончилась</h2>
+ <p id="account-session-expired-message">Выйди из аккаунта и войди снова, чтобы продолжить пользоваться Sintet ID.</p>
+ <p class="account-session-error" role="status" hidden></p>
+ <div class="compact-alert-actions"><button type="button" id="account-session-logout" class="account-done" autofocus>Выйти из аккаунта</button></div>`;
+ document.body.append(expiredDialog);
+ const expiredLogout=expiredDialog.querySelector("#account-session-logout");
+ const expiredError=expiredDialog.querySelector(".account-session-error");
+ const expiredSeen=new Set();
+ let expiredKey,expiredBusy=false,latestIdentityState;
+ function closeExpiredNotice(){
+  expiredKey=undefined;
+  if(expiredDialog.open)expiredDialog.close();
+ }
+ function expiredTarget(state){
+  return state.provider==="sintet"&&state.sessionSaved&&state.sessionExpired&&!state.checking&&!state.pending&&state.active;
+ }
+ function startupNoticePending(){
+  const state=latestIdentityState;
+  if(!state||state.pending||state.checking||state.sessionValidationPending||expiredDialog.open||deletionDialog.open)return true;
+  const target=expiredTarget(state);
+  return !!(target&&!expiredSeen.has(target));
+ }
+ function refreshExpiredNotice(state){
+  if(state.provider==="sintet"&&state.active&&!state.sessionExpired&&!state.checking&&!state.pending)expiredSeen.delete(state.active);
+  const target=expiredTarget(state);
+  if(expiredKey&&expiredKey!==target)closeExpiredNotice();
+  if(!target||expiredSeen.has(target)||expiredBusy||document.querySelector("dialog:modal"))return;
+  expiredKey=target;
+  expiredError.hidden=true;
+  expiredDialog.showModal();
+  expiredSeen.add(target);
+ }
+ expiredDialog.addEventListener("cancel",event=>{event.preventDefault();if(!expiredBusy)closeExpiredNotice()});
+ expiredLogout.addEventListener("click",async()=>{
+  if(!expiredKey||expiredBusy)return;
+  const key=expiredKey;
+  expiredBusy=true;
+  expiredLogout.disabled=true;
+  expiredError.hidden=true;
+  try{
+   await api.LogoutExpiredSintetSession(key);
+   if(expiredKey===key)closeExpiredNotice();
+   await refreshAfterChange();
+  }catch{
+   if(expiredKey===key){expiredError.textContent="Не удалось выйти из аккаунта. Попробуй ещё раз.";expiredError.hidden=false;}
+  }finally{expiredBusy=false;expiredLogout.disabled=false}
+ });
  function showDeletionNotice(notice){
   if(!notice||deletionDialog.open)return;
   deletionNotice=notice;
@@ -134,6 +186,7 @@
  window.SintetIdentity={
   login,loginEly,
   current:()=>identitySummary,
+  startupNoticePending,
   async saveLocalNickname(name){
    const key=activeKey||'local-default';
    if(key==='local-default'){
@@ -173,6 +226,7 @@
  async function readState(){
   try{
    const state=await api.IdentityState(defaultName());
+   latestIdentityState=state;
    if(state.pending&&state.pendingProvider!=='microsoft'){showWait()}
    else if(microsoftDialog.open&&!microsoftCancelling&&!state.pending){
     microsoftDialog.close();
@@ -194,6 +248,7 @@
    const key=JSON.stringify(state);
    if(key!==last){apply(state);last=key}
    showDeletionNotice(state.deletionNotices?.[0]);
+   refreshExpiredNotice(state);
    loginBlocked=!!(state.checking||state.pending);
    syncNetworkButtons();
   }catch{}

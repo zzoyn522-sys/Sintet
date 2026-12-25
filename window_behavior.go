@@ -76,12 +76,25 @@ func (a *App) MinimizeLauncher() {
 func (a *App) watchWindowMinimize(ctx context.Context) {
 	ticker := time.NewTicker(300 * time.Millisecond)
 	defer ticker.Stop()
+	var minimizedAt time.Time
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
-			if a.tray.available() && !a.windowHidden.Load() && a.minimizeToTrayEnabled() && runtime.WindowIsMinimised(a.ctx) {
+		case now := <-ticker.C:
+			hidden := a.windowHidden.Load()
+			minimized := !hidden && runtime.WindowIsMinimised(a.ctx)
+			if hidden || minimized {
+				if minimizedAt.IsZero() {
+					minimizedAt = now
+					runtime.EventsEmit(a.ctx, "sintet:pix-window", true, float64(minimizedAt.UnixMilli()))
+				}
+			} else if !minimizedAt.IsZero() {
+				// Include the elapsed time even if WebView timers were suspended.
+				runtime.EventsEmit(a.ctx, "sintet:pix-window", false, float64(now.Sub(minimizedAt).Milliseconds()))
+				minimizedAt = time.Time{}
+			}
+			if minimized && a.tray.available() && a.minimizeToTrayEnabled() {
 				a.gameHidWindow.Store(false)
 				a.hideToTray()
 			}

@@ -62,7 +62,9 @@ import {catalogDescription,catalogText} from './data/workshop-translation.js';
  function projectButton(item, kind, title = 'В мастерскую') {
   const open = text('button','trends-project-open');
   open.type = 'button';
-  open.append(text('span','',t(title)),document.createTextNode(' →'));
+  const caption = text('span','',title === null ? item.name : t(title));
+  if (title === null) caption.dataset.noTranslate = '';
+  open.append(caption,document.createTextNode(' →'));
   open.onclick = async () => {
    try {
     const openProject = window.SintetWorkshop?.openCatalogProject;
@@ -615,6 +617,7 @@ import {catalogDescription,catalogText} from './data/workshop-translation.js';
   const scroll = q('.trends-scroll');
   const changed = scroll.dataset.view !== view;
   currentView = view;
+  moreProjects.hidden = view !== 'overview';
   scheduleThemeRotation();
   scroll.dataset.view = view;
   screen.querySelectorAll('.trends-tab').forEach(button=>{
@@ -628,9 +631,10 @@ import {catalogDescription,catalogText} from './data/workshop-translation.js';
    scroll.scrollTop = 0;
    viewMotion?.cancel();
    if (!reducedMotion.matches) {
+    // Keep the scroll area opaque as a group so card filters can sample the launcher wallpaper.
     viewMotion = scroll.animate([
-     {opacity:.55,translate:'8px 0'},
-     {opacity:1,translate:'none'}
+     {translate:'8px 0'},
+     {translate:'none'}
     ],{duration:170,easing:'cubic-bezier(.2,.75,.3,1)'});
    }
   }
@@ -642,7 +646,7 @@ import {catalogDescription,catalogText} from './data/workshop-translation.js';
   else if (view === 'news') void loadNews();
  }
  async function loadOverview(force = false) {
-  await Promise.allSettled([loadServers(force),loadFeatured(force),loadThemes(force),loadMajorUpdates(force),loadProjects('mods',providers.mods,force),loadNews(force)]);
+  await Promise.allSettled([loadServers(force),loadFeatured(force),loadThemes(force),loadMajorUpdates(force),loadProjects('mods',providers.mods,force),loadNews(force),...moreProjectGroups.map(group=>loadMoreProjects(group,force))]);
  }
  async function refresh() {
   if (currentView === 'servers') { await loadServers(true); return; }
@@ -704,6 +708,55 @@ import {catalogDescription,catalogText} from './data/workshop-translation.js';
  serverPage.type = 'button';
  serverPage.onclick = () => showView('servers');
  q('[data-trends-section="servers"] .trends-section-heading > div').append(serverPage);
+ const moreProjects = text('div','trends-overview-more');
+ const morePanel = text('section','trends-overview-more-panel');
+ morePanel.append(text('h2','',t('Что ещё попробовать')));
+ moreProjects.append(morePanel);
+ q('.trends-overview-side').append(moreProjects);
+ const moreProjectGroups = [
+  {kind:'modpacks',view:'modpacks',title:'Сборки'},
+  {kind:'shaders',view:'visuals',title:'Шейдеры и визуал'}
+ ].map(group=>{
+  const list = text('div','trends-overview-picks');
+  const browse = text('button','trends-overview-browse',t(group.title)+' →');
+  browse.type = 'button';
+  browse.onclick = () => {
+   if (group.kind === 'shaders') {
+    showView('visuals',false);
+    void visualGallery('shaders');
+   } else {
+    showView(group.view);
+   }
+  };
+  morePanel.append(browse,list);
+  return {...group,list};
+ });
+ async function loadMoreProjects({kind,list}, force) {
+  const key = 'overview-picks:'+kind;
+  if (pending.has(key)) return pending.get(key);
+  if (!force && cache.has(key)) return;
+  const task = (async () => {
+   try {
+    const result = await api().SearchModsFiltered('modrinth','',0,{kind,sort:'downloads'});
+    const picks = (result?.items || []).filter(item=>item.id && item.name && item.kind === kind).slice(0,2);
+    list.replaceChildren(...picks.map(item=>{
+     const button = projectButton(item,kind,null);
+     button.title = item.name;
+     if (item.icon) {
+      const icon = text('img');
+      icon.alt = ''; icon.loading = 'lazy'; icon.referrerPolicy = 'no-referrer';
+      icon.onerror = () => icon.remove();
+      icon.src = item.icon;
+      button.prepend(icon);
+     }
+     return button;
+    }));
+    cache.set(key,true);
+   } catch { /* Keep the category links and any projects already shown. */ }
+  })().finally(()=>pending.delete(key));
+  pending.set(key,task);
+  return task;
+ }
  screen.querySelectorAll('.trends-tab').forEach(button=>button.onclick=()=>showView(button.dataset.trendsView));
  screen.querySelectorAll('[data-trends-source]').forEach(button=>button.onclick=()=>{
   showView('mods',false);

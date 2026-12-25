@@ -31,6 +31,7 @@ public final class SintetBridge {
  private static final ServerLatency serverLatency=new ServerLatency();
  private static Class<?> gameClass;
  private static Field levelField, screenField, integratedServerField, serverNameField, serverAddressField;
+ private static Field publishedPortField;
  private static Method singleton, serverEntry, legacyScheduler;
  private static final String CLIENT="net.minecraft.client.Minecraft";
  private static final String LEVEL="net.minecraft.client.multiplayer.ClientLevel";
@@ -63,7 +64,7 @@ public final class SintetBridge {
  private static final class Activity {
   final String mode, serverName, serverAddress, voiceCoordinates;
   final long sampleTime;
-  final int latency;
+  final int latency, lanPort;
   Activity(String mode, String serverName, String serverAddress) {
    this(mode,serverName,serverAddress,null);
   }
@@ -71,9 +72,13 @@ public final class SintetBridge {
    this(mode,serverName,serverAddress,voiceCoordinates,-1);
   }
   Activity(String mode, String serverName, String serverAddress, String voiceCoordinates,int latency) {
+   this(mode,serverName,serverAddress,voiceCoordinates,latency,-1);
+  }
+  Activity(String mode, String serverName, String serverAddress, String voiceCoordinates,int latency,int lanPort) {
    this.mode=mode;this.serverName=serverName;this.serverAddress=serverAddress;
    this.voiceCoordinates=voiceCoordinates;
    this.latency=latency;
+   this.lanPort=lanPort;
    this.sampleTime=System.nanoTime();
   }
  }
@@ -98,7 +103,7 @@ public final class SintetBridge {
      int split=member.lastIndexOf(' ');
      if(split<0)continue;
      String name=member.substring(split+1);
-     if(name.equals("name")||name.equals("ip")||name.equals("OTHER")||name.equals("maxPlayers")||name.equals("getMaxPlayers()")||
+     if(name.equals("name")||name.equals("ip")||name.equals("OTHER")||name.equals("maxPlayers")||name.equals("getMaxPlayers()")||name.equals("publishedPort")||
         name.equals("player")||name.equals("getX()")||name.equals("getY()")||name.equals("getZ()")||
         name.equals("getConnection()")||name.equals("getUUID()")||name.equals("getPlayerInfo(java.util.UUID)")||name.equals("getLatency()")||
         name.equals("getYRot()")||name.equals("dimension()")||name.equals("location()")||name.equals("identifier()"))
@@ -115,6 +120,25 @@ public final class SintetBridge {
  private static boolean obfuscated(Class<?> mc){
   return !mc.getName().equals(CLIENT)&&mc.getName().equals(mappings.get(CLIENT));
  }
+ private static Field findPublishedPort(Class<?> serverType) {
+  for(String name:new String[]{"publishedPort","lanPort","field_5522","f_120017_",fields.get(INTEGRATED+"#publishedPort")}){
+   if(name==null)continue;
+   try{
+    Field field=serverType.getDeclaredField(name);
+    if(field.getType()!=int.class||Modifier.isStatic(field.getModifiers()))continue;
+    field.setAccessible(true);
+    return field;
+   }catch(ReflectiveOperationException|RuntimeException ignored){}
+  }
+  return null;
+ }
+ private static int readPublishedPort(Object server) {
+  if(publishedPortField==null)return -1;
+  try{
+   int port=publishedPortField.getInt(server);
+   return port>0&&port<=65535?port:0;
+  }catch(IllegalAccessException|RuntimeException ignored){return -1;}
+ }
  private static void sampleWorld(Object game) {
   try {
    if (!activityFieldsResolved) {
@@ -129,6 +153,7 @@ public final class SintetBridge {
      } else if(matches(type,INTEGRATED,"net.minecraft.class_1132")||type.equals("net.minecraft.server.integrated.IntegratedServer")) {
       candidate.setAccessible(true);
       integratedServerField=candidate;
+      publishedPortField=findPublishedPort(candidate.getType());
      }
     }
     activityFieldsResolved=true;
@@ -171,7 +196,10 @@ public final class SintetBridge {
      }
     }
    }
-   if(localServer!=null){activity=new Activity("singleplayer",null,null,voiceCoordinates);return;}
+   if(localServer!=null){
+    activity=new Activity("singleplayer",null,null,voiceCoordinates,-1,readPublishedPort(localServer));
+    return;
+   }
    int latency=-1;
    try{latency=serverLatency.read(game,fields);}
    catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
@@ -312,6 +340,8 @@ public final class SintetBridge {
   if((path.equals("/game/command")||path.equals("/game/presence"))&&current!=null){
    c.setRequestProperty("X-Sintet-World",current.mode.equals("menu")?"0":"1");
    c.setRequestProperty("X-Sintet-Activity",current.mode);
+   if(current.lanPort>=0&&System.nanoTime()-current.sampleTime<3_000_000_000L)
+    c.setRequestProperty("X-Sintet-LAN-Port",Integer.toString(current.lanPort));
    if(current.latency>=0&&System.nanoTime()-current.sampleTime<3_000_000_000L)
     c.setRequestProperty("X-Sintet-Game-Latency",Integer.toString(current.latency));
    activityHeader(c,"X-Sintet-Server-Name",current.serverName);

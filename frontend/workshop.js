@@ -1,5 +1,6 @@
 import {openShaderOptions} from './shader-options.js';
 import {workshopCategories as categories} from './data/workshop.js';
+import {downloadPixProject} from './data/pix-install.js';
 import {versionRange,preferredTarget,installationTargets,orderModVersions} from './data/mod-versions.js';
 import {catalogDescription,showCatalogDescription} from './data/workshop-translation.js';
 import {resourceResolution} from './data/resourcepacks.js';
@@ -223,7 +224,7 @@ function options(select,items,desired){select.replaceChildren(...items.map(item=
 const targetOption=target=>({
  value:target.id,
  label:targetLabel(target),
- icon:(target.sharedId||target.id.startsWith('build-'))?(target.icon||'grass'):'',
+ icon:(target.sharedId||target.id.startsWith('build-'))?(target.icon||'grass'):'minecraft',
 });
 function remember(){if(catalogKinds.includes(state.category))filterSets[state.category]={...state.filters};try{localStorage.setItem('sintet.workshop',JSON.stringify({scope:state.scope,category:state.category,provider:state.provider,target:state.target,modTarget,filters:state.filters,filterSets,filtersOpen:state.filtersOpen,snapshots:state.snapshots}))}catch{}}
 function updateContentFilters(){
@@ -1588,16 +1589,16 @@ async function refreshBuildLoaderVersions(){
  }catch(e){if(current())status.textContent=error(e)}
  finally{finish()}
 }
-async function showCreateBuild(){
+async function showCreateBuild(preset={},isCurrent=()=>true){
  if(buildCreatePending||createBuildDialog.open)return;
  const request=++buildCreateRequest;
  buildCreateSession++;
  const game=q('#ws-build-game'),loader=q('#ws-build-loader'),status=q('#ws-build-create-status');
  q('#ws-build-create-submit').disabled=true;
- q('#ws-build-name').value='';
+ q('#ws-build-name').value=String(preset.name||'').slice(0,40);
  createIconUpload.disabled=false;
  setCreateBuildIcon('grass');
- loader.value='fabric';
+ loader.value=[...loader.options].some(option=>option.value===preset.loader)?preset.loader:'fabric';
  window.SintetUI?.select.refresh(loader);
  options(game,[]);
  options(q('#ws-build-loader-version'),[]);
@@ -1608,15 +1609,25 @@ async function showCreateBuild(){
  createBuildDialog.showModal();
  try{
   const result=await api.ListVersions();
-  if(request!==buildCreateRequest||!createBuildDialog.open)return;
+  if(request!==buildCreateRequest||!createBuildDialog.open||!isCurrent())return {status:'cancelled'};
   const releases=(result.versions||[]).filter(version=>version.type==='release').map(version=>({value:version.id,label:version.id}));
-  options(game,releases,result.latest);
+  const matched=!preset.game||releases.some(entry=>entry.value===preset.game);
+  options(game,releases,preset.game||result.latest);
+  if(preset.game&&!matched)game.value='';
   if(!releases.length)throw Error('Список версий Minecraft пуст');
   loader.disabled=false;
   window.SintetUI?.select.refresh(loader);
+  if(!matched){
+   window.SintetUI?.select.refresh(game);
+   status.textContent='Указанная версия Minecraft не найдена. Выбери версию.';
+   return {status:'version_unavailable'};
+  }
   await refreshBuildLoaderVersions();
- }catch(e){if(request===buildCreateRequest&&createBuildDialog.open)status.textContent=error(e)}
- finally{finish()}
+  return {status:createBuildDialog.open&&isCurrent()?'awaiting_confirmation':'cancelled',game:game.value,loader:loader.value};
+ }catch(e){
+  if(request===buildCreateRequest&&createBuildDialog.open)status.textContent=error(e);
+  return {status:'unavailable'};
+ }finally{finish()}
 }
 q('#ws-create-build').onclick=()=>void showCreateBuild();
 for(const button of createBuildDialog.querySelectorAll('[data-close-build-create]'))button.onclick=()=>{if(!buildCreatePending)createBuildDialog.close()};
@@ -1853,7 +1864,9 @@ function configureSharedBuildSettings(shared){
  manageBuildDialog.classList.toggle('shared-build-external',external);
  q('#ws-build-tab-performance').hidden=unprepared;
  const optimizationCard=q('#ws-build-optimization-card');
- if(unprepared)q('#ws-build-panel-mods').prepend(optimizationCard);
+ const modsPanel=q('#ws-build-panel-mods');
+ modsPanel.append(q('#ws-shared-sintedot'));
+ if(unprepared)modsPanel.append(optimizationCard);
  else q('#ws-build-panel-general').append(optimizationCard);
  optimizationCard.hidden=!shared&&(!activeBuild.installed||!!activeBuild.installing);
  q('#ws-build-optimize').disabled=!shared&&(!activeBuild.installed||!!activeBuild.installing);
@@ -2102,7 +2115,7 @@ function renderModInfo(item){
  }
 }
 q('#ws-mod-close').onclick=closeMod;q('#ws-mod-cancel').onclick=closeMod;dialog.addEventListener('cancel',event=>{event.preventDefault();closeMod()});
-function openMod(item){
+function openMod(item,preset){
  const sources=projectSources(item);
  const container=q('#ws-mod-sources');
  container.hidden=sources.length<2;
@@ -2113,13 +2126,13 @@ function openMod(item){
   button.onclick=()=>{if(project?.provider!==source.provider)void selectModSource(source)};
   return button;
  }));
- void selectModSource(sources[0]);
+ return selectModSource(sources[0],preset);
 }
-async function selectModSource(item){
+async function selectModSource(item,preset){
  if(modInstalling)return;
  const switching=dialog.open;
  const game=switching?q('#ws-mod-game').value:'',loader=switching?q('#ws-mod-loader').value:'';
- if(!switching)modDialogTarget=(item.kind==='mods'||!item.kind?modTarget:'')||state.target;
+ if(!switching)modDialogTarget=preset?.profileID||(item.kind==='mods'||!item.kind?modTarget:'')||state.target;
  if(plan?.kind==='modpacks')void api.DiscardCatalogPack(plan.id).catch(()=>{});
  const request=++state.modal;
  state.filesRequest++;
@@ -2162,8 +2175,8 @@ async function selectModSource(item){
   const desired=targets.find(target=>target.id===modDialogTarget);
   const current=isExtra(project.kind)?(desired&&project.games.includes(desired.game)?desired:targets.find(t=>project.games.includes(t.game))):preferredTarget(targets,desired,project);
   const selectedShared=current===desired&&!!desired?.sharedId&&project.games.includes(desired.game)&&project.loaders.includes(desired.loader);
-  const selectedGame=[selectedShared?current.game:game,state.filters.game,current?.game].find(value=>project.games.includes(value));
-  const selectedLoader=[selectedShared?current.loader:loader,state.filters.loader,current?.loader].find(value=>project.loaders.includes(value));
+  const selectedGame=[preset?.game,selectedShared?current.game:game,state.filters.game,current?.game].find(value=>project.games.includes(value));
+  const selectedLoader=[preset?.loader,selectedShared?current.loader:loader,state.filters.loader,current?.loader].find(value=>project.loaders.includes(value));
   options(q('#ws-mod-game'),project.games.slice().reverse().map(v=>({value:v,label:v})),selectedGame);
   const platformChoices=project.kind==='plugins'
    ?Object.entries(pluginPlatforms).filter(([id])=>project.platforms?.includes(id)).map(([value,label])=>({value,label}))
@@ -2443,15 +2456,89 @@ window.addEventListener('sintet:profile-copied',event=>{
   if(!q('#workshop').classList.contains('hidden'))return load();
  }).catch(e=>message(error(e)));
 });
-window.SintetWorkshop={refresh:load,openCatalogProject(item){
+function installPixProject(item,filters,options,signal,onProgress,onReceipt) {
+ if(!api||window.SintetNetwork.offline||modInstalling)return {status:'blocked'};
+ if(item.kind==='plugins'&&!Object.hasOwn(pluginPlatforms,options.platform||''))return {status:'platform_required'};
+ return downloadPixProject(api,item,filters,options,signal,{
+  onProgress,onReceipt,
+  onStart(kind,target){
+   lastInstallKind=kind;
+   lastSharedInstall=target?.sharedId?target:null;
+   previousBusy=true;
+  },
+  pause:()=>new Promise(resolve=>setTimeout(resolve,700)),
+ });
+}
+
+window.addEventListener('sintet:local-content',({detail})=>{
+ if(manageBuildDialog.open&&activeBuild?.id===detail.id)void refreshBuildMods();
+ if(state.scope==='local'&&state.target===detail.id&&!q('#workshop').classList.contains('hidden'))void load();
+});
+window.SintetWorkshop={refresh:load,
+ async refreshPixBuilds(){
+  await refreshTargets();
+  if(!q('#workshop').classList.contains('hidden'))await load();
+ },
+ async findPixCatalog(category,query,provider,filters){
+  if(!api||window.SintetNetwork.offline)return {status:'source_unavailable',cards:[]};
+  if(provider!=='all'&&!workshopProviders(category).includes(provider))return {status:'unsupported_source',cards:[]};
+  const result=provider==='all'
+   ?await searchWorkshopSources((...args)=>api.SearchModsFiltered(...args),category,query,filters)
+   :{sources:{[provider]:await api.SearchModsFiltered(provider,query,0,filters)},failed:[]};
+  const cards=mergeWorkshopResults(result.sources,filters.sort).slice(0,6);
+  return {status:cards.length?'ok':result.failed.length?'source_unavailable':'empty',cards};
+ },
+ installPixProject,
+ preparePixBuild(preset,isCurrent){
+  if(!api||!isCurrent()||document.querySelector('dialog:modal'))return {status:'blocked'};
+  window.SintetPage('workshop');
+  return showCreateBuild(preset,isCurrent);
+ },
+ async openPixBuild(id,tab,isCurrent){
+  const builds=await api.WorkshopBuilds();
+  const build=builds.find(item=>item.id===id);
+  if(!build||!isCurrent()||document.querySelector('dialog:modal'))return false;
+  window.SintetPage('workshop');
+  await openBuild(build,null,tab);
+  return true;
+ },
+ async openPixCatalog(category,query,filters,source='all',sort='relevance'){
+  if(!api||window.SintetNetwork.offline||!catalogKinds.includes(category))return 'offline';
+  clearTimeout(searchTimer);
+  if(catalogKinds.includes(state.category))filterSets[state.category]={...state.filters};
+  state.scope='catalog';
+  state.category=category;
+  state.provider=source;
+  q('#ws-provider').value=source;
+  window.SintetUI?.select.refresh(q('#ws-provider'));
+  state.query=query;
+  state.filters={game:filters?.game||'',loader:filters?.loader||'',topic:filters?.topic||'',resolution:'',sort};
+  q('#workshop-search').value=query;
+  fillFilterGames();
+  updateContentFilters();
+  window.SintetPage('workshop');
+  const loading=load();
+  const request=state.request;
+  await loading;
+  if(request!==state.request||q('#workshop').classList.contains('hidden'))return 'cancelled';
+  if(!state.items.length)return 'empty';
+  return 'choose';
+ },
+ openPixLibrary(){
+  state.scope='local';
+  clearTimeout(searchTimer);
+  window.SintetPage('workshop');
+  switchCategory('modpacks');
+ },
+ openCatalogProject(item,filters,provider,isCurrent=()=>true){
  if(!api)throw Error('Мастерская ещё загружается');
  if(!item?.provider||!item?.id)throw Error('Не удалось открыть проект в мастерской');
  const kind=catalogKinds.includes(item.kind)?item.kind:'mods';
- state.scope='catalog';state.category=kind;state.provider=item.provider;state.query='';
- state.filters={game:'',loader:'',topic:'',resolution:'',sort:'downloads',...(filterSets[kind]||{})};
+ state.scope='catalog';state.category=kind;state.provider=provider||item.provider;state.query='';
+ state.filters={game:'',loader:'',topic:'',resolution:'',sort:'downloads',...(filters||filterSets[kind]||{})};
  q('#workshop-search').value='';fillFilterGames();updateContentFilters();configure();
  q('#workshop-nav').click();
- return new Promise(resolve=>requestAnimationFrame(()=>{openMod({...item,kind});resolve()}));
+ return new Promise(resolve=>requestAnimationFrame(()=>{if(isCurrent())openMod({...item,kind},filters);resolve()}));
  },showTourSection(scope,category){
  if(state.scope===scope&&state.category===category)return;
  state.scope=scope;

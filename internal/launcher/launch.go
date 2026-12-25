@@ -640,6 +640,8 @@ func overlayEnvironment(r Receipt, name string, options LaunchOptions) []string 
 	}
 	return []string{
 		"SINTET_OVERLAY_OPEN_LOBBY=" + strconv.FormatBool(options.OpenOverlayLobby),
+		"SINTET_OVERLAY_PIX=" + strconv.FormatBool(options.OverlayPixEnabled),
+		"SINTET_OVERLAY_PIX_PIN_FILE=" + options.OverlayPixPinFile,
 		"SINTET_OVERLAY_APPEARANCE=" + options.OverlayAppearance,
 		"SINTET_OVERLAY_LANGUAGE=" + options.InterfaceLanguage,
 		"SINTET_OVERLAY_HOTKEY=" + label,

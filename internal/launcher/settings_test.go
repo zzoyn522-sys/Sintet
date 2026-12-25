@@ -63,7 +63,7 @@ func TestSettingsValidationAndAutoMemory(t *testing.T) {
 	}
 }
 
-func TestOverlayFontPreferenceSurvivesSettingsRead(t *testing.T) {
+func TestInterfacePreferencesSurviveSettingsRead(t *testing.T) {
 	root := t.TempDir()
 	defaults := DefaultSettings(filepath.Join(root, "Minecraft"))
 	path := filepath.Join(root, "settings.json")
@@ -74,12 +74,26 @@ func TestOverlayFontPreferenceSurvivesSettingsRead(t *testing.T) {
 	if err != nil || !settings.ApplyOverlayFont {
 		t.Fatal("older settings lost the existing overlay font behavior", err)
 	}
+	if !settings.HolidayDecorations {
+		t.Fatal("holiday decorations should be enabled for existing settings")
+	}
+	if settings.HolidaySnowSpeed != 100 {
+		t.Fatal("older settings should use normal snowfall speed")
+	}
 	settings.ApplyOverlayFont = false
+	settings.HolidayDecorations = false
+	settings.HolidaySnowSpeed = 45
 	if err = WriteSettings(path, settings); err != nil {
 		t.Fatal(err)
 	}
 	if settings, err = ReadSettings(path, defaults); err != nil || settings.ApplyOverlayFont {
 		t.Fatal("disabled overlay font preference did not persist", err)
+	}
+	if settings.HolidayDecorations {
+		t.Fatal("disabled holiday decorations preference did not persist")
+	}
+	if settings.HolidaySnowSpeed != 45 {
+		t.Fatal("holiday snowfall speed did not persist")
 	}
 }
 func TestMigrationPreservesWorldAndRebasesInstall(t *testing.T) {

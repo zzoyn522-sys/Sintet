@@ -19,6 +19,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sintet/internal/transfer"
 	"strings"
 	"sync"
 	"time"
@@ -62,6 +63,7 @@ type Plan struct {
 	DraftVersion         int               `json:"-"`
 }
 type InstallState struct {
+	Operation   string  `json:"operation,omitempty"`
 	Maintenance bool    `json:"maintenance,omitempty"`
 	Busy        bool    `json:"busy"`
 	Stage       string  `json:"stage"`
@@ -389,7 +391,7 @@ func (m *Manager) start(ctx context.Context, id string, withDependencies bool, c
 	}
 	run, cancel := context.WithCancel(ctx)
 	m.cancel = cancel
-	m.state = InstallState{Busy: true, Stage: "Подготовка модов", Total: len(plan.Entries)}
+	m.state = InstallState{Operation: id, Busy: true, Stage: "Подготовка модов", Total: len(plan.Entries)}
 	go func() {
 		defer cancel()
 		var err error
@@ -814,7 +816,9 @@ func (m *Manager) downloadOnce(ctx context.Context, v Version, path string, prog
 	writer := &progressWriter{w: io.MultiWriter(f, expected, digest), total: total, progress: progress}
 	// Pack manifests can contain stale fileSize values. Read the whole bounded
 	// response and verify its digest; never truncate a valid JAR to that estimate.
-	n, err := io.Copy(writer, io.LimitReader(response.Body, limit+1))
+	stream := transfer.Track(response, v.Filename, "Мастерская", total)
+	defer func() { stream.Finish(verified) }()
+	n, err := io.Copy(writer, io.LimitReader(stream, limit+1))
 	var networkError net.Error
 	if err != nil && (errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, io.EOF) || errors.As(err, &networkError)) {
 		err = &transferError{err: fmt.Errorf("скачивание файла прервано: %w", err)}

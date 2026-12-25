@@ -30,6 +30,25 @@ type launcherInstallMarker struct {
 	Version         string
 }
 
+func readLauncherInstallMarker(executable string) *launcherInstallMarker {
+	dir := filepath.Dir(executable)
+	if !strings.EqualFold(filepath.Base(executable), "Sintet-launcher.exe") {
+		return nil
+	}
+	markerFile, err := os.Open(filepath.Join(dir, "install.xml"))
+	if err != nil {
+		return nil
+	}
+	var marker launcherInstallMarker
+	err = xml.NewDecoder(io.LimitReader(markerFile, 16*1024)).Decode(&marker)
+	_ = markerFile.Close()
+	if err != nil || marker.Product != "Sintet.Launcher.8E6E8495-DB20-44FC-963E-567A8AC82181" ||
+		!strings.EqualFold(filepath.Clean(marker.Directory), dir) {
+		return nil
+	}
+	return &marker
+}
+
 func refreshLauncherInstallation() {
 	executable, err := os.Executable()
 	if err != nil {
@@ -44,19 +63,12 @@ func refreshLauncherInstallation() {
 	if !strings.EqualFold(filepath.Base(executable), "Sintet-launcher.exe") {
 		return
 	}
-	markerFile, err := os.Open(filepath.Join(dir, "install.xml"))
-	if err != nil {
-		return
-	}
-	var marker launcherInstallMarker
-	err = xml.NewDecoder(io.LimitReader(markerFile, 16*1024)).Decode(&marker)
-	_ = markerFile.Close()
-	if err != nil || marker.Product != "Sintet.Launcher.8E6E8495-DB20-44FC-963E-567A8AC82181" ||
-		!strings.EqualFold(filepath.Clean(marker.Directory), dir) {
+	marker := readLauncherInstallMarker(executable)
+	if marker == nil {
 		return
 	}
 
-	if err := refreshLauncherInstallMarker(executable, &marker, launcherVersion); err != nil {
+	if err := refreshLauncherInstallMarker(executable, marker, launcherVersion); err != nil {
 		log.Printf("refresh Sintet installation metadata: %v", err)
 	} else {
 		refreshLauncherDisplayVersion(dir, currentReleaseLabel())

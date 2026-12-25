@@ -1,0 +1,172 @@
+/* Create Build shares the Studio form rhythm without touching other Workshop forms. */
+#ws-create-build-dialog.ws-build-dialog {
+  --build-create-field: var(--build-control);
+  --build-create-outline: var(--build-line);
+  --build-create-focus: color-mix(in srgb,var(--build-accent) 22%,var(--build-create-outline));
+  width: min(488px,calc(100vw - 32px));
+  padding: 23px 24px 22px;
+  scrollbar-width: thin;
+}
+
+html:not([data-launcher-panels]) #ws-create-build-dialog.ws-build-dialog[open] {
+  --build-create-field: #212121;
+  --build-create-outline: color-mix(in srgb,var(--build-ink) 8%,transparent);
+  background-color: #131313;
+  border: 1px solid transparent;
+}
+
+#ws-create-build-dialog > .ws-build-dialog-header { padding: 0 37px 22px 0; }
+#ws-create-build-dialog #ws-create-build-title {
+  margin: 0;
+  font-size: calc(21px * var(--text-scale,1));
+  line-height: 1.24;
+  letter-spacing: -.035em;
+  font-weight: var(--text-weight,570);
+}
+
+#ws-create-build-dialog > .account-close {
+  top: 20px;
+  right: 21px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+}
+
+#ws-create-build-dialog > .account-close svg,
+#ws-create-build-dialog .ws-build-field-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#ws-create-build-dialog > .account-close svg { width: 15px; height: 15px; }
+
+#ws-create-build-form { gap: 17px; }
+#ws-create-build-form > .ws-build-form-row {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 14px;
+}
+#ws-create-build-form > .ws-create-build-name-row { gap: 16px;grid-template-columns:68px minmax(0,1fr);padding-bottom:17px;border-bottom:1px solid var(--build-create-outline); }
+#ws-create-build-form :is(.ws-create-build-name-row,.ws-build-form-row) > label,
+#ws-create-build-form > #ws-build-loader-version-label {
+  min-width: 0;
+  gap: 8px;
+  font-size: calc(12px * var(--text-scale,1));
+  font-weight: var(--text-weight,530);
+  line-height: 1.33;
+}
+#ws-create-build-form .ws-build-field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#ws-create-build-dialog #ws-create-build-form :is(
+  #ws-build-name,#ws-build-game,#ws-build-loader,#ws-build-loader-version,
+  :is(.ws-build-form-row,#ws-build-loader-version-label) .s-select-trigger
+) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 41px;
+  height: auto;
+  border: 1px solid transparent;
+  border-radius: var(--build-control-radius);
+  background: var(--build-create-field);
+  font-size: calc(13px * var(--text-scale,1));
+}
+
+#ws-create-build-dialog #ws-create-build-form :is(
+  #ws-build-name,#ws-build-game,#ws-build-loader,#ws-build-loader-version,
+  :is(.ws-build-form-row,#ws-build-loader-version-label) .s-select-trigger
+):not(:disabled):hover {
+  border-color: color-mix(in srgb,var(--build-ink) 11%,transparent);
+}
+
+#ws-create-build-dialog #ws-create-build-form :is(
+  #ws-build-name,#ws-build-game,#ws-build-loader,#ws-build-loader-version,
+  :is(.ws-build-form-row,#ws-build-loader-version-label) .s-select-trigger
+):is(:focus-visible,[aria-expanded=true]) {
+  border-color: var(--build-create-focus);
+  outline:none;box-shadow:none;
+  outline-offset: 0;
+}
+
+#ws-create-build-dialog #ws-build-create-status {
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+#ws-create-build-dialog #ws-build-create-status:empty { display: none; }
+
+#ws-create-build-dialog #ws-create-build-form > footer {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 0;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--build-create-outline);
+}
+#ws-create-build-dialog #ws-create-build-form > footer > button {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 38px;
+  height: auto;
+  padding: 7px 16px;font-weight:510;
+  border: 1px solid transparent;
+  border-radius: var(--build-control-radius);
+  overflow-wrap: anywhere;
+}
+#ws-create-build-dialog #ws-create-build-form > footer > .primary { border-color: var(--build-accent); }
+#ws-create-build-dialog :is(.account-close,footer > button):focus-visible {
+  outline:none;
+  outline-offset: 2px;
+}
+
+@media (max-width: 510px) {
+  #ws-create-build-form > .ws-build-form-row { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 430px) {
+  #ws-create-build-dialog.ws-build-dialog { padding: 17px 15px 14px; }
+}
+
+#ws-create-build-dialog #ws-create-build-icon-toggle {
+  width:68px;height:68px;border:none;border-radius:var(--button-radius,16px);
+}
+#ws-create-build-icon-toggle .ws-create-build-icon-chevron {
+  right:-4px;bottom:-3px;width:22px;height:22px;padding:5px;
+  border-radius:50%;background:var(--build-control);color:var(--build-ink);
+  box-shadow:0 0 0 2px var(--build-surface)
+}
+#ws-create-build-dialog #ws-build-name {font-weight:480}
+#ws-create-build-dialog #ws-build-name::placeholder {color:var(--build-muted);opacity:.74}
+#ws-create-build-icon-picker:popover-open {
+  padding:13px;background:var(--select-menu,#191919);
+  border:1px solid var(--build-line);border-radius:var(--build-radius,16px)
+}
+#ws-create-build-icon-picker .ws-icon-picker-modes {
+  margin:0 0 10px;gap:3px;border:0;padding:3px;border-radius:var(--button-radius,11px);background:#0003
+}
+#ws-create-build-icon-picker .ws-icon-picker-modes button {
+  justify-content:center;flex:1;min-height:31px;font-size:12px;font-weight:510;
+  border-radius:var(--button-radius,9px)
+}
+#ws-create-build-icon-picker .ws-icon-picker-modes button[aria-pressed=true] {
+  background:var(--build-control);color:var(--build-ink)
+}
+#ws-create-build-icon-picker .ws-icon-picker-modes button::after {display:none}
+#ws-create-build-icon-picker .ws-create-build-presets button:is(:hover,[aria-pressed=true]) {
+  background:color-mix(in srgb,var(--build-ink) 6%,transparent);color:var(--build-ink)
+}
+#ws-create-build-icon-picker #ws-create-build-icon-upload {
+  min-height:35px;margin-top:9px;background:var(--build-control);font-weight:500;color:var(--build-ink)
+}
+#ws-create-build-icon-picker #ws-create-build-icon-status:empty {display:none}
+@media(prefers-reduced-motion:no-preference) {
+  #ws-create-build-icon-picker .ws-create-build-preset-art {transition:translate .16s ease}
+  #ws-create-build-icon-picker [data-icon-preset]:hover .ws-create-build-preset-art {translate:0 -2px}
+}

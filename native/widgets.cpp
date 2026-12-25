@@ -35,7 +35,7 @@ bool soundAtDock=false;
 bool performanceMoved=false;
 ImVec2 performancePosition;
 std::array<SintetAudio::Volume,4> previewVolumes;
-constexpr float soundCardHeight=211;
+constexpr float soundCardHeight=234;
 SintetAcrylic::Backdrop barBackdrop,soundBackdrop,networkBackdrop,performanceBackdrop;
 float sceneDim=0;
 
@@ -155,13 +155,15 @@ bool iconButton(const char* id,Icon icon,ImVec2 top,float size,float scale,bool 
  ImGui::SetCursorScreenPos(top);
  ImGui::BeginDisabled(!enabled);
  const bool clicked=ImGui::InvisibleButton(id,ImVec2(size,size));
- const bool hovered=ImGui::IsItemHovered();
+ const float hover=SintetOverlayStyle::Hover();
  const auto& theme=SintetOverlayStyle::style;
  const ImVec4 fill=active?SintetOverlayStyle::Blend(theme.surface,theme.accent,.27f):
-     SintetOverlayStyle::Blend(theme.surface,theme.text,hovered?.18f:.10f);
- if(!quiet||active||hovered)draw->AddRectFilled(top,ImVec2(top.x+size,top.y+size),ImGui::GetColorU32(ControlFill(fill,hovered||active?.82f:.76f)),7*scale);
+     SintetOverlayStyle::Blend(theme.surface,theme.text,.065f+.085f*hover);
+ auto bg=ControlFill(fill,active?.82f:.76f);
+ if(quiet&&!active)bg.w*=hover;
+ draw->AddRectFilled(top,ImVec2(top.x+size,top.y+size),ImGui::GetColorU32(bg),8*scale);
  const ImVec4 ink=tint?*tint:active?theme.accent:theme.text;
- drawIcon(draw,icon,ImVec2(top.x+size*.5f,top.y+size*.5f),scale,ImGui::GetColorU32(ink));
+ drawIcon(draw,icon,ImVec2(top.x+size*.5f,top.y+size*.5f),scale*(1.f+.055f*hover),ImGui::GetColorU32(ink));
  ImGui::EndDisabled();
  return clicked;
 }
@@ -454,12 +456,14 @@ void volumeRow(SintetAudio::Target target,const SintetAudio::Volume& volume,cons
  auto* draw=ImGui::GetWindowDrawList();
  const auto ink=ImGui::GetColorU32(ImGuiCol_Text);
  const auto mutedInk=ImGui::GetColorU32(ImGuiCol_TextDisabled);
- draw->AddText(ImGui::GetFont(),SintetOverlayStyle::secondaryTextSize*scale,top,ink,label);
+ draw->AddRectFilled(p(0,-7),p(width/scale,44),ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(.065f))),10*scale);
+ draw->AddRect(p(0,-7),p(width/scale,44),ImGui::GetColorU32(ImGuiCol_Border),10*scale);
+ draw->AddText(ImGui::GetFont(),SintetOverlayStyle::secondaryTextSize*scale,p(51,0),ink,label);
  ImGui::PushID(static_cast<int>(target));
- if(iconButton("##mute",volume.muted?Icon::Muted:Icon::Audio,p(width/scale-24,-4),24*scale,.77f*scale,
+ if(iconButton("##mute",volume.muted?Icon::Muted:Icon::Audio,p(8,2),32*scale,.96f*scale,
                volume.muted,volume.available))setMuted(target,!volume.muted);
- const auto slider=p(0,21);
- const float length=width-34*scale;
+ const auto slider=p(51,21);
+ const float length=width-63*scale;
  ImGui::SetCursorScreenPos(slider);
  ImGui::BeginDisabled(!volume.available);
  ImGui::InvisibleButton("##volume",ImVec2(length,18*scale));
@@ -478,14 +482,14 @@ void volumeRow(SintetAudio::Target target,const SintetAudio::Volume& volume,cons
  else std::snprintf(value,sizeof(value),"–");
  const float valueSize=16*scale;
  const float valueWidth=ImGui::GetFont()->CalcTextSizeA(valueSize,80*scale,0,value).x;
- draw->AddText(ImGui::GetFont(),valueSize,ImVec2(top.x+width-34*scale-valueWidth,top.y),mutedInk,value);
+ draw->AddText(ImGui::GetFont(),valueSize,ImVec2(top.x+width-12*scale-valueWidth,top.y),mutedInk,value);
  fill+=(level-fill)*(1-std::exp(-delta*22));
- const auto line=p(0,27);
+ const auto line=p(51,27);
  const ImVec2 end(line.x+length,line.y+5*scale);
  draw->AddRectFilled(line,end,ImGui::GetColorU32(ControlFill(SintetOverlayStyle::Surface(.18f),.82f)),3*scale);
  if(fill>0)draw->AddRectFilled(line,ImVec2(line.x+length*fill,end.y),ImGui::GetColorU32(SintetOverlayStyle::style.accent),3*scale);
- if(ImGui::IsItemActive()||ImGui::IsItemHovered())
-  draw->AddCircleFilled(ImVec2(line.x+length*fill,line.y+2.5f*scale),4*scale,ink);
+ const float radius=ImGui::IsItemActive()||ImGui::IsItemHovered()?6.f:4.f;
+ draw->AddCircleFilled(ImVec2(line.x+length*fill,line.y+2.5f*scale),radius*scale,ink);
  ImGui::EndDisabled();
  ImGui::PopID();
 }
@@ -499,10 +503,10 @@ void drawSound(ImVec2 position,float width,float scale,float alpha,float delta,b
   draw->AddText(heading,20*scale,ImVec2(left+45*scale,center.y-10*scale),
    ImGui::GetColorU32(ImGuiCol_Text),OverlayText("Звук"));
   const auto current=volumes();
-  volumeRow(SintetAudio::Target::Windows,current[0],"Windows",ImVec2(left,position.y+50*scale),width-28*scale,scale,delta);
-  volumeRow(SintetAudio::Target::Minecraft,current[1],"Minecraft",ImVec2(left,position.y+104*scale),width-28*scale,scale,delta);
+  volumeRow(SintetAudio::Target::Windows,current[0],"Windows",ImVec2(left,position.y+60*scale),width-28*scale,scale,delta);
+  volumeRow(SintetAudio::Target::Minecraft,current[1],"Minecraft",ImVec2(left,position.y+118*scale),width-28*scale,scale,delta);
   const auto voice=SintetOverlayStyle::preview?previewVolumes[3]:SintetAudio::Volume{social.voiceMixerAvailable,social.voiceMuted,std::clamp(social.voiceVolume/100.f,0.f,1.f)};
-  volumeRow(SintetAudio::Target::Voice,voice,OverlayText("Голосовой чат"),ImVec2(left,position.y+158*scale),width-28*scale,scale,delta);
+  volumeRow(SintetAudio::Target::Voice,voice,OverlayText("Голосовой чат"),ImVec2(left,position.y+176*scale),width-28*scale,scale,delta);
  }
  endCard();
 }

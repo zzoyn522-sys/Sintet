@@ -1,0 +1,152 @@
+/* Scoped to the notification feed and ephemeral toast; lobby has its own sheet. */
+#notification-center {
+  --notify-gutter:16px;
+  --notify-row:var(--appearance-control);
+  --notify-active:var(--notification-hover);
+  --notify-radius:var(--launcher-radius,var(--panel-r-card,17px));
+  --notify-control-radius:var(--button-radius,var(--panel-r-control,12px));
+  box-sizing:border-box;
+  border-radius:var(--notify-radius);
+}
+html:not([data-launcher-panels]) #notification-center:popover-open {
+  --notification-surface:#151515;
+  --notify-row:#1b1b1b;
+  --notify-active:#272727;
+  --notify-radius:var(--panel-r-dialog,24px);
+  background:var(--notification-surface);
+  backdrop-filter:none;
+}
+html:not([data-button-radius]) #notification-center {
+  --notify-control-radius:var(--panel-r-control,12px);
+}
+#notification-center .notification-heading {
+  padding:14px var(--notify-gutter) 12px;
+  gap:6px;
+}
+#notification-center .notification-heading h2 {
+  font-size:calc(16px * var(--text-scale,1));
+  line-height:1.2;
+}
+#notification-center :is(.notification-heading-mark,.notification-heading button,.notification-mark) {
+  width:32px;
+  height:32px;
+  border-radius:var(--notify-control-radius);
+}
+#notification-center .notification-heading-mark {
+  background:var(--notify-row);
+  margin-right:3px;
+}
+#notification-center .notification-heading .notification-clear {
+  width:auto;
+  padding-inline:8px;
+}
+#notification-center .notification-heading button:hover:enabled {background:var(--notify-active)}
+#notification-center .notification-tabs {
+  padding:0 0 10px;
+  margin:0 var(--notify-gutter);
+  gap:5px;
+  border-bottom-color:var(--notification-line);
+}
+#notification-center .notification-tabs button {
+  flex:1 1 0;
+  min-width:0;
+  justify-content:center;
+  gap:6px;
+  padding:3px 8px;
+  border-radius:var(--notify-control-radius);
+  font-size:calc(12px * var(--text-scale,1));
+}
+#notification-center .notification-tabs button[aria-selected="true"] {
+  background:var(--notify-active);
+}
+#notification-center .notification-tabs button[aria-selected="true"]::after {content:none}
+#notification-center .notification-tabs b {
+  min-width:1.45em;
+  padding:1px 4px;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--notification-accent) 12%,transparent);
+  line-height:1.4;
+  text-align:center;
+}
+#notification-center .notification-scroller {
+  padding:10px var(--notify-gutter) 14px;
+  scrollbar-width:thin;
+  scrollbar-color:#8887 transparent;
+}
+#notification-center :is(.notification-list,.notification-settings) {gap:6px}
+#notification-center :is(.notification-row,.notification-list .friend-row,#notification-settings .lobby-settings-switch) {
+  background:var(--notify-row);
+  border:0;
+  border-radius:min(14px,var(--notify-radius));
+  padding:10px;
+}
+#notification-center .notification-row {
+  grid-template-columns:32px minmax(0,1fr);
+  column-gap:9px;
+}
+#notification-center .notification-row[data-kind="news"] {
+  grid-template-columns:32px minmax(0,1fr) 30px;
+}
+#notification-center .notification-mark {background:var(--notification-hover)}
+#notification-center .notification-row[data-kind="important"] .friend-avatar {
+  width:32px;
+  height:32px;
+  border-radius:var(--notify-control-radius);
+}
+#notification-center .notification-title-line {flex-wrap:wrap;column-gap:8px;row-gap:1px}
+#notification-center .notification-content p {line-height:1.45}
+#notification-center :is(.notification-action,.notification-list .friend-action) {
+  min-height:28px;
+  padding-inline:8px;
+  border-radius:var(--notify-control-radius);
+  background:var(--notification-hover);
+}
+#notification-center :is(.notification-action,.notification-list .friend-action):hover:enabled {background:var(--notify-active)}
+#notification-center .notification-list .notification-accept {
+  background:color-mix(in srgb,var(--notification-accent) 12%,transparent);
+}
+#notification-center .notification-row[data-kind="news"] .notification-action {
+  width:30px;
+  padding:0;
+}
+#notification-center .notification-empty {
+  padding:22px 12px 26px;
+  border-radius:min(14px,var(--notify-radius));
+  background:var(--notify-row);
+}
+/* Keep notification surfaces on the same opacity setting as the popover. */
+html[data-launcher-panels] #notification-center :is(.notification-row,.notification-list .friend-row,.notification-empty) {
+  --notify-row:color-mix(in srgb,var(--appearance-control) var(--launcher-opacity,96%),transparent);
+}
+#notification-center :is(button,input):focus-visible,#toast-action:focus-visible {
+  outline:2px solid var(--notification-accent,var(--launcher-accent,#ddd));
+  outline-offset:1px;
+}
+#notification-center .notification-settings {padding:0}
+#notification-center .notification-settings h3 {padding:2px 3px 0;margin:0 0 2px}
+html:not([data-launcher-panels]) #toast {
+  background:#1b1b1b;
+  border:1px solid #ffffff14;
+  border-radius:var(--panel-r-card,17px);
+}
+#toast {
+  gap:9px;
+  max-width:min(480px,calc(100vw - 28px));
+  padding:8px 9px 8px 13px;
+}
+#toast-message {min-width:0;line-height:1.35}
+#toast-action {
+  flex:0 1 auto;
+  min-width:0;
+  min-height:29px;
+  padding:4px 9px;
+  border-radius:var(--button-radius,var(--panel-r-control,12px));
+  text-wrap:balance;
+}
+@media(max-width:440px) {
+  #notification-center {--notify-gutter:12px}
+  #notification-center .notification-heading .notification-clear {width:30px;padding:0}
+  #notification-center .notification-clear > span:last-child {display:none}
+  #notification-center .notification-list .friend-row {flex-wrap:wrap}
+  #notification-center .notification-list .friend-actions {margin-left:auto}
+}

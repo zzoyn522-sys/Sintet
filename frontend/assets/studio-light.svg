@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 700" fill="none">
+  <defs>
+    <filter id="mist" x="-60%" y="-80%" width="220%" height="260%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="56"/>
+    </filter>
+    <filter id="haze" x="-60%" y="-80%" width="220%" height="260%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="19"/>
+    </filter>
+    <linearGradient id="ribbon" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#262626"/><stop offset=".46" stop-color="#333333"/><stop offset=".78" stop-color="#242424"/><stop offset="1" stop-color="#363636"/>
+    </linearGradient>
+  </defs>
+  <rect width="1100" height="700" fill="#0c0c0c"/>
+  <g filter="url(#mist)">
+    <path d="M-90 454C173 179 470 685 774 253S1025 115 1180 99" stroke="url(#ribbon)" stroke-width="122" opacity=".56"/>
+    <path d="M-60 30Q323 263 598 -114" stroke="#343434" stroke-width="108" opacity=".27"/>
+    <path d="M968 742Q862 192 1290 262" stroke="#242424" stroke-width="80" opacity=".3"/>
+  </g>
+  <path d="M-40 612C208 201 545 714 795 171Q852 24 764 -69" stroke="url(#ribbon)" stroke-width="43" filter="url(#haze)" opacity=".27"/>
+</svg>

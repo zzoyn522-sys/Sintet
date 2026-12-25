@@ -91,6 +91,44 @@ func TestLauncherImportDetectsTLauncherModpackWithCustomVersionID(t *testing.T) 
 	}
 }
 
+func TestLauncherImportFindsAllVersionsInSharedMinecraftFolder(t *testing.T) {
+	root := t.TempDir()
+	game := filepath.Join(root, ".minecraft")
+	importFixtureFile(t, game, "launcher_profiles.json", `{"profiles":{
+		"normal":{"name":"Survival","lastVersionId":"1.21.1","lastUsed":"2026-12-01T00:00:00Z"}
+	}}`)
+	importFixtureFile(t, game, "launcher_profiles_microsoft_store.json", `{"profiles":{
+		"older":{"name":"Creative","lastVersionId":"1.20.4","lastUsed":"2026-11-01T00:00:00Z"}
+	}}`)
+	for _, id := range []string{"1.21.1", "1.20.4", "1.19.4", "1.18.2"} {
+		importFixtureFile(t, game, "versions/"+id+"/"+id+".json", "{}")
+	}
+	importFixtureFile(t, game, "saves/shared/level.dat", "shared world")
+	importFixtureFile(t, game, "versions/1.19.4/screenshots/screen.png", "instance screenshot")
+	importFixtureFile(t, game, "versions/1.19.4/XaeroWaypoints/points.txt", "instance waypoints")
+
+	target := filepath.Join(root, "Sintet")
+	sources := detectLauncherImports(root, root, root, filepath.Join(game, "versions"), target)
+	byGame := make(map[string]launcherImportSource)
+	for _, source := range sources {
+		byGame[source.Game] = source
+	}
+	if len(sources) != 4 || len(byGame) != 4 {
+		t.Fatalf("expected four distinct versions, found %+v", sources)
+	}
+	if survival, creative := byGame["1.21.1"], byGame["1.20.4"]; survival.VersionOnly ||
+		!creative.VersionOnly || survival.ID == creative.ID || creative.Name != "Creative" {
+		t.Fatalf("shared data should have one owner and distinct profile IDs: %+v", sources)
+	}
+	if !byGame["1.18.2"].VersionOnly || byGame["1.19.4"].VersionOnly {
+		t.Fatalf("import should distinguish installed versions from instances with data: %+v", sources)
+	}
+	files, _, err := planLauncherImport(byGame["1.19.4"].Folder)
+	if err != nil || len(files) != 2 {
+		t.Fatalf("expected the screenshot and waypoints, got %+v (%v)", files, err)
+	}
+}
+
 func TestLauncherImportOnboardingPersistsBeforeSupport(t *testing.T) {
 	root := t.TempDir()
 	a := &App{importer: newLauncherImporter(root, true)}
@@ -146,10 +184,10 @@ func TestLauncherImportReadsModrinthDatabaseWithoutTouchingAccounts(t *testing.T
 
 func TestLauncherImportSkipsUnsupportedModLoader(t *testing.T) {
 	root := t.TempDir()
-	importFixtureFile(t, root, "profiles/Quilt/profile.json", "{\"name\":\"Quilt\",\"game_version\":\"1.20.1\",\"loader\":\"quilt\",\"loader_version\":\"0.29.1\"}")
+	importFixtureFile(t, root, "profiles/LiteLoader/profile.json", `{"name":"LiteLoader","game_version":"1.12.2","loader":"liteloader","loader_version":"1.12.2"}`)
 	found := detectLauncherImports(root, root, root, root, filepath.Join(root, "Sintet"))
 	for _, entry := range found {
-		if strings.EqualFold(entry.Name, "Quilt") {
+		if strings.EqualFold(entry.Name, "LiteLoader") {
 			t.Fatalf("incompatible mod loader was offered: %+v", entry)
 		}
 	}

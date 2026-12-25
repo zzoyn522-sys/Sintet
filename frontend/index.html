@@ -1,57 +1,94 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sintet</title><script src="streamer-mode.js"></script><link rel="stylesheet" href="backup-settings.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="components/select.css"><link rel="stylesheet" href="mods.css"><link rel="stylesheet" href="account.css"><link rel="stylesheet" href="skin-wardrobe.css"><link rel="stylesheet" href="launcher.css"><link rel="stylesheet" href="about.css"><link rel="stylesheet" href="settings.css"><link rel="stylesheet" href="atmosphere.css"><link rel="stylesheet" href="news.css"><link rel="stylesheet" href="appearance.css"><link rel="stylesheet" href="components/color-picker.css"><link rel="stylesheet" href="workshop.css"><link rel="stylesheet" href="social.css"><link rel="stylesheet" href="notifications.css"><link rel="stylesheet" href="presence.css"><link rel="stylesheet" href="screenshots.css"><link rel="stylesheet" href="trends.css"><link rel="stylesheet" href="updates.css"><link rel="stylesheet" href="support.css"><link rel="stylesheet" href="launcher-import.css"><link rel="stylesheet" href="background-experiment.css"><link rel="stylesheet" href="sintedot.css"><link rel="stylesheet" href="launcher-tour.css"></head><body>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sintet</title><script src="streamer-mode.js"></script><link rel="stylesheet" href="backup-settings.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="components/select.css"><link rel="stylesheet" href="mods.css"><link rel="stylesheet" href="account.css"><link rel="stylesheet" href="skin-wardrobe.css"><link rel="stylesheet" href="launcher.css"><link rel="stylesheet" href="about.css"><link rel="stylesheet" href="settings.css"><link rel="stylesheet" href="atmosphere.css"><link rel="stylesheet" href="news.css"><link rel="stylesheet" href="appearance.css"><link rel="stylesheet" href="components/color-picker.css"><link rel="stylesheet" href="workshop.css"><link rel="stylesheet" href="social.css"><link rel="stylesheet" href="notifications.css"><link rel="stylesheet" href="presence.css"><link rel="stylesheet" href="screenshots.css"><link rel="stylesheet" href="trends.css"><link rel="stylesheet" href="updates.css"><link rel="stylesheet" href="support.css"><link rel="stylesheet" href="launcher-import.css"><link rel="stylesheet" href="background-experiment.css"><link rel="stylesheet" href="sintedot.css"><link rel="stylesheet" href="launcher-tour.css"><link rel="stylesheet" href="pix/pix-pet.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="panels-core.css"><link rel="stylesheet" href="panels-install.css"><link rel="stylesheet" href="panels-shaders.css"><link rel="stylesheet" href="panels-world.css"><link rel="stylesheet" href="panels-builds.css"><link rel="stylesheet" href="panels-build-create.css"><link rel="stylesheet" href="panels-build-select.css"><link rel="stylesheet" href="panels-notifications.css"><link rel="stylesheet" href="panels-lobby.css"><link rel="stylesheet" href="panels-profile.css"><link rel="stylesheet" href="profile-motion.css"><link rel="stylesheet" href="panels-journal.css"><link rel="stylesheet" href="workspace-settings.css"><link rel="stylesheet" href="update-cinema.css"><link rel="stylesheet" href="update-cutscene/scene.css"><link rel="stylesheet" href="components/action-pill.css"><link rel="stylesheet" href="components/compact-alert.css"></head><body>
+<div class="studio-light" aria-hidden="true"></div>
+<div id="boot-art" aria-hidden="true" data-no-translate><img src="assets/proviazes-mascot-ascii.svg" width="688" height="656" alt=""><strong>Sintet</strong></div>
+<script src="boot-art.js"></script>
 <div class="appearance-atmosphere" aria-hidden="true"><div class="appearance-vignette"></div><div class="appearance-grain"></div></div>
 <div id="appearance-background" aria-hidden="true" hidden><img alt="" hidden><video muted loop playsinline hidden></video><canvas hidden></canvas><canvas class="appearance-effects-canvas" aria-hidden="true"></canvas><div class="appearance-media-edges" hidden></div></div>
 
-<div class="launcher-chrome"><header class="titlebar"><div class="titlebar-community"><span class="brand"><img src="assets/brand/sintet-light.svg" alt="Sintet" class="launcher-brand"></span><div class="community-actions"><button type="button" id="notifications-toggle" class="community-button" popovertarget="notification-center" aria-label="Уведомления" title="Уведомления" aria-expanded="false" aria-controls="notification-center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-3 7-3 9h18c0-2-3-3-3-9M10 21h4"/></svg><sup hidden></sup></button><button type="button" id="friends-toggle" class="community-button friends-toggle" popovertarget="friends-panel" aria-label="Друзья" title="Друзья" aria-expanded="false" aria-controls="friends-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></svg></button><button type="button" id="community-discord" class="community-button discord-button" aria-label="Открыть Discord Sintet" title="Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.6a19.8 19.8 0 0 0-4.9-1.5l-.6 1.2a18.3 18.3 0 0 0-5.6 0l-.6-1.2a19.9 19.9 0 0 0-4.9 1.5C.6 9.2-.2 13.7.2 18.2a20 20 0 0 0 6 3l1.2-2a13 13 0 0 1-1.9-.9l.5-.4a14 14 0 0 0 12 0l.5.4a13 13 0 0 1-1.9.9l1.2 2a20 20 0 0 0 6-3c.5-5.2-.8-9.6-3.5-13.6ZM8.1 15.5c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4Zm7.8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4Z"/></svg></button><button type="button" id="community-telegram" class="community-button telegram-button" aria-label="Открыть Telegram Sintet" title="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 3.4 18.2 20c-.3 1.2-.9 1.5-1.9.9l-5.2-3.8-2.5 2.4c-.3.3-.5.5-1 .5l.4-5.3L17.7 6c.4-.4-.1-.6-.6-.3L5.1 13.3 0 11.7c-1.1-.4-1.1-1.1.2-1.6L20.1 2.4c.9-.3 1.7.2 1.5 1Z" transform="translate(1 0) scale(.94)"/></svg></button></div></div><button type="button" id="update-button" class="update-button" aria-label="Доступно обновление Sintet" title="Доступно обновление Sintet" hidden><svg class="update-bubble" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-  <defs>
-    <path id="update-bubble-shape" d="M20 3.8C29 2.8 36.3 9.9 36 19.4C35.9 28.8 30.6 36.2 21.3 36.3C12 37.1 4 31.3 3.7 21.8C2.5 12.2 10.5 4.4 20 3.8Z"/>
-    <linearGradient id="update-bubble-blue" x2=".85" y2="1">
-      <stop stop-color="#467dff"/><stop offset="1" stop-color="#1f4edb"/>
-    </linearGradient>
-    <radialGradient id="update-bubble-glow">
-      <stop stop-color="#b8ddff" stop-opacity=".55"/><stop offset="1" stop-color="#8cb8ff" stop-opacity="0"/>
-    </radialGradient>
-    <clipPath id="update-bubble-clip"><use href="#update-bubble-shape"/></clipPath>
-  </defs>
-  <use class="update-bubble-base" href="#update-bubble-shape"/>
-  <g clip-path="url(#update-bubble-clip)">
-    <g class="update-bubble-fill">
-      <rect width="40" height="40" fill="url(#update-bubble-blue)"/>
-      <ellipse class="update-bubble-glow" cx="11" cy="8" rx="14" ry="10" fill="url(#update-bubble-glow)"/>
-    </g>
-  </g>
-  <path class="update-download-icon" d="M20 11.5v12m-5-4.5 5 5 5-5m-12 6v3.5h14V25"/>
-</svg><span id="update-percent" aria-hidden="true"></span></button><button type="button" id="screenshots-toggle" aria-controls="screenshots" aria-pressed="false" aria-label="Скриншоты"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5"/><circle cx="15.5" cy="8.5" r="1"/></svg></button><button type="button" id="wardrobe-toggle" popovertarget="skin-wardrobe" aria-controls="skin-wardrobe" aria-haspopup="dialog" aria-expanded="false" aria-label="Скин и плащ" title="Скин и плащ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 4 6l-2 5 4 2 1-2v9h10v-9l1 2 4-2-2-5-4-2a4 4 0 0 1-8 0Z"/></svg></button><button type="button" class="header-profile" id="account-button" aria-haspopup="dialog" aria-controls="account-dialog" aria-label="Открыть профиль"><span class="avatar" id="avatar"><img src="assets/brand/default-avatar.webp" alt=""></span><span id="profile-name">Player</span><svg class="account-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 6 3 3 3-3"/></svg></button><div class="window-actions"><button id="minimize" aria-label="Свернуть">−</button><button id="close" aria-label="Закрыть">×</button></div></header>
-<nav class="top-navigation" aria-label="Навигация"><button class="nav" data-page="settings" id="settings-nav"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>Настройки</button><button class="nav active" data-page="home"><svg viewBox="0 0 20 20"><path d="m7 4 9 6-9 6Z"/></svg>Играть</button><button class="nav" id="workshop-nav" data-page="workshop"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="5" height="5"/><rect x="12" y="3" width="5" height="5"/><rect x="3" y="12" width="5" height="5"/><rect x="12" y="12" width="5" height="5"/></svg>Мастерская</button></nav></div>
+<div class="launcher-chrome"><header class="titlebar"><div class="titlebar-community"><div class="community-actions"><button type="button" id="notifications-toggle" class="community-button" popovertarget="notification-center" aria-label="Уведомления" title="Уведомления" aria-expanded="false" aria-controls="notification-center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-3 7-3 9h18c0-2-3-3-3-9M10 21h4"/></svg><sup hidden></sup></button><button type="button" id="friends-toggle" class="community-button friends-toggle" popovertarget="friends-panel" aria-label="Друзья" title="Друзья" aria-expanded="false" aria-controls="friends-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></svg></button><button type="button" id="community-discord" class="community-button discord-button" aria-label="Открыть Discord Sintet" title="Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.6a19.8 19.8 0 0 0-4.9-1.5l-.6 1.2a18.3 18.3 0 0 0-5.6 0l-.6-1.2a19.9 19.9 0 0 0-4.9 1.5C.6 9.2-.2 13.7.2 18.2a20 20 0 0 0 6 3l1.2-2a13 13 0 0 1-1.9-.9l.5-.4a14 14 0 0 0 12 0l.5.4a13 13 0 0 1-1.9.9l1.2 2a20 20 0 0 0 6-3c.5-5.2-.8-9.6-3.5-13.6ZM8.1 15.5c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4Zm7.8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4Z"/></svg></button><button type="button" id="community-telegram" class="community-button telegram-button" aria-label="Открыть Telegram Sintet" title="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 3.4 18.2 20c-.3 1.2-.9 1.5-1.9.9l-5.2-3.8-2.5 2.4c-.3.3-.5.5-1 .5l.4-5.3L17.7 6c.4-.4-.1-.6-.6-.3L5.1 13.3 0 11.7c-1.1-.4-1.1-1.1.2-1.6L20.1 2.4c.9-.3 1.7.2 1.5 1Z" transform="translate(1 0) scale(.94)"/></svg></button></div></div><button type="button" id="update-button" class="update-button" aria-label="Доступно обновление Sintet" title="Доступно обновление Sintet" hidden><svg class="update-pixel-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+  <path class="update-pixel-tray" d="M4 16h2v3h12v-3h2v5H4z"/>
+  <path class="update-pixel-stem" d="M11 3h2v10h-2z"/>
+  <path class="update-pixel-tip" d="M7 9h2v2h2v2h2v-2h2V9h2v4h-2v2h-2v2h-2v-2H9v-2H7z"/>
+</svg>
+<svg class="update-transfer-art" viewBox="0 0 32 22" aria-hidden="true" focusable="false">
+  <g class="update-flow-glyphs"><text x="8" y="9">&gt;</text><text x="14" y="12">#</text><text x="20" y="8">+</text></g>
+  <path class="update-transfer-tray" d="M6 13h2v3h16v-3h2v5H6Z"/>
+  <text class="update-phase-glyph update-prepare-glyph" x="16" y="12">...</text>
+  <path class="update-phase-glyph update-wait-glyph" d="M12 3h3v10h-3zM17 3h3v10h-3z"/>
+  <path class="update-phase-glyph update-install-glyph" d="M11 3h4v2h-2v6h2v2h-4zm6 0h4v10h-4v-2h2V5h-2z"/>
+</svg>
+<span id="update-percent" aria-hidden="true"></span><span class="update-meter" aria-hidden="true"><span></span></span></button><button type="button" id="wardrobe-toggle" popovertarget="skin-wardrobe" aria-controls="skin-wardrobe" aria-haspopup="dialog" aria-expanded="false" aria-label="Скин и плащ" title="Скин и плащ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 4 6l-2 5 4 2 1-2v9h10v-9l1 2 4-2-2-5-4-2a4 4 0 0 1-8 0Z"/></svg></button><button type="button" class="header-profile" id="account-button" aria-haspopup="dialog" aria-controls="account-dialog" aria-label="Открыть профиль"><span class="avatar" id="avatar"><img src="assets/brand/default-avatar.webp" alt=""></span><span id="profile-name">Player</span><svg class="account-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 6 3 3 3-3"/></svg></button><div class="window-actions"><button id="minimize" aria-label="Свернуть">−</button><button type="button" id="maximize" aria-label="Развернуть" title="Развернуть"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M5.5 5.5v-3h8v8h-3M2.5 5.5h8v8h-8z"/></svg></button><button id="close" aria-label="Закрыть">×</button></div></header>
+<nav class="top-navigation" aria-label="Навигация">
+<span class="brand"><img src="assets/brand/sintet-light.svg" alt="Sintet" class="launcher-brand"></span>
+<button class="nav active" data-page="home"><svg viewBox="0 0 20 20"><path d="m7 4 9 6-9 6Z"/></svg><span>Играть</span></button>
+<button class="nav" id="workshop-nav" data-page="workshop"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="5" height="5"/><rect x="12" y="3" width="5" height="5"/><rect x="3" y="12" width="5" height="5"/><rect x="12" y="12" width="5" height="5"/></svg><span>Мастерская</span></button>
+<button type="button" id="trends-toggle" aria-controls="trends" aria-expanded="false" aria-label="Тенденции"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21c4.2 0 7-2.8 7-6.4 0-3.1-1.8-5.2-4.4-8.2-.2 2.2-1.2 3.4-2.3 4.2.1-3.2-1.7-6.3-4.2-8.4.2 3.2-1 5.4-2.8 7.6C3.9 12.5 3 14 3 15.9 3 19 6.3 21 12 21Z"/><path d="M12 21c-2.1-1-3.2-2.4-3.2-4.1 0-1.3.8-2.4 1.8-3.5.2 1.4.8 2.2 1.5 2.7.6-.8 1.4-1.3 2-2.5 1.1 1.3 1.7 2.5 1.7 3.7 0 1.7-1.3 3.1-3.8 3.7Z"/></svg><span>Тенденции</span></button>
+<button type="button" id="screenshots-toggle" aria-controls="screenshots" aria-pressed="false" aria-label="Скриншоты"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5"/><circle cx="15.5" cy="8.5" r="1"/></svg><span>Скриншоты</span></button>
+<button type="button" id="rich-presence-toggle" aria-controls="rich-presence" aria-expanded="false" aria-label="Открыть Sintet Rich Presence" title="Открыть Sintet Rich Presence"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M15 3.1a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/></svg><span>Rich Presence</span></button>
+<div class="rail-builds" hidden><h2><button type="button" id="rail-builds-toggle" aria-expanded="true" aria-controls="rail-list"><span>Мои сборки</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg></button></h2><div class="rail-builds-body"><div id="rail-list"></div></div></div>
+<button class="nav" data-page="settings" id="settings-nav"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg><span>Настройки</span></button>
+</nav></div>
 <section id="skin-wardrobe" popover="auto" role="dialog" aria-labelledby="wardrobe-title">
   <header class="wardrobe-header">
     <h2 id="wardrobe-title">Скин и плащ</h2>
-    <button type="button" class="wardrobe-close" popovertarget="skin-wardrobe" popovertargetaction="hide" aria-label="Закрыть">×</button>
+    <div class="wardrobe-header-actions">
+      <button type="button" id="wardrobe-expand" class="wardrobe-close" aria-pressed="false" aria-controls="wardrobe-content" title="Развернуть гардероб" aria-label="Развернуть гардероб" disabled>
+        <svg class="wardrobe-expand-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg>
+        <svg class="wardrobe-collapse-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4V4m12 4h-4V4M8 20v-4H4m12 4v-4h4"/></svg>
+      </button>
+      <button type="button" id="wardrobe-close" class="wardrobe-close" popovertarget="skin-wardrobe" popovertargetaction="hide" aria-label="Закрыть">×</button>
+    </div>
   </header>
   <p id="wardrobe-signin" class="wardrobe-message" hidden>Войдите через Sintet ID, чтобы менять скины и плащи.</p>
   <p id="wardrobe-status" class="wardrobe-message" role="status" hidden></p>
   <button type="button" id="wardrobe-retry" class="wardrobe-action" hidden>Повторить</button>
   <div id="wardrobe-content" hidden>
+   <div class="wardrobe-stage">
     <div class="wardrobe-preview">
       <canvas id="wardrobe-model" aria-label="3D-модель скина"></canvas>
       <p id="wardrobe-minecraft-preview" class="wardrobe-minecraft-preview" hidden>Стандартный скин выбирает Minecraft</p>
       <p id="wardrobe-model-status" class="wardrobe-message" hidden></p>
       <button type="button" id="wardrobe-turn" class="wardrobe-close" title="Повернуть модель" aria-label="Повернуть модель" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.4 6.7M20 5v6h-6"/></svg></button>
+      <button type="button" id="wardrobe-public-apply" class="wardrobe-action" hidden disabled>Надеть скин</button>
     </div>
+    <label class="wardrobe-motion wardrobe-expanded-only"><span>Анимация</span>
+      <select id="wardrobe-motion">
+        <option value="idle">Ожидание</option>
+        <option value="walk">Ходьба</option>
+        <option value="run">Бег</option>
+        <option value="fly">Полёт</option>
+        <option value="wave">Приветствие</option>
+        <option value="still">Без анимации</option>
+      </select>
+    </label>
+   </div>
+   <div class="wardrobe-library">
+    <nav class="wardrobe-tabs wardrobe-expanded-only" aria-label="Разделы гардероба">
+      <button type="button" class="wardrobe-action" data-wardrobe-view="skins" aria-pressed="true">Мои скины</button>
+      <button type="button" class="wardrobe-action" data-wardrobe-view="public" aria-pressed="false">Общий каталог</button>
+      <button type="button" class="wardrobe-action" data-wardrobe-view="capes" aria-pressed="false">Плащи</button>
+    </nav>
     <div id="wardrobe-skins-section" class="wardrobe-section" hidden>
-      <div class="wardrobe-row">
+      <div class="wardrobe-row wardrobe-skin-toolbar">
         <h3>Скин</h3>
         <button type="button" id="wardrobe-delete-skin" class="wardrobe-trash" title="Удалить выбранный скин" aria-label="Удалить выбранный скин" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/></svg></button>
-        <div class="wardrobe-model-type"><select id="wardrobe-skin-type" data-compact-select aria-label="Тип модели"><option value="default">Обычная</option><option value="slim">Тонкая</option></select></div>
-        <button type="button" id="wardrobe-upload" class="wardrobe-action"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11V3m-3 3 3-3 3 3M3 10v3h10v-3"/></svg><span>Загрузить PNG</span></button>
+        <div class="wardrobe-skin-upload-actions">
+          <div class="wardrobe-model-type"><select id="wardrobe-skin-type" data-compact-select aria-label="Тип модели"><option value="default">Обычная</option><option value="slim">Тонкая</option></select></div>
+          <button type="button" id="wardrobe-upload" class="wardrobe-action"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11V3m-3 3 3-3 3 3M3 10v3h10v-3"/></svg><span>Загрузить PNG</span></button>
+        </div>
       </div>
-      <div id="wardrobe-skins" class="wardrobe-cards" role="group" aria-label="Сохранённые скины"></div>
       <label class="wardrobe-default-mode" id="wardrobe-default-mode-row" hidden>
         <span>Стандартные скины Minecraft</span>
         <input id="wardrobe-default-mode" type="checkbox" role="switch">
       </label>
+      <div id="wardrobe-skins" class="wardrobe-cards" role="group" aria-label="Сохранённые скины"></div>
     </div>
+    <section id="wardrobe-public-section" class="wardrobe-section" aria-label="Общий каталог" hidden>
+      <p class="wardrobe-message" id="wardrobe-public-status" role="status" hidden></p>
+      <div id="wardrobe-public-cards" class="wardrobe-public-grid"></div>
+      <button type="button" id="wardrobe-public-more" class="wardrobe-action" hidden>Показать ещё</button>
+    </section>
     <div id="wardrobe-capes-section" class="wardrobe-section" hidden>
       <div class="wardrobe-row">
         <h3>Плащи</h3>
@@ -65,6 +102,7 @@
       <p id="wardrobe-delete-note"></p>
       <div><button type="button" id="wardrobe-delete-cancel" class="wardrobe-action">Отмена</button><button type="button" id="wardrobe-delete-apply" class="wardrobe-action">Удалить</button></div>
     </div>
+   </div>
   </div>
 </section>
 <section id="notification-center" popover="auto" aria-labelledby="notification-title">
@@ -145,7 +183,7 @@
   <div class="shots-actions">
    <button type="button" id="shots-copy" class="primary">Копировать</button>
    <button type="button" id="shots-folder" class="soft-button">Открыть папку</button>
-   <button type="button" id="shots-menu" class="shots-icon" aria-label="Действия со снимком" aria-haspopup="menu" aria-expanded="false" aria-controls="shots-context">•••</button>
+   <button type="button" id="shots-menu" class="shots-icon" aria-label="Действия со снимком" aria-haspopup="menu" aria-expanded="false" aria-controls="shots-context"><svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg></button>
   </div>
  </footer>
  <form id="shots-rename-form" hidden>
@@ -217,7 +255,35 @@
 
  </div>
  </div>
-</section><section id="home" class="page home"><div class="workspace" id="play-workspace">
+</section>
+<section class="page rich-presence hidden" id="rich-presence" aria-labelledby="rich-presence-title" inert>
+  <header class="panel-heading presence-heading">
+    <h2 id="rich-presence-title">Sintet Rich Presence</h2>
+    <div class="presence-heading-actions">
+      <span id="presence-online" class="presence-online" hidden></span>
+      <div class="presence-footer" id="presence-actions" hidden>
+        <button type="button" id="presence-open-friends">Друзья</button>
+        <button type="button" id="presence-open-lobby">Лобби</button>
+      </div>
+      <button type="button" id="presence-privacy" class="presence-privacy" aria-haspopup="dialog" aria-label="Настройки видимости" title="Настройки видимости" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button>
+    </div>
+  </header>
+  <div class="presence-tools" hidden>
+    <label class="presence-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" autocomplete="off" id="presence-search" placeholder="Поиск друзей" aria-label="Поиск друзей"></label>
+    <div class="presence-filters"><button type="button" aria-pressed="true" data-presence-filter="all">Все</button><button type="button" aria-pressed="false" data-presence-filter="online">В сети</button></div>
+  </div>
+  <div id="presence-feed" class="presence-feed" aria-label="Активность друзей">
+    <div id="presence-friends" class="presence-friends"></div>
+    <div id="presence-no-results" class="presence-empty" hidden>Ничего не найдено</div>
+    <div id="presence-empty" class="presence-empty" role="status">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M15 3.1a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/></svg>
+      <strong>Загружаем друзей…</strong>
+    </div>
+  </div>
+  <button type="button" id="presence-login" class="presence-login" hidden>Войти через Sintet ID</button>
+</section>
+<section id="home" class="page home"><div class="workspace" id="play-workspace">
+<div class="mascot-art" aria-hidden="true"><div class="mascot-sprite"><div class="mascot-rest"><img src="assets/proviazes-mascot-ascii.svg" width="688" height="656" alt=""><img class="mascot-blink" src="assets/proviazes-mascot-blink.svg" width="688" height="656" alt=""></div></div></div>
 <button type="button" id="news-toggle" class="news-toggle" aria-expanded="true" aria-controls="minecraft-news" aria-label="Свернуть новости" title="Свернуть новости"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg><span>Новости</span></button>
 <section class="minecraft-panel news-panel" id="minecraft-news" aria-label="Новости Minecraft" tabindex="0">
   <div class="news-photo" id="news-photo" aria-hidden="true"></div>
@@ -233,33 +299,21 @@
     <button type="button" id="news-prev" aria-label="Предыдущая новость"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button>
     <button type="button" id="news-next" aria-label="Следующая новость"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
   </div>
-</section><aside class="launch-settings" aria-label="Параметры игры"><div class="panel-heading launch-settings-heading"><span>Параметры</span><div class="launch-settings-actions"><button type="button" id="trends-toggle" aria-controls="trends" aria-expanded="false" aria-label="Тенденции"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21c4.2 0 7-2.8 7-6.4 0-3.1-1.8-5.2-4.4-8.2-.2 2.2-1.2 3.4-2.3 4.2.1-3.2-1.7-6.3-4.2-8.4.2 3.2-1 5.4-2.8 7.6C3.9 12.5 3 14 3 15.9 3 19 6.3 21 12 21Z"/><path d="M12 21c-2.1-1-3.2-2.4-3.2-4.1 0-1.3.8-2.4 1.8-3.5.2 1.4.8 2.2 1.5 2.7.6-.8 1.4-1.3 2-2.5 1.1 1.3 1.7 2.5 1.7 3.7 0 1.7-1.3 3.1-3.8 3.7Z"/></svg></button><button type="button" id="rich-presence-toggle" aria-controls="rich-presence" aria-expanded="false" aria-label="Открыть Sintet Rich Presence" title="Открыть Sintet Rich Presence"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M15 3.1a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/></svg></button></div></div><div class="panel-body"><label class="description" for="nickname">Никнейм</label><div class="nickname-field"><input id="nickname" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" aria-label="Никнейм" placeholder="Player" autocomplete="off" spellcheck="false"><img id="nickname-source" class="nickname-source" src="assets/brand/sintet-id-icon-light.svg" alt="Вход через Sintet ID" title="Sintet ID" hidden></div><span id="nick-error" class="nick-error" role="status"></span><span class="description version-label">Версия игры</span><button type="button" id="version" class="version-picker" aria-haspopup="listbox" aria-expanded="false" aria-controls="versions-dialog"><span class="version-picker-label"><span id="version-icon" class="version-build-icon" aria-hidden="true" hidden></span><span id="version-text">Загрузка версий…</span></span><span>⌄</span></button><div class="panel-rule"></div><div class="parameter-line"><span>Профиль</span><span class="badge">Offline</span></div><div class="parameter-line"><span>Память</span><span id="home-ram">4 ГБ</span></div></div></aside>
-<section class="rich-presence" id="rich-presence" aria-labelledby="rich-presence-title" inert>
-  <header class="panel-heading presence-heading">
-    <h2 id="rich-presence-title">Sintet Rich Presence</h2>
-    <div class="presence-heading-actions">
-      <span id="presence-online" class="presence-online" hidden></span>
-      <button type="button" id="presence-privacy" class="presence-privacy" aria-haspopup="dialog" aria-label="Настройки видимости" title="Настройки видимости" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button>
-    </div>
-  </header>
-  <div id="presence-feed" class="presence-feed" aria-label="Активность друзей">
-    <div id="presence-friends" class="presence-friends"></div>
-    <div id="presence-empty" class="presence-empty" role="status">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M15 3.1a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/></svg>
-      <strong>Загружаем друзей…</strong>
-    </div>
-  </div>
-  <footer class="presence-footer" id="presence-actions" hidden>
-    <button type="button" id="presence-open-friends">Друзья</button>
-    <button type="button" id="presence-open-lobby">Лобби</button>
-  </footer>
-  <button type="button" id="presence-login" class="presence-login" hidden>Войти через Sintet ID</button>
-</section>
-</div><div class="launchbar"><div class="current-game"><span class="game-icon" id="launch-game-icon" data-icon="minecraft" aria-hidden="true"><img class="minecraft-game-icon" src="assets/launcher-import/minecraft.svg" alt="" draggable="false"></span><div><strong>Minecraft <span id="selected-version">1.21.1</span></strong><span>Vanilla · Java Edition</span></div><button type="button" id="open-profile-folder" class="profile-folder-button" aria-label="Открыть папку выбранной сборки" title="Папка сборки: mods, миры и настройки" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M3 9h18"/></svg></button><button type="button" id="sintedot-home" class="profile-folder-button" aria-label="Открыть Sintedot" title="Sintedot" aria-haspopup="dialog" aria-controls="sintedot-dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-7.4 7.4a2.1 2.1 0 0 1-3-3l7.4-7.4a6 6 0 0 1 7.9-7.9z"/></svg></button><button type="button" id="delete-version-home" class="profile-folder-button" aria-label="Удалить версию" title="Удалить версию" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v6m4-6v6"/></svg></button></div><button id="play" class="primary" disabled>Загрузка… <svg viewBox="0 0 16 16"><path d="m6 4 5 4-5 4Z"/></svg></button></div></section><section id="settings" class="page settings-page hidden" aria-labelledby="settings-nav">
+</section><aside class="launch-settings" aria-label="Параметры игры"><div class="panel-body"><label class="description" for="nickname">Никнейм</label><div class="nickname-field"><input id="nickname" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" aria-label="Никнейм" placeholder="Player" autocomplete="off" spellcheck="false"><img id="nickname-source" class="nickname-source" src="assets/brand/sintet-id-icon-light.svg" alt="Вход через Sintet ID" title="Sintet ID" hidden></div><span id="nick-error" class="nick-error" role="status"></span><div class="panel-rule"></div><div class="parameter-line"><span>Профиль</span><span class="badge">Offline</span></div><div class="parameter-line"><span>Память</span><span id="home-ram">4 ГБ</span></div></div></aside>
+
+</div><div class="launchbar"><div class="current-game"><span class="game-icon" id="launch-game-icon" data-icon="minecraft" aria-hidden="true"><img class="minecraft-game-icon" src="assets/launcher-import/minecraft.svg" alt="" draggable="false"></span><div><strong>Minecraft <span id="selected-version">1.21.1</span></strong><span>Vanilla · Java Edition</span></div><button type="button" id="open-profile-folder" class="profile-folder-button" aria-label="Открыть папку выбранной сборки" title="Папка сборки: mods, миры и настройки" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M3 9h18"/></svg></button><button type="button" id="sintedot-home" class="profile-folder-button" aria-label="Открыть Sintedot" title="Sintedot" aria-haspopup="dialog" aria-controls="sintedot-dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-7.4 7.4a2.1 2.1 0 0 1-3-3l7.4-7.4a6 6 0 0 1 7.9-7.9z"/></svg></button><button type="button" id="delete-version-home" class="profile-folder-button" aria-label="Удалить версию" title="Удалить версию" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v6m4-6v6"/></svg></button></div><div class="play-pill"><button type="button" id="version" aria-label="Версия игры" aria-describedby="version-text" class="version-picker" aria-haspopup="listbox" aria-expanded="false" aria-controls="versions-dialog"><span class="version-picker-label"><span id="version-icon" class="version-build-icon" aria-hidden="true" hidden></span><span id="version-text">Загрузка версий…</span></span><span>⌄</span></button><button type="button" id="pix-quick" hidden aria-label="Питомец PIX" aria-controls="pix-pet" aria-pressed="false">
+ <svg viewBox="0 0 32 32" aria-hidden="true" fill="none">
+  <path d="M4 18v-2a12 12 0 0 1 24 0v2" stroke="currentColor" stroke-width="2"/>
+  <path d="M10 26a6 6 0 0 1-3-11 7 7 0 0 1 13-3 6 6 0 0 1 6 6 5 5 0 0 1-5 8z" fill="currentColor"/>
+  <path d="M12 17v2m7-2v2" stroke="var(--desk-panel)" stroke-width="2" stroke-linecap="round"/>
+  <path d="M14 21q1.5 2 3 0" stroke="var(--desk-panel)" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M3 16v5m26-5v5" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+ </svg>
+</button><button id="play" class="primary" disabled><span class="play-visual"><span id="play-label">Загрузка…</span></span></button></div></div></section><section id="settings" class="page settings-page hidden" aria-labelledby="settings-nav">
 <div class="settings-tab-row"><div class="workshop-categories settings-tabs" role="tablist" aria-label="Разделы настроек">
   <button type="button" class="workshop-category" id="settings-tab-launcher" role="tab" aria-controls="settings-launcher" aria-selected="true"><strong>Лаунчер</strong></button>
   <button type="button" class="workshop-category" id="settings-tab-appearance" role="tab" aria-controls="settings-appearance" aria-selected="false" tabindex="-1"><strong>Оформление</strong></button>
-</div><button type="button" id="open-game-folder" class="soft-button">Папка игры ↗</button></div>
+</div><button type="button" id="open-game-folder" class="primary settings-action">Папка игры ↗</button></div>
 <div id="settings-launcher" role="tabpanel" aria-labelledby="settings-tab-launcher"><form id="settings-form">
 <nav class="launcher-settings-nav" aria-label="Разделы настроек">
   <a href="#launcher-settings-general" aria-current="location"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9h16M9 9v11"/></svg><span>Основное</span></a>
@@ -275,15 +329,43 @@
 <div class="launcher-settings-content">
 <div class="settings-grid">
   <section id="launcher-settings-general" class="settings-section" aria-label="Основное" tabindex="-1">
+<article class="preference-card wide hotkey-card">
+<h2>Расположение панелей</h2>
+<label for="menu-layout">Боковое меню</label>
+<select id="menu-layout">
+<option value="left">Слева</option>
+<option value="right">Справа</option>
+</select>
+<label for="menu-key">Свернуть или развернуть меню на главной</label>
+<div class="path-row"><input id="menu-key" readonly value="Tab"><button type="button" id="reset-menu-key" class="primary settings-action">Сбросить</button></div>
+<p class="preference-hint">Нажми на поле и выбери клавишу. Esc отменяет ввод, Delete отключает сочетание.</p>
+</article>
 <article class="preference-card wide"><label id="interface-language-label" for="interface-language">Interface language</label><select id="interface-language"><option value="">System language</option></select></article>
+<article class="preference-card wide">
+ <label class="check-label"><input type="checkbox" id="holiday-decorations" checked>Новогодние украшения</label>
+ <label for="holiday-snow-speed">Скорость снега в гирлянде</label>
+ <div class="memory-row">
+  <input id="holiday-snow-speed" type="range" min="25" max="200" step="5" value="100">
+  <output id="holiday-snow-speed-value" for="holiday-snow-speed" data-no-translate>100 %</output>
+ </div>
+</article>
+<template id="pix-settings-slot"></template>
 <article id="tester-update-settings" class="preference-card behavior-card wide" hidden>
  <h2>Канал обновлений Sintet</h2>
- <p class="preference-hint">Тестовые сборки доступны аккаунтам с бейджем «Тестировщик».</p>
- <div class="behavior-grid">
-  <button id="tester-open-dev" type="button" hidden>Открыть Sintet DEV</button>
-  <div><label for="tester-update-channel">Получать обновления</label><select id="tester-update-channel"><option value="test">Официальные и TEST</option><option value="official">Только официальные</option><option value="dev">DEV</option></select></div>
-  <div><button id="tester-return-official" type="button" class="soft-button" hidden>Вернуться на официальную версию</button></div>
+ <p class="preference-hint">Стабильный канал получает проверенные версии. В BETA новинки появляются раньше.</p>
+ <div class="update-channel-controls">
+  <div class="update-channel-field">
+   <label for="tester-update-channel">Канал обновлений</label>
+   <select id="tester-update-channel" disabled><option value="stable">Стабильный</option><option value="beta">BETA</option></select>
+  </div>
+  <div class="update-channel-actions">
+   <button id="tester-return-official" type="button" class="primary settings-action" hidden>Установить стабильную версию</button>
+   <button id="tester-open-dev" type="button" class="primary settings-action" hidden>Открыть Sintet DEV</button>
+   <button id="beta-rollback-open" type="button" class="soft-button settings-action" hidden>Откатить BETA</button>
+   <button id="beta-rollback-cancel" type="button" class="soft-button settings-action" hidden>Отменить откат</button>
+  </div>
  </div>
+ <p id="update-channel-tester-note" class="preference-hint" hidden>Канал TEST доступен с бейджем «Тестировщик».</p>
 </article>
 <article class="preference-card behavior-card wide"><h2>Окно и процессы</h2><div class="behavior-grid"><div><label for="game-start-action">При запуске Minecraft</label><select id="game-start-action"><option value="tray">Сворачивать в трей</option><option value="keep">Оставлять открытым</option><option value="quit">Полностью закрывать</option></select></div><div><label for="close-action">При нажатии на крестик</label><select id="close-action"><option value="tray">Сворачивать в трей</option><option value="quit">Завершать работу лаунчера</option></select></div></div><p id="window-behavior-note" class="preference-hint">Из трея можно открыть Sintet или завершить работу.</p><div class="autostart-options"><label class="check-label"><input type="checkbox" id="minimize-to-tray">Сворачивать в трей при сворачивании окна</label><label class="check-label"><input type="checkbox" id="start-with-windows">Запускать вместе с Windows</label><label class="check-label" id="start-in-tray-label"><input type="checkbox" id="start-in-tray">Тихий запуск в трей</label></div></article>
   </section>
@@ -291,10 +373,10 @@
 <article class="preference-card wide"><h2>Окно Minecraft</h2><label for="game-width">Разрешение</label><div class="resolution-row"><input id="game-width" type="number" min="640" max="16384" required aria-label="Ширина окна Minecraft"><span>×</span><input id="game-height" type="number" min="480" max="16384" required aria-label="Высота окна Minecraft"></div><label class="check-label"><input id="fullscreen" type="checkbox"> Полноэкранный режим</label></article>
 <article class="preference-card wide">
  <div class="preference-title"><h2>Java</h2><select id="java-mode" aria-label="Выбор Java"><option value="auto">Автоматически для версии игры</option><option value="custom">Указать java.exe вручную</option></select></div>
- <div class="path-row"><input id="java-path" type="text" placeholder="Подходящая Java загружается автоматически" spellcheck="false" aria-label="Путь к Java"><button id="browse-java" type="button" class="soft-button">Обзор</button><button id="check-java" type="button" class="soft-button">Проверить</button></div>
+ <div class="path-row"><input id="java-path" type="text" placeholder="Подходящая Java загружается автоматически" spellcheck="false" aria-label="Путь к Java"><button id="browse-java" type="button" class="primary settings-action">Обзор</button><button id="check-java" type="button" class="primary settings-action">Проверить</button></div>
  <p id="java-info" class="preference-hint" role="status">Выбирается по требованиям Minecraft</p>
  <div class="java-arguments">
-  <div class="preference-title"><label for="jvm-arguments">Дополнительные параметры Java</label><button id="check-jvm-arguments" type="button" class="soft-button">Проверить параметры</button></div>
+  <div class="preference-title"><label for="jvm-arguments">Дополнительные параметры Java</label><button id="check-jvm-arguments" type="button" class="primary settings-action">Проверить параметры</button></div>
   <textarea id="jvm-arguments" rows="2" maxlength="4096" spellcheck="false" placeholder="-XX:+UseG1GC -Dfile.encoding=UTF-8" aria-describedby="jvm-arguments-note jvm-arguments-result"></textarea>
   <p id="jvm-arguments-note" class="preference-hint">Значения с пробелами заключайте в кавычки. Объём памяти задаётся отдельно.</p>
   <p id="jvm-arguments-result" class="preference-hint" role="status" aria-live="polite"></p>
@@ -348,7 +430,7 @@
 </article>
   </section>
   <section id="launcher-settings-social" class="settings-section" aria-label="Оверлей и Discord" tabindex="-1">
-<article class="preference-card wide hotkey-card"><h2>Оверлей Minecraft</h2><label class="check-label"><input id="hide-overlay" type="checkbox"> Скрыть оверлей в игре</label><p class="preference-hint">Лобби и статусы продолжат работать. Применится при следующем запуске игры.</p><label for="overlay-hotkey">Открыть оверлей в Minecraft</label><div class="path-row"><input id="overlay-hotkey" readonly spellcheck="false" aria-describedby="hotkey-hint" value="Shift + Tab"><button type="button" id="reset-hotkey" class="soft-button">Сбросить</button></div><p id="hotkey-hint" class="preference-hint">Нажми на поле и задай комбинацию. Применится при следующем запуске игры.</p><label class="appearance-switch overlay-font-switch" for="apply-overlay-font"><input id="apply-overlay-font" type="checkbox" role="switch" checked>Применять шрифт лаунчера к оверлею</label><p class="preference-hint">Импортированные шрифты TTF и OTF применятся при следующем запуске игры.</p></article>
+<article class="preference-card wide hotkey-card"><h2>Оверлей Minecraft</h2><label class="check-label"><input id="hide-overlay" type="checkbox"> Скрыть оверлей в игре</label><p class="preference-hint">Лобби и статусы продолжат работать. Применится при следующем запуске игры.</p><label for="overlay-hotkey">Открыть оверлей в Minecraft</label><div class="path-row"><input id="overlay-hotkey" readonly spellcheck="false" aria-describedby="hotkey-hint" value="Shift + Tab"><button type="button" id="reset-hotkey" class="primary settings-action">Сбросить</button></div><p id="hotkey-hint" class="preference-hint">Нажми на поле и задай комбинацию. Применится при следующем запуске игры.</p><label class="appearance-switch overlay-font-switch" for="apply-overlay-font"><input id="apply-overlay-font" type="checkbox" role="switch" checked>Применять шрифт лаунчера к оверлею</label><p class="preference-hint">Импортированные шрифты TTF и OTF применятся при следующем запуске игры.</p></article>
 <article class="preference-card wide"><h2>Discord Rich Presence</h2><label class="check-label"><input id="discord-presence" type="checkbox" checked> Показывать активность в Discord</label></article>
   </section>
   <section id="launcher-settings-versions" class="settings-section" aria-label="Версии Minecraft" tabindex="-1">
@@ -365,7 +447,7 @@
   </section>
   <section id="launcher-settings-backup" class="settings-section" aria-label="Резервные копии" tabindex="-1">
    <article class="preference-card wide behavior-card backup-card">
-    <div class="preference-title"><h2>Резервные копии сборок</h2><button type="button" class="soft-button" id="backup-run" disabled>Создать копию сейчас</button></div>
+    <div class="preference-title"><h2>Резервные копии сборок</h2><button type="button" class="primary settings-action" id="backup-run" disabled>Создать копию сейчас</button></div>
     <label class="check-label"><input id="world-backup" type="checkbox">Автоматически создавать копии</label>
     <p class="preference-hint">Копии создаются в фоне, пока открыт лаунчер и закрыт Minecraft.</p>
     <p class="backup-summary"><span>Последняя копия</span><strong id="backup-last">Пока нет копий</strong></p>
@@ -375,7 +457,7 @@
     </div>
     <div class="backup-group">
      <label for="backup-directory">Папка резервных копий</label>
-     <div class="path-row"><input id="backup-directory" type="text" readonly placeholder="World Backups в папке игры"><button type="button" class="soft-button" id="backup-browse">Обзор</button><button type="button" class="soft-button" id="backup-reset-directory">По умолчанию</button><button type="button" class="soft-button" id="open-world-backups">Открыть папку</button></div>
+     <div class="path-row"><input id="backup-directory" type="text" readonly placeholder="World Backups в папке игры"><button type="button" class="primary settings-action" id="backup-browse">Обзор</button><button type="button" class="primary settings-action" id="backup-reset-directory">По умолчанию</button><button type="button" class="primary settings-action" id="open-world-backups">Открыть папку</button></div>
     </div>
     <div class="backup-group">
      <div class="preference-title"><h2>Что копировать</h2></div>
@@ -395,7 +477,7 @@
    </article>
   </section>
   <section id="launcher-settings-storage" class="settings-section" aria-label="Хранилище" tabindex="-1">
-<article class="preference-card wide"><h2>Файлы игры</h2><label for="game-directory">Директория Minecraft</label><div class="path-row"><input id="game-directory" type="text" required spellcheck="false" autocomplete="off"><button id="browse-directory" type="button" class="soft-button">Обзор</button></div><div class="directory-options"><label class="check-label"><input type="checkbox" id="move-game-files" checked> Перенести установленные версии и миры</label><select id="instance-mode" aria-label="Режим папок игры"><option value="profile">Отдельная папка для каждого профиля</option><option value="family">Отдельная папка для семейства версий</option><option value="shared">Общая папка Minecraft</option></select></div><p class="preference-hint">Библиотеки и версии общие. Миры и моды зависят от выбранного режима папок.</p><button type="button" id="open-launcher-import" class="soft-button" disabled>Перенести из другого лаунчера</button></article>
+<article class="preference-card wide"><h2>Файлы игры</h2><label for="game-directory">Директория Minecraft</label><div class="path-row"><input id="game-directory" type="text" required spellcheck="false" autocomplete="off"><button id="browse-directory" type="button" class="primary settings-action">Обзор</button></div><div class="directory-options"><label class="check-label"><input type="checkbox" id="move-game-files" checked> Перенести установленные версии и миры</label><select id="instance-mode" aria-label="Режим папок игры"><option value="profile">Отдельная папка для каждого профиля</option><option value="family">Отдельная папка для семейства версий</option><option value="shared">Общая папка Minecraft</option></select></div><p class="preference-hint">Библиотеки и версии общие. Миры и моды зависят от выбранного режима папок.</p><button type="button" id="open-launcher-import" class="primary settings-action" disabled>Перенести из другого лаунчера</button></article>
 <article class="preference-card wide cache-card"><div class="preference-title"><h2>Очистка кэша</h2><span id="cache-size">…</span></div><div id="cache-groups" class="cache-groups"></div><p class="preference-hint">Изображения загрузятся заново. Журналы за последние 7 дней сохранятся.</p><div class="cache-actions"><span id="cache-status" role="status"></span><button type="button" id="clear-cache" class="soft-button" disabled>Очистить</button></div></article>
   </section>
   <section id="launcher-settings-privacy" class="settings-section" aria-label="Приватность" tabindex="-1">
@@ -430,7 +512,7 @@
     </button>
   </div>
 </div>
-</div><div class="settings-actions"><span id="settings-status" role="status">Настройки загружаются…</span><button id="reset-settings" type="button" class="soft-button">По умолчанию</button><button id="save-settings" type="submit" class="primary" disabled>Сохранить</button></div></div>
+</div><div class="settings-actions"><span id="settings-status" role="status">Настройки загружаются…</span><button id="reset-settings" type="button" class="primary settings-action">По умолчанию</button><button id="save-settings" type="submit" class="primary settings-action" disabled>Сохранить</button></div></div>
 </form></div>
 <div id="settings-appearance" role="tabpanel" aria-labelledby="settings-tab-appearance" hidden>
   <form id="appearance-form">
@@ -439,7 +521,7 @@
         <button type="button" role="tab" id="appearance-tab-background" aria-controls="appearance-pane-background" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 15 5-5 5 5 3-3 5 5"/></svg>Фон</button>
         <button type="button" role="tab" id="appearance-tab-style" aria-controls="appearance-pane-style" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 20h-1a8 8 0 1 1 8-8v1.5c0 2-2 3.5-4 2.5-1-.5-2.5 0-2.5 1.5 0 1 1 2.5-.5 2.5Z"/><path d="M7 12h.01M10 7h.01M15 8h.01"/></svg>Стиль</button>
         <button type="button" role="tab" id="appearance-tab-panels" aria-controls="appearance-pane-panels" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M12 9v11"/></svg>Панели</button>
-        <button type="button" role="tab" id="appearance-tab-nav" aria-controls="appearance-pane-nav" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M7 7h.01M10 7h.01M13 7h.01"/></svg>Верхняя панель</button>
+        <button type="button" role="tab" id="appearance-tab-nav" aria-controls="appearance-pane-nav" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M7 7h.01M10 7h.01M13 7h.01"/></svg>Навигация</button>
         <button type="button" role="tab" id="appearance-tab-profile" aria-controls="appearance-pane-profile" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/></svg>Профиль</button>
         <button type="button" role="tab" id="appearance-tab-overlay" aria-controls="appearance-pane-overlay" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16M7 9h4m-4 5h4"/></svg>Оверлей</button>
         <button type="button" role="tab" id="appearance-tab-library" aria-controls="appearance-pane-library" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>Мои оформления</button>
@@ -449,21 +531,21 @@
         <header class="appearance-library-header">
           <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>Мои оформления</span></h2>
           <div class="appearance-file">
-            <button type="button" id="appearance-import" class="soft-button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg><span>Импорт .sldcfg</span></button>
-            <button type="button" id="appearance-export" class="soft-button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/></svg><span>Экспорт .sldcfg</span></button>
-            <button type="button" id="appearance-manage" class="soft-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg><span>Управление</span></button>
+            <button type="button" id="appearance-import" class="primary settings-action" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg><span>Импорт .sldcfg</span></button>
+            <button type="button" id="appearance-export" class="primary settings-action" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/></svg><span>Экспорт .sldcfg</span></button>
+            <button type="button" id="appearance-manage" class="primary settings-action"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg><span>Управление</span></button>
           </div>
         </header>
         <div id="appearance-slots" class="appearance-slots" aria-label="Слоты оформлений"></div>
       </section>
       <article class="preference-card appearance-editor-panel" id="appearance-pane-style" role="tabpanel" aria-labelledby="appearance-tab-style" hidden>
-        <div class="appearance-section-heading"><h2>Стиль</h2><button type="button" class="soft-button" data-reset-pane="style">Сбросить вкладку</button></div>
+        <div class="appearance-section-heading"><h2>Стиль</h2><button type="button" class="primary settings-action" data-reset-pane="style">Сбросить вкладку</button></div>
         <div class="appearance-fields">
           <div><label for="appearance-theme">Палитра</label><select id="appearance-theme" name="theme"><option value="original">Графит</option><option value="slate">Сланец</option><option value="midnight">Полночь</option><option value="warm">Тёплый тёмный</option></select></div>
           <div><label for="appearance-font">Шрифт</label><select id="appearance-font" name="font"><option value="default">Inter</option><option value="segoe">Segoe UI</option><option value="arial">Arial</option><option value="georgia">Georgia</option><option value="mono">Cascadia Mono</option><option value="verdana">Verdana</option><option value="calibri">Calibri</option><option value="custom" disabled>Свой шрифт</option></select></div>
         </div>
         <div class="appearance-file appearance-font-tools">
-          <button type="button" id="appearance-font-import" class="soft-button" disabled>Импорт шрифта</button>
+          <button type="button" id="appearance-font-import" class="primary settings-action" disabled>Импорт шрифта</button>
           <button type="button" id="appearance-font-remove" class="soft-button" disabled>Убрать шрифт</button>
         </div>
         <div class="appearance-accent">
@@ -483,9 +565,44 @@
           <label class="appearance-range" for="appearance-textWeight"><span>Насыщенность текста</span><output for="appearance-textWeight"></output><input id="appearance-textWeight" name="textWeight" type="range" min="400" max="800" step="50" value="600"></label>
           <label class="appearance-range" for="appearance-buttonRadius"><span>Скругление кнопок</span><output for="appearance-buttonRadius"></output><input id="appearance-buttonRadius" name="buttonRadius" type="range" min="0" max="24" value="10"></label>
         </details>
+        <div class="appearance-mascot">
+          <h3>Маскот на главной</h3>
+          <p class="preference-hint">Выбери героя и движение или загрузи свою картинку.</p>
+          <div class="appearance-field-grid appearance-mascot-controls">
+            <div><label for="appearance-homeMascot">Маскот</label><select id="appearance-homeMascot" name="homeMascot">
+              <option value="ascii">Маскот Sintet (ASCII)</option><option value="steve">Стив</option><option value="alex">Алекс</option>
+              <option value="creeper">Крипер</option><option value="enderman">Эндермен</option><option value="pig">Свинка</option>
+              <option value="custom">Своя картинка</option><option value="hidden">Скрыть маскота</option></select></div>
+            <div id="appearance-mascot-animation-row" hidden><label for="appearance-mascotAnimation">Анимация маскота</label>
+              <select id="appearance-mascotAnimation" name="mascotAnimation" disabled><option value="idle">В покое</option>
+                <option value="braindance">Брейн-дэнс</option><option value="spin">Вращение</option><option value="walk">Ходьба</option>
+                <option value="hop">Прыжки</option><option value="float">Парение</option><option value="look">Осмотр по сторонам</option><option value="stretch">Разминка</option>
+              </select></div>
+          </div>
+          <div id="appearance-mascot-upload" hidden>
+            <img id="appearance-mascot-preview" alt="" hidden>
+            <div><button type="button" class="primary settings-action" id="appearance-mascot-choose">Выбрать файл</button>
+              <div class="preference-hint">PNG / GIF · до 8 МБ · 2048 × 2048</div>
+            </div>
+            <button type="button" class="settings-action" id="appearance-mascot-remove" hidden>Убрать</button>
+          </div>
+          <fieldset class="appearance-mascot-speeds" id="appearance-mascot-speeds" hidden>
+            <legend>Скорость анимаций</legend>
+            <div class="appearance-mascot-speed-grid">
+              <label class="appearance-range" for="appearance-mascot-speed-idle"><span>В покое</span><output for="appearance-mascot-speed-idle">100%</output><input id="appearance-mascot-speed-idle" data-mascot-speed="idle" type="range" min="50" max="200" step="10" value="100" aria-valuetext="100%" disabled></label>
+              <label class="appearance-range" for="appearance-mascot-speed-braindance"><span>Брейн-дэнс</span><output for="appearance-mascot-speed-braindance">100%</output><input id="appearance-mascot-speed-braindance" data-mascot-speed="braindance" type="range" min="50" max="200" step="10" value="100" aria-valuetext="100%" disabled></label>
+              <label class="appearance-range" for="appearance-mascot-speed-spin"><span>Вращение</span><output for="appearance-mascot-speed-spin">100%</output><input id="appearance-mascot-speed-spin" data-mascot-speed="spin" type="range" min="50" max="200" step="10" value="100" aria-valuetext="100%" disabled></label>
+              <label class="appearance-range" for="appearance-mascot-speed-hop"><span>Прыжки</span><output for="appearance-mascot-speed-hop">100%</output><input id="appearance-mascot-speed-hop" data-mascot-speed="hop" type="range" min="50" max="200" step="10" value="100" aria-valuetext="100%" disabled></label>
+              <label class="appearance-range" for="appearance-mascot-speed-float"><span>Парение</span><output for="appearance-mascot-speed-float">100%</output><input id="appearance-mascot-speed-float" data-mascot-speed="float" type="range" min="50" max="200" step="10" value="100" aria-valuetext="100%" disabled></label>
+              <label class="appearance-range" for="appearance-mascot-speed-look"><span>Осмотр по сторонам</span><output for="appearance-mascot-speed-look">100%</output><input id="appearance-mascot-speed-look" data-mascot-speed="look" type="range" min="50" max="200" step="10" value="100" aria-valuetext="100%" disabled></label>
+              <label class="appearance-range" for="appearance-mascot-speed-stretch"><span>Разминка</span><output for="appearance-mascot-speed-stretch">100%</output><input id="appearance-mascot-speed-stretch" data-mascot-speed="stretch" type="range" min="50" max="200" step="10" value="100" aria-valuetext="100%" disabled></label>
+              <label class="appearance-range" for="appearance-mascot-speed-walk"><span>Ходьба</span><output for="appearance-mascot-speed-walk">100%</output><input id="appearance-mascot-speed-walk" data-mascot-speed="walk" type="range" min="50" max="200" step="10" value="100" aria-valuetext="100%" disabled></label>
+            </div>
+          </fieldset>
+        </div>
       </article>
       <article class="preference-card appearance-editor-panel" id="appearance-pane-nav" role="tabpanel" aria-labelledby="appearance-tab-nav" hidden>
-        <div class="appearance-section-heading"><h2>Верхняя панель</h2><button type="button" class="soft-button" data-reset-pane="nav">Сбросить вкладку</button></div>
+        <div class="appearance-section-heading"><h2>Навигация</h2><button type="button" class="primary settings-action" data-reset-pane="nav">Сбросить вкладку</button></div>
         <div class="appearance-element-colors">
           <label><input type="color" name="navColor">Фон панели</label>
           <label><input type="color" name="navText">Текст и иконки</label>
@@ -506,7 +623,7 @@
         </details>
       </article>
       <article class="preference-card appearance-editor-panel" id="appearance-pane-profile" role="tabpanel" aria-labelledby="appearance-tab-profile" hidden>
-        <div class="appearance-section-heading"><h2>Профиль</h2><button type="button" class="soft-button" data-reset-pane="profile">Сбросить вкладку</button></div>
+        <div class="appearance-section-heading"><h2>Профиль</h2><button type="button" class="primary settings-action" data-reset-pane="profile">Сбросить вкладку</button></div>
         <div class="appearance-element-colors">
           <label><input type="color" name="profileColor">Фон профиля</label>
           <label><input type="color" name="profileText">Текст</label>
@@ -537,7 +654,8 @@
           </section>
       </article>
       <article class="preference-card appearance-editor-panel" id="appearance-pane-background" role="tabpanel" aria-labelledby="appearance-tab-background">
-        <div class="appearance-section-heading"><div class="appearance-heading-title"><h2>Фон и глубина</h2><label class="check-label appearance-switch"><input type="checkbox" name="waveEnabled" checked> Показывать волну</label></div><button type="button" class="soft-button" data-reset-pane="background">Сбросить вкладку</button></div>
+        <div class="appearance-section-heading"><div class="appearance-heading-title"><h2>Фон и глубина</h2><label class="check-label appearance-switch"><input type="checkbox" name="waveEnabled" checked> Показывать волну</label></div><button type="button" class="primary settings-action" data-reset-pane="background">Сбросить вкладку</button></div>
+        <label class="appearance-range home-glow-setting"><span>Белое свечение на главной</span><output>45%</output><input name="gradientOpacity" type="range" min="0" max="100" value="45"></label>
         <div class="appearance-wave-color-field">
           <label for="appearance-wave-style">Стиль волны</label>
           <select id="appearance-wave-style" name="waveStyle"><option value="smooth">Плавная</option><option value="pixel">Пиксельная</option></select>
@@ -582,14 +700,14 @@
           <label class="appearance-range"><span>Непрозрачность</span><output></output><input name="particleOpacity" type="range" min="0" max="100" value="36"></label>
           <label class="appearance-range"><span>Плавное затухание</span><output></output><input name="particleFade" type="range" min="0" max="100" value="100"></label>
           <label class="appearance-range"><span>Движение влево / вправо</span><output></output><input name="particleSpeedX" type="range" min="-100" max="100" value="-18"></label>
-          <label class="appearance-range"><span>Движение вверх / вниз</span><output></output><input name="particleSpeedY" type="range" min="-100" max="100" value="0"></label>
+          <label class="appearance-range"><span id="appearance-particle-speed-y-label" data-no-translate>Движение вверх / вниз</span><output></output><input name="particleSpeedY" type="range" min="-100" max="100" value="0"></label>
           <label class="appearance-range"><span>Глубина и разброс размеров</span><output></output><input name="particleDepth" type="range" min="0" max="100" value="70"></label>
           <label class="appearance-range" id="appearance-snow-sway" hidden><span>Порывы ветра</span><output></output><input name="snowSway" type="range" min="0" max="100" value="40"></label>
           <p class="preference-hint">Отрицательное значение задаёт движение влево или вверх, положительное – вправо или вниз. Чем выше глубина, тем заметнее разница в размерах и затухании.</p>
         </details>
         <details class="appearance-media-filters">
         <summary>Изображение или видео</summary>
-        <div class="appearance-file"><button type="button" id="appearance-choose" class="soft-button">Выбрать файл</button><button type="button" id="appearance-remove" class="soft-button" disabled>Убрать фон</button><span id="appearance-file-label"></span></div>
+        <div class="appearance-file"><button type="button" id="appearance-choose" class="primary settings-action">Выбрать файл</button><button type="button" id="appearance-remove" class="soft-button" disabled>Убрать фон</button><span id="appearance-file-label"></span></div>
         <p class="preference-hint">PNG, JPG, WebP, GIF, MP4 или WebM до 150 МБ. Видео играет без звука.</p>
         <div data-appearance-media hidden>
         <div class="appearance-fields appearance-background-options">
@@ -619,11 +737,11 @@
         </details>
       </article>
       <article class="preference-card appearance-editor-panel" id="appearance-pane-overlay" role="tabpanel" aria-labelledby="appearance-tab-overlay" hidden>
-        <div class="appearance-section-heading"><h2>Оверлей Minecraft</h2><button type="button" class="soft-button" data-reset-pane="overlay">Сбросить вкладку</button></div>
+        <div class="appearance-section-heading"><h2>Оверлей Minecraft</h2><button type="button" class="primary settings-action" data-reset-pane="overlay">Сбросить вкладку</button></div>
         <p class="preference-hint">Оформление сохраняется в .sldcfg и применяется при следующем запуске игры.</p>
         <div class="overlay-preview-actions">
-         <button type="button" class="soft-button" id="overlay-preview-open">Открыть оверлей</button>
-         <button type="button" class="soft-button" id="overlay-preview-expand">Развернуть на весь экран</button>
+         <button type="button" class="primary settings-action" id="overlay-preview-open">Открыть оверлей</button>
+         <button type="button" class="primary settings-action" id="overlay-preview-expand">Развернуть на весь экран</button>
         </div>
         <div class="overlay-preview-stage">
          <canvas id="overlay-preview-canvas" width="704" height="396" role="img" aria-label="Предпросмотр оверлея"></canvas>
@@ -654,7 +772,7 @@
         <label class="overlay-inherit-accent"><input type="checkbox" name="overlayHideWelcome"> Скрыть уведомление при запуске Minecraft</label>
       </article>
       <article class="preference-card appearance-editor-panel" id="appearance-pane-panels" role="tabpanel" aria-labelledby="appearance-tab-panels" hidden>
-        <div class="appearance-section-heading"><h2>Панели</h2><button type="button" class="soft-button" data-reset-pane="panels">Сбросить вкладку</button></div>
+        <div class="appearance-section-heading"><h2>Панели</h2><button type="button" class="primary settings-action" data-reset-pane="panels">Сбросить вкладку</button></div>
         <div class="appearance-panel-options">
           <label class="check-label"><input type="checkbox" name="compact"> Компактный вид</label>
           <label class="check-label"><input type="checkbox" name="borders"> Контуры панелей</label>
@@ -675,8 +793,8 @@
     </div>
     <div class="settings-actions">
       <span id="appearance-status" role="status">Оформление загружается…</span>
-      <button id="appearance-reset" type="button" class="soft-button" disabled>Сбросить всё</button>
-      <button id="appearance-save" type="submit" class="primary" disabled>Сохранить</button>
+      <button id="appearance-reset" type="button" class="primary settings-action" disabled>Сбросить всё</button>
+      <button id="appearance-save" type="submit" class="primary settings-action" disabled>Сохранить</button>
     </div>
   </form>
 </div></section>
@@ -757,18 +875,17 @@
  </footer>
 </dialog>
 <dialog id="ws-create-build-dialog" class="ws-dialog ws-build-dialog" aria-labelledby="ws-create-build-title">
- <button type="button" class="account-close" data-close-build-create aria-label="Закрыть создание сборки">×</button>
- <div class="ws-build-dialog-header"><span>МАСТЕРСКАЯ · НОВАЯ СБОРКА</span><h1 id="ws-create-build-title">Своя сборка Minecraft</h1><p>Выбери версию и загрузчик – папки и основу лаунчер подготовит сам.</p></div>
+ <button type="button" class="account-close" data-close-build-create aria-label="Закрыть создание сборки"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg></button>
+ <div class="ws-build-dialog-header"><h1 id="ws-create-build-title">Своя сборка Minecraft</h1></div>
  <form id="ws-create-build-form" class="ws-build-form">
   <div class="ws-create-build-name-row">
    <button type="button" id="ws-create-build-icon-toggle" aria-label="Иконка сборки" title="Иконка сборки" aria-controls="ws-create-build-icon-picker" aria-expanded="false">
     <span class="ws-create-build-icon-preview" aria-hidden="true"></span>
-    <svg class="ws-create-build-icon-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+    <svg class="ws-create-build-icon-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10 11 2l3 3-8 8-4 1zM9 4l3 3"/></svg>
    </button>
    <label>Название<input id="ws-build-name" maxlength="40" minlength="2" required placeholder="Например, Cozy Survival" autocomplete="off" autofocus></label>
   </div>
   <div id="ws-create-build-icon-picker" popover="manual" role="group" aria-label="Иконка сборки">
-   <div class="ws-icon-picker-heading"><div><strong>Иконка сборки</strong><span>Выбери стиль для своей сборки</span></div><span class="ws-icon-picker-count">6</span></div>
    <div class="ws-icon-picker-modes" role="group" aria-label="Иконка сборки">
     <button type="button" data-icon-picker-mode="presets" aria-pressed="true">Иконки</button>
     <button type="button" data-icon-picker-mode="gradient" aria-pressed="false">Градиент</button>
@@ -797,8 +914,8 @@
     <button type="button" id="ws-icon-gradient-reset">Сбросить градиент</button>
    </div>
   </div>
-  <div class="ws-build-form-row"><label>Версия Minecraft<select id="ws-build-game" required></select></label><label>Загрузчик<select id="ws-build-loader" required><option value="vanilla">Vanilla</option><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option><option value="quilt">Quilt</option></select></label></div>
-  <label id="ws-build-loader-version-label">Версия загрузчика<select id="ws-build-loader-version"></select></label>
+  <div class="ws-build-form-row"><label><span class="ws-build-field-label"><svg class="ws-build-field-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 1.9 5 2.8v6.1l-5 3-5-3V4.7l5-2.8Zm0 5.8 5-3M8 7.7l-5-3m5 3v6.1"/></svg>Версия Minecraft</span><select id="ws-build-game" data-floating-select required></select></label><label><span class="ws-build-field-label"><svg class="ws-build-field-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 4.25v7.5m6-7.5v1c0 2-1.7 3.75-4 3.75H5m0-4.75a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Zm0 10a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Zm6-10a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z"/></svg>Загрузчик</span><select id="ws-build-loader" data-floating-select required><option value="vanilla">Vanilla</option><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option><option value="quilt">Quilt</option></select></label></div>
+  <label id="ws-build-loader-version-label">Версия загрузчика<select id="ws-build-loader-version" data-floating-select></select></label>
   <div id="ws-build-create-status" role="status"></div>
   <footer><button type="button" data-close-build-create>Отмена</button><button type="submit" class="primary" id="ws-build-create-submit">Создать и установить</button></footer>
  </form>
@@ -832,18 +949,6 @@
   <button type="button" id="ws-build-tab-access" role="tab" aria-selected="false" aria-controls="ws-build-panel-access" data-build-tab="access" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></svg>Общий доступ</button>
  </nav>
  <section id="ws-build-panel-general" class="ws-build-panel ws-build-grid" data-build-panel="general" role="tabpanel" aria-labelledby="ws-build-tab-general">
-   <div class="ws-build-section ws-build-control-card">
-    <div class="ws-build-section-title"><h2>Профиль сборки</h2></div>
-    <label>Название<input id="ws-build-name-input" maxlength="40" minlength="2" required></label>
-    <button type="button" id="ws-build-manage-icon-toggle" class="ws-action" aria-controls="ws-create-build-icon-picker" aria-expanded="false">
-     <span class="ws-manage-icon-preview" aria-hidden="true"></span><span>Иконка сборки</span>
-    </button>
-   </div>
-   <div class="ws-build-section ws-build-control-card">
-    <div class="ws-build-section-title"><h2>Окно игры</h2></div>
-    <label class="ws-build-check"><input type="checkbox" id="ws-build-fullscreen"> Запускать во весь экран</label>
-    <div class="ws-build-resolution"><label>Ширина<input type="number" id="ws-build-width" min="640" max="16384" step="16"></label><span>×</span><label>Высота<input type="number" id="ws-build-height" min="480" max="16384" step="16"></label></div>
-   </div>
    <div class="ws-build-section ws-build-control-card ws-build-wide">
     <div class="ws-build-section-title ws-build-variant">
      <div class="ws-build-variant-info">
@@ -858,6 +963,18 @@
      <label id="ws-manage-loader-version-label">Версия загрузчика<select id="ws-manage-loader-version"></select></label>
      <button type="button" id="ws-build-apply-variant" class="ws-build-secondary">Переустановить основу сборки</button>
     </div>
+   </div>
+   <div class="ws-build-section ws-build-control-card">
+    <div class="ws-build-section-title"><h2>Профиль сборки</h2></div>
+    <label>Название<input id="ws-build-name-input" maxlength="40" minlength="2" required></label>
+    <button type="button" id="ws-build-manage-icon-toggle" class="ws-action" aria-controls="ws-create-build-icon-picker" aria-expanded="false">
+     <span class="ws-manage-icon-preview" aria-hidden="true"></span><span>Иконка сборки</span>
+    </button>
+   </div>
+   <div class="ws-build-section ws-build-control-card">
+    <div class="ws-build-section-title"><h2>Окно игры</h2></div>
+    <label class="ws-build-check"><input type="checkbox" id="ws-build-fullscreen"> Запускать во весь экран</label>
+    <div class="ws-build-resolution"><label>Ширина<input type="number" id="ws-build-width" min="640" max="16384" step="16"></label><span>×</span><label>Высота<input type="number" id="ws-build-height" min="480" max="16384" step="16"></label></div>
    </div>
    <section id="ws-build-optimization-card" class="ws-build-wide ws-build-optimization-card" aria-labelledby="ws-build-optimization-heading" hidden>
     <div class="ws-build-optimization-copy">
@@ -880,13 +997,13 @@
    <div id="ws-shared-sintedot" class="ws-build-actions" data-sintedot-launcher hidden><button type="button" data-build-maintenance="repair">Sintedot</button></div>
    <div id="ws-shared-mods" hidden></div>
    <div id="ws-build-local-mods">
-   <div class="ws-build-mod-toolbar"><div><h2>Моды сборки</h2><span id="ws-build-mod-count"></span></div><button type="button" id="ws-build-mods-folder" class="ws-build-secondary">Открыть папку mods</button></div>
+   <div class="ws-build-mod-toolbar"><div><h2>Моды сборки</h2><span id="ws-build-mod-count"></span></div><div class="ws-build-local-actions"><button type="button" id="ws-build-drop-add" class="ws-build-secondary">Добавить моды</button><button type="button" id="ws-build-mods-folder" class="ws-build-secondary">Открыть папку mods</button></div></div>
    <label class="ws-build-mod-search">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
     <input id="ws-build-mod-search" type="search" placeholder="Поиск среди модов" aria-label="Поиск среди модов">
    </label>
-   <div class="ws-build-dropzone" id="ws-build-dropzone"><span>Перетащи сюда один или несколько JAR-файлов</span><button type="button" id="ws-build-drop-add" class="ws-build-secondary">Добавить моды</button></div>
    <div id="ws-build-mods" class="ws-build-mods"></div>
+   <div class="ws-build-dropzone" id="ws-build-dropzone"><span>Перетащи сюда один или несколько JAR-файлов</span></div>
    </div>
  </section>
  <section id="ws-build-panel-access" class="ws-build-panel" data-build-panel="access" role="tabpanel" aria-labelledby="ws-build-tab-access" hidden>
@@ -943,6 +1060,12 @@
  </footer>
 </dialog>
 <dialog id="ws-build-delete-dialog" class="ws-dialog ws-build-delete-dialog"><h2>Удалить сборку?</h2><p>Будут удалены файлы этой сборки, включая моды, конфиги и миры. Это действие нельзя отменить.</p><footer><button type="button" data-close-build-delete>Отмена</button><button type="button" id="ws-build-delete-confirm" class="danger">Удалить</button></footer></dialog>
+<dialog id="pix-workshop-confirm" class="ws-dialog ws-build-delete-dialog" aria-labelledby="pix-workshop-confirm-title">
+ <h2 id="pix-workshop-confirm-title"></h2>
+ <p data-pix-confirm-target></p>
+ <p data-pix-confirm-warning></p>
+ <form method="dialog"><footer><button value="cancel" autofocus>Отмена</button><button value="confirm" class="danger">Подтвердить</button></footer></form>
+</dialog>
 <dialog id="ws-theme-dialog" class="ws-dialog ws-theme-dialog" aria-labelledby="ws-theme-title">
  <header><div id="ws-theme-icon" class="ws-theme-preview" aria-hidden="true"></div><h2 id="ws-theme-title">Оформление</h2><button type="button" id="ws-theme-close" aria-label="Закрыть">×</button></header>
  <form id="ws-theme-form">
@@ -1027,7 +1150,7 @@
  <label id="ws-pack-name-row" hidden>Название новой сборки<input id="ws-pack-name" type="text" minlength="2" maxlength="40" autocomplete="off" spellcheck="false"></label><div id="ws-install-destination" class="ws-install-destination"><span>Папка установки</span><div id="ws-install-path"></div></div><div id="ws-requirements"><h3 id="ws-requirements-title">Зависимости</h3><div id="ws-dependencies"></div><label id="ws-deps-option" class="ws-deps-option" hidden><input type="checkbox" id="ws-with-deps" checked>Установить недостающие зависимости</label></div></section></div>
  <div id="ws-mod-status" role="status" class="ws-mod-status"></div><footer><button type="button" id="ws-mod-cancel">Отмена</button><button type="button" id="ws-mod-install" class="primary" disabled>Установить</button></footer>
 </dialog>
-<div id="ws-download" class="ws-download" hidden><span id="ws-download-stage" role="status"></span><span id="ws-download-percent"></span><button id="ws-download-cancel" type="button">Отменить</button><progress id="ws-download-progress" max="100" value="0"></progress></div>
+<div id="ws-download" class="ws-download" hidden><span id="ws-download-stage" role="status"></span><span id="ws-download-percent"></span><button type="button" class="transfer-toggle" popovertarget="transfer-panel" aria-label="Подробнее о загрузках" title="Подробнее о загрузках"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v11m-4-4 4 4 4-4M3 14v3h14v-3"/></svg><span>Загрузки</span></button><button id="ws-download-cancel" type="button">Отменить</button><progress id="ws-download-progress" max="100" value="0"></progress></div>
 <div id="versions-dialog" class="version-popover" popover="manual" aria-label="Выбор версии Minecraft"><input id="version-search" type="search" placeholder="Поиск версии" aria-label="Поиск версий" autocomplete="off"><div id="version-list" class="version-list" role="listbox" aria-label="Версии Minecraft"></div><span id="version-catalog-status" class="version-catalog-status" role="status" hidden></span></div><dialog id="logs-dialog" class="logs-dialog" aria-labelledby="logs-title">
   <div class="versions-heading"><h1 id="logs-title">Журнал игры</h1><button type="button" id="logs-close" aria-label="Закрыть журнал">×</button></div>
   <div class="journal-tabs" aria-label="Вид журнала">
@@ -1040,7 +1163,15 @@
     <span>Разбор на этом устройстве</span>
     <button type="button" id="repair-install">Проверить файлы</button>
   </div>
-</dialog></main><footer class="app-footer">
+</dialog>
+<section id="wardrobe-page" class="page hidden" aria-labelledby="wardrobe-title"></section>
+</main>
+<section popover="auto" id="transfer-panel" aria-label="Загрузки">
+ <div class="transfer-title"><strong>Загрузки</strong><span id="transfer-speed"></span><button type="button" popovertarget="transfer-panel" popovertargetaction="hide" aria-label="Закрыть">×</button></div>
+ <div id="transfer-summary" hidden><div></div><progress max="100"></progress><small></small></div>
+ <div id="transfer-scroll"><div id="transfer-active"></div><div id="transfer-history"></div></div>
+</section>
+<footer class="app-footer">
   <button type="button" id="app-version" aria-label="О Sintet" aria-haspopup="dialog" aria-controls="about-dialog">
     <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9v4m0-6h.01"/></svg>
     <span id="app-version-label">Sintet</span>
@@ -1062,8 +1193,8 @@
     <button type="button" id="sintedot-footer-dismiss" aria-label="Скрыть статус Sintedot" title="Скрыть статус Sintedot" hidden>×</button>
     <progress id="sintedot-footer-progress" max="100" aria-label="Прогресс Sintedot" hidden></progress>
   </div>
-  <button type="button" id="open-logs" aria-haspopup="dialog">Журнал игры</button>
-</footer><div class="toast" id="toast" popover="manual"><span id="toast-message" role="status"></span><button type="button" id="toast-action" hidden inert></button></div><dialog id="account-dialog" class="account-dialog" aria-labelledby="account-title"><button type="button" class="account-close" id="account-close" aria-label="Закрыть профиль">×</button><div id="account-dialog-content"><div class="account-identity"><div id="account-stack" class="account-stack" aria-label="Аккаунты"><button type="button" id="account-stack-toggle" class="account-stack-toggle" aria-label="Развернуть аккаунты" aria-expanded="false" aria-controls="account-choices"><span class="account-avatar" id="account-avatar"><img src="assets/brand/default-avatar.webp" alt=""></span></button><div id="account-choices" class="account-choices"></div></div><h1 id="account-title">Player</h1><button type="button" id="account-handle" class="account-handle" hidden></button><div id="account-id" class="account-id" hidden><code id="account-id-value"></code><button type="button" id="account-id-copy" title="Скопировать ID" aria-label="Скопировать ID">⧉</button></div><span id="account-profile-kind">Локальный профиль</span><span id="account-microsoft-brand" class="microsoft-wordmark" hidden><img src="assets/brand/microsoft.svg" alt="">Microsoft</span><div class="account-brand-line"><img id="account-identity-brand" class="account-identity-brand" src="assets/brand/sintet-id-light.svg" alt="Sintet ID" hidden><button type="button" id="account-web-settings" class="account-web-settings" title="Открыть настройки Sintet ID" aria-label="Открыть настройки Sintet ID в браузере" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6m0-6-9 9m8-1v6H5V6h6"/></svg></button></div></div>
+  <button type="button" class="transfer-toggle" id="transfer-trigger" hidden popovertarget="transfer-panel" aria-label="Подробнее о загрузках" title="Подробнее о загрузках"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v11m-4-4 4 4 4-4M3 14v3h14v-3"/></svg><span>Загрузки</span></button><button type="button" id="open-logs" aria-haspopup="dialog">Журнал игры</button>
+</footer><div class="toast" id="toast" popover="manual"><span id="toast-message" role="status"></span><button type="button" id="toast-action" hidden inert></button></div><dialog id="account-dialog" class="account-dialog" aria-labelledby="account-title"><button type="button" class="account-close" id="account-close" aria-label="Закрыть профиль">×</button><div id="account-dialog-content"><div class="account-identity"><div id="account-stack" class="account-stack" aria-label="Аккаунты"><button type="button" id="account-stack-toggle" class="account-stack-toggle" aria-label="Развернуть аккаунты" aria-expanded="false" aria-controls="account-choices"><span class="account-avatar" id="account-avatar"><img src="assets/brand/default-avatar.webp" alt=""></span></button><div id="account-choices" class="account-choices"></div></div><div class="account-summary"><h1 id="account-title">Player</h1><div id="account-handle-row" class="account-handle-row"><button type="button" id="account-handle" class="account-handle" hidden></button></div></div><div class="account-provider-row"><div id="account-id" class="account-id" hidden><code id="account-id-value"></code><button type="button" id="account-id-copy" title="Скопировать ID" aria-label="Скопировать ID">⧉</button></div><span id="account-profile-kind">Локальный профиль</span><span id="account-microsoft-brand" class="microsoft-wordmark" hidden><img src="assets/brand/microsoft.svg" alt="">Microsoft</span><div class="account-brand-line"><img id="account-identity-brand" class="account-identity-brand" src="assets/brand/sintet-id-light.svg" alt="Sintet ID" hidden><button type="button" id="account-web-settings" class="account-web-settings" title="Открыть настройки Sintet ID" aria-label="Открыть настройки Sintet ID в браузере" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6m0-6-9 9m8-1v6H5V6h6"/></svg></button></div></div></div>
 <button id="account-lobby-avatar" class="account-lobby-avatar" type="button" title="Аватар можно менять раз в 24 часа" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.4 3.6a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L9 19l-4 1 1-4Z"/><path d="m14.8 5.2 4 4"/></svg><span>Изменить аватарку</span></button>
 <dl id="account-activity" class="account-activity" aria-label="Время в игре и лаунчере" hidden>
  <div><dt>В Minecraft</dt><dd id="account-time-minecraft">–</dd></div>
@@ -1071,7 +1202,7 @@
 </dl>
 <div id="account-email" class="account-email" hidden><span>Почта</span><strong id="account-email-value"></strong></div>
 <section id="account-provider-details" class="account-provider-details" hidden><span class="provider-section-label">Источник скинов</span><div class="provider-source"><img id="account-skin-logo" src="assets/brand/sintet-id-icon-light.svg" alt=""><div><strong id="account-skin-provider">Sintet ID</strong><span id="account-skin-description"></span></div><span class="provider-bound">Аккаунт</span></div></section><div class="account-status" id="account-status" role="status">Пока только выбор в интерфейсе.</div><button type="button" class="account-done" id="account-done">Готово</button></div></dialog>
-<dialog id="launcher-warning" class="ws-dialog ws-theme-dialog" aria-labelledby="launcher-warning-title" aria-describedby="launcher-warning-body">
+<dialog id="launcher-warning" class="ws-dialog ws-theme-dialog sintet-primary-modal" aria-labelledby="launcher-warning-title" aria-describedby="launcher-warning-body">
   <div class="launcher-warning-heading">
     <span class="launcher-warning-mark" aria-hidden="true"></span>
     <div class="launcher-warning-copy">
@@ -1082,7 +1213,7 @@
   </div>
   <div class="launcher-warning-author"></div>
   <p id="launcher-warning-body" data-no-translate></p>
-  <button type="button" class="soft-button launcher-warning-close" autofocus>Закрыть</button>
+  <div class="compact-alert-actions"><button type="button" class="soft-button launcher-warning-close" autofocus>Закрыть</button></div>
 </dialog>
 <dialog id="about-dialog" class="ws-dialog ws-theme-dialog" aria-labelledby="about-title">
   <header>
@@ -1141,7 +1272,7 @@
   </div>
   <span id="about-copy-status" class="about-status" role="status"></span>
 </dialog>
-<dialog id="account-deletion-dialog" class="account-dialog account-deletion-dialog" aria-labelledby="account-deletion-title">
+<dialog id="account-deletion-dialog" class="account-dialog account-deletion-dialog sintet-primary-modal" aria-labelledby="account-deletion-title">
  <div class="account-deletion-heading">
   <span class="account-deletion-mark" aria-hidden="true"></span>
   <img class="account-deletion-brand" src="assets/brand/sintet-id-light.svg" alt="Sintet ID">
@@ -1153,12 +1284,12 @@
   <p data-no-translate></p>
  </section>
  <p>Если это ошибка, свяжись с командой Sintet.</p>
- <div class="account-deletion-links">
+ <p class="account-deletion-error" role="status"></p>
+ <div class="account-deletion-links compact-alert-actions">
   <button type="button" data-community="telegram">Telegram ↗</button>
   <button type="button" data-community="discord">Discord ↗</button>
+  <button type="button" class="account-done" autofocus>Понятно</button>
  </div>
- <p class="account-deletion-error" role="status"></p>
- <button type="button" class="account-done" autofocus>Понятно</button>
 </dialog>
 <dialog id="account-add-dialog" class="account-dialog account-add-dialog" aria-labelledby="account-add-title">
   <button type="button" class="account-close" id="account-add-close" aria-label="Закрыть добавление аккаунта">×</button>
@@ -1258,4 +1389,20 @@
     <footer class="tour-actions"><button type="button" class="tour-back" hidden>Назад</button><button type="button" class="tour-next" autofocus>Далее</button></footer>
   </div>
 </dialog>
-<script src="app.js"></script><script src="notifications.js"></script><script src="screenshots.js"></script><script src="trends-editorial.js"></script><script type="module" src="trends.js"></script><script src="build-icon.js"></script><script src="network.js"></script><script src="presence-music.js"></script><script src="account.js"></script><script src="profile-badge-live.js"></script><script src="account-switcher.js"></script><script src="identity.js"></script><script src="language-catalog.js"></script><script src="trends-catalog.js"></script><script src="skin-wardrobe.js"></script><script src="interface-translation.js"></script><script src="language.js"></script><script src="backup-settings.js"></script><script src="settings.js"></script><script src="minipig.js"></script><script src="sintedot.js"></script><script src="launcher.js"></script><script src="news.js"></script><script type="module" src="workshop.js"></script><script src="social.js"></script><script src="updates.js"></script><script src="about.js"></script><script src="launcher-tour.js"></script><script src="launcher-import.js"></script><script src="support.js"></script><script src="components/select.js"></script><script src="appearance.js"></script><script src="components/color-picker.js"></script></body></html>
+<script src="app.js"></script><script src="notifications.js"></script><script src="screenshots.js"></script><script src="trends-editorial.js"></script><script type="module" src="trends.js"></script><script src="build-icon.js"></script><script src="network.js"></script><script src="presence-music.js"></script><script src="pix-free-badge.js"></script><script src="account.js"></script><script src="profile-badge-live.js"></script><script src="account-switcher.js"></script><script src="identity.js"></script><script src="pix/strings.js"></script><script src="language-catalog.js"></script><script src="trends-catalog.js"></script><script src="skin-wardrobe.js"></script><script src="interface-translation.js"></script><script src="language.js"></script><script src="backup-settings.js"></script><script src="holiday-garland.js"></script><script src="mascot-motion.js"></script><script src="settings.js"></script><script src="minipig.js"></script><script src="sintedot.js"></script><script src="launcher.js"></script><script src="news.js"></script><script type="module" src="workshop.js"></script><script src="social.js"></script><dialog id="update-channel-confirm" class="sintet-primary-modal" aria-labelledby="update-channel-confirm-title" aria-describedby="update-channel-confirm-body">
+ <h2 id="update-channel-confirm-title">Установить стабильную версию?</h2>
+ <p id="update-channel-confirm-body">Стабильная версия старее установленной. Чтобы перейти на неё, лаунчер перезапустится.</p>
+ <form method="dialog" class="update-channel-confirm-actions">
+  <button type="submit" value="cancel" class="soft-button" autofocus>Отмена</button>
+  <button type="submit" value="install" class="primary">Установить</button>
+ </form>
+</dialog>
+<dialog id="beta-rollback-confirm" class="sintet-primary-modal" aria-labelledby="beta-rollback-title" aria-describedby="beta-rollback-body">
+ <h2 id="beta-rollback-title">Вернуться к предыдущей версии?</h2>
+ <p id="beta-rollback-body"><strong id="beta-rollback-target" data-no-translate></strong> <span>После подтверждения загрузка начнётся автоматически. Профили и сборки сохранятся.</span></p>
+ <form method="dialog" class="update-channel-confirm-actions">
+  <button type="submit" value="cancel" class="soft-button" autofocus>Отмена</button>
+  <button type="submit" value="install" class="primary">Подтвердить откат</button>
+ </form>
+</dialog>
+<script src="updates.js"></script><script src="about.js"></script><script src="launcher-tour.js"></script><script src="launcher-import.js"></script><script src="support.js"></script><script src="components/select.js"></script><script src="appearance.js"></script><script src="components/color-picker.js"></script><script type="module" src="pix/pix-pet.js"></script><script type="module" src="update-cinema.js"></script></body></html>

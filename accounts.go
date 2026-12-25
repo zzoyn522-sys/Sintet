@@ -478,6 +478,24 @@ func (a *App) LogoutAccount() error {
 	return a.removeAccount(a.profiles.active)
 }
 
+// LogoutExpiredSintetSession only removes the exact expired active account shown by the launcher.
+func (a *App) LogoutExpiredSintetSession(key string) error {
+	a.authMu.Lock()
+	defer a.authMu.Unlock()
+	if key == "" || key != a.profiles.active {
+		return nil
+	}
+	slot := a.profiles.find(key)
+	if slot == nil || slot.sintet == nil {
+		return nil
+	}
+	state := slot.sintet.State()
+	if !state.SessionSaved || !state.SessionExpired || state.Checking || state.Pending {
+		return nil
+	}
+	return a.removeAccount(key)
+}
+
 func (a *App) removeAccount(key string) error {
 	if err := a.profileChangeAllowed(); err != nil {
 		return err

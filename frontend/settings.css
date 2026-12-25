@@ -71,6 +71,37 @@ html[data-compact-layout] .launcher-settings-nav a {min-height:32px; padding-blo
 .backup-controls {align-items:end; margin-top:12px}
 .backup-controls > button {justify-self:start; min-height:38px}
 
+/* Settings commands use the same Appearance accent, contrast and shape as other
+   primary buttons. Navigation, value inputs and destructive actions stay distinct. */
+#settings .settings-action {
+  justify-content: center;
+  gap: 7px;
+  flex-shrink: 0;
+  min-height: 37px;
+  max-width: 100%;
+  height: auto;
+  padding: 5px 14px;
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 550;
+  line-height: 1.25;
+  text-align: center;
+}
+#settings .settings-action[hidden] { display: none; }
+#settings .settings-action svg { flex-shrink: 0; }
+#settings .settings-action:disabled { opacity: .45; cursor: default; }
+#settings .settings-action:disabled:hover {
+  background: var(--launcher-accent, #ededed);
+  border-color: var(--launcher-accent, #ededed);
+}
+#settings .settings-action:hover:not(:disabled) {
+  filter: none;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 26%, transparent);
+}
+#settings .settings-action:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
 /* Shared action bar for launcher and appearance settings. */
 .settings-actions > button {
   min-width: 104px;
@@ -78,8 +109,9 @@ html[data-compact-layout] .launcher-settings-nav a {min-height:32px; padding-blo
   font-size: calc(12px * var(--text-scale, 1));
   font-weight: 550;
 }
-.settings-actions > .primary {
-  font-size: calc(12px * var(--text-scale, 1));
+#settings .settings-actions > .settings-action {
+  min-width: min(104px, 100%);
+  padding-inline: 18px;
 }
 .interface-language-choice {
   display: inline-flex;

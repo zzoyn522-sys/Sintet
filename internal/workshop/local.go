@@ -15,23 +15,24 @@ import (
 )
 
 type LocalItem struct {
-	Name        string         `json:"name"`
-	Version     string         `json:"version"`
-	Filename    string         `json:"filename"`
-	Description string         `json:"description"`
-	Provider    string         `json:"provider"`
-	Project     string         `json:"project"`
-	Enabled     bool           `json:"enabled"`
-	Size        int64          `json:"size"`
-	Icon        string         `json:"icon"`
-	Loader      string         `json:"loader"`
-	ModID       string         `json:"modID,omitempty"`
-	Authors     string         `json:"authors,omitempty"`
-	PackFormat  string         `json:"packFormat,omitempty"`
-	Shared      bool           `json:"shared,omitempty"`
-	Approved    bool           `json:"approved"`
-	ReadOnly    string         `json:"readOnly,omitempty"`
-	Warnings    []LocalWarning `json:"warnings,omitempty"`
+	Name           string         `json:"name"`
+	Version        string         `json:"version"`
+	CatalogVersion string         `json:"catalogVersion,omitempty"`
+	Filename       string         `json:"filename"`
+	Description    string         `json:"description"`
+	Provider       string         `json:"provider"`
+	Project        string         `json:"project"`
+	Enabled        bool           `json:"enabled"`
+	Size           int64          `json:"size"`
+	Icon           string         `json:"icon"`
+	Loader         string         `json:"loader"`
+	ModID          string         `json:"modID,omitempty"`
+	Authors        string         `json:"authors,omitempty"`
+	PackFormat     string         `json:"packFormat,omitempty"`
+	Shared         bool           `json:"shared,omitempty"`
+	Approved       bool           `json:"approved"`
+	ReadOnly       string         `json:"readOnly,omitempty"`
+	Warnings       []LocalWarning `json:"warnings,omitempty"`
 }
 
 type LocalWarning struct {
@@ -380,6 +381,7 @@ func ScanContext(ctx context.Context, dir, kind string) ([]LocalItem, error) {
 		if record, ok := byFilename[strings.ToLower(base)]; ok {
 			item.Provider = record.Provider
 			item.Project = record.Project
+			item.CatalogVersion = record.Version
 			item.Icon = record.Icon
 			if item.Name == title && record.Name != "" {
 				item.Name = record.Name

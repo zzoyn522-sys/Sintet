@@ -569,7 +569,7 @@ function renderBuild(build) {
   access.disabled=!!reason;
   availability.append(access);
  }
- body.replaceChildren(...(settingsArea!=='mods'||reason?[availability]:[]),page);
+ body.replaceChildren(...(settingsArea==='mods'?[page]:[availability,page]));
  if(settingsDialog)q(settingsDialog,'#ws-build-mod-tab-count').textContent=mods.length||'';
  renderFooter(build);
 }
@@ -615,14 +615,29 @@ function renderMods(build) {
   button('Добавить из каталога',()=>openWorkshopCatalog?.(current),'shared-build-primary')
  );
  for(const control of toolbar.children)control.disabled=!!reason;
- heading.append(mods.firstChild,toolbar);
- mods.append(heading);
+ const title=mods.firstChild;
  const search=el('input','shared-mod-search');
  search.type='search';
  search.placeholder='Поиск по модам сборки';
  search.setAttribute('aria-label',search.placeholder);
  search.dataset.sharedField='mods-search';
  search.value=modsQuery;
+ const compact=settingsDialog&&settingsArea==='mods';
+ if(compact){
+  const titleRow=el('div','shared-build-mod-title');
+  titleRow.append(title);
+  const status=el('div','shared-build-mod-status');
+  if(roleName[build.role])status.append(el('span','',roleName[build.role]));
+  if(reason)status.append(el('strong','','Только чтение'),el('span','',reason));
+  if(status.childElementCount)titleRow.append(status);
+  const tools=el('div','shared-build-mod-toolbar');
+  tools.append(search,toolbar);
+  heading.append(titleRow,tools);
+  mods.append(heading);
+ }else{
+  heading.append(title,toolbar);
+  mods.append(heading,search);
+ }
  const list=el('div','ws-build-mods');
  const rows=[];
  for(const mod of build.mods||[]) {
@@ -672,7 +687,7 @@ function renderMods(build) {
  filter();
  const dropzone=el('div','ws-build-dropzone shared-build-dropzone','Перетащи сюда один или несколько JAR-файлов');
  dropzone.hidden=!!reason;
- mods.append(search,dropzone);
+ if(!compact)mods.append(dropzone);
  const pending=(build.mods||[]).filter(mod=>!mod.approved).length;
  if(owner&&pending){
   const review=el('div','shared-build-availability');
@@ -686,6 +701,7 @@ function renderMods(build) {
   mods.append(review);
  }
  mods.append(list);
+ if(compact)mods.append(dropzone);
  if(build.access_open&&build.owner_online&&api()?.SharedBuildModIcons)observeModIcons(build,list);
  return mods;
 }

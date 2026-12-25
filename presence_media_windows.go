@@ -113,8 +113,30 @@ func (bridge *overlayBridge) readPresenceMedia() (*presenceMusic, []byte) {
 	return music, bridge.mediaCover
 }
 
+// PixMusicPlaying uses the profile's Windows media session locally and never returns track metadata.
+func (a *App) PixMusicPlaying(active bool) bool {
+	a.overlayMu.Lock()
+	bridge := a.overlay
+	a.overlayMu.Unlock()
+	if bridge == nil {
+		return false
+	}
+	bridge.mu.Lock()
+	defer bridge.mu.Unlock()
+	if bridge.handle == 0 || bridge.mediaEnable == 0 || bridge.mediaPlaying == 0 {
+		return false
+	}
+	bridge.pixMediaEnabled = active
+	bridge.updateMedia()
+	if !active {
+		return false
+	}
+	playing, _, _ := syscall.SyscallN(bridge.mediaPlaying)
+	return playing != 0
+}
+
 func (b *overlayBridge) updateMedia() {
-	enabled := b.presenceMediaEnabled || b.profileAudioEnabled || b.profileTrackEnabled
+	enabled := b.presenceMediaEnabled || b.profileAudioEnabled || b.profileTrackEnabled || b.pixMediaEnabled
 	if b.mediaEnable == 0 || b.mediaEnabled == enabled {
 		return
 	}

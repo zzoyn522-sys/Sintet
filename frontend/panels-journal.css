@@ -1,0 +1,19 @@
+/* Keep the reader dark and reserve emphasis for the active view. */
+html:not([data-launcher-panels]) dialog#logs-dialog.logs-dialog {
+  background:#121212;color:var(--desk-ink);
+}
+#logs-dialog .journal-tabs {width:fit-content;gap:3px;margin:6px 0 15px}
+#logs-dialog .journal-tabs button {font-size:calc(13px * var(--text-scale,1));font-weight:510;padding:8px 14px}
+html:not([data-launcher-panels]) #logs-dialog :is(.journal-tabs,.journal-message,.journal-finding) {background:#191919}
+html:not([data-launcher-panels],[data-launcher-accent]) #logs-dialog .journal-tabs button[aria-pressed=true] {background:#282828;color:var(--desk-ink)}
+html:not([data-launcher-panels]) #logs-dialog :is(#game-log,.journal-evidence) {background:#101010;color:var(--custom-text,#bababa)}
+html:not([data-launcher-panels]) #logs-dialog .journal-evidence:hover {background:#232323}
+html:not([data-launcher-panels]) #logs-dialog :is(#logs-close,.journal-actions button) {background:#202020;color:var(--custom-text,#bcbcbc)}
+#logs-dialog .journal-finding h2 {font-weight:540;color:var(--custom-text,#dadada)}
+#logs-dialog :is(.journal-finding p,.journal-message) {color:var(--custom-muted,#aaa)}
+#logs-dialog :is(.journal-tabs button,.journal-evidence,.journal-actions button,#logs-close):focus-visible {outline:none;box-shadow:none;background-color:color-mix(in srgb,currentColor 8%,transparent)}
+#logs-dialog :is(.journal-actions button,#logs-close):enabled:hover {filter:brightness(1.22)}
+html[data-panel-borders] #logs-dialog :is(.journal-finding,.journal-message,#game-log) {
+  outline:var(--border-width,1px) solid rgb(255 255 255 / var(--border-opacity,.11));
+  outline-offset:calc(-1 * var(--border-width,1px))
+}

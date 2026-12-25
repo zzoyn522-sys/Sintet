@@ -17,6 +17,11 @@ namespace Sintet {
       (test?version.Major==0&&version!=new Version(0,0,0):version.Major==1&&version.Minor==1)&&
       (test||version.Build<=Int32.MaxValue/2)&&
       build==new Version(2,test?1:0,version.Minor,test?version.Build:version.Build*2+(beta?0:1)).ToString()){
+     object revisionRaw;Version revision;
+     var revisionLabel=payload.TryGetValue("releaseVersion",out revisionRaw)?revisionRaw as string:null;
+     if(beta&&!test&&Version.TryParse(revisionLabel,out revision)&&revision.ToString()==revisionLabel&&
+        revision.Major==1&&revision.Minor==1&&revision.Build<version.Build&&revision.Revision>0)
+      return revisionLabel+" BETA";
      return display+(test?" TEST":beta?" BETA":"");
     }
     if(!test&&!beta&&version.Revision>=0&&version!=new Version(0,0,0,0))return display;

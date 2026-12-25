@@ -474,7 +474,7 @@ func TestOverlayLayoutOptionsRoundTrip(t *testing.T) {
 	if err != nil || verified.Settings != settings || verified.FormatVersion != 11 {
 		t.Fatalf("signed layout settings lost: %+v, %v", verified.Settings.Overlay, err)
 	}
-	if got := settings.Overlay.RendererSettings("#ff77aa"); got != "bottom,acrylic,#181818,#ededed,#ff77aa,72,21,21,115,475,21,0,0,0" {
+	if got := settings.Overlay.RendererSettings("#ff77aa"); got != "bottom,acrylic,#101012,#ededed,#ff77aa,65,24,28,115,475,21,0,0,0" {
 		t.Fatalf("unexpected renderer settings: %q", got)
 	}
 }
@@ -505,7 +505,7 @@ func TestOverlayGameOptionsRoundTrip(t *testing.T) {
 	if err != nil || verified.FormatVersion != 17 || verified.Settings != settings {
 		t.Fatalf("signed settings lost: %+v, %v", verified.Settings.Overlay, err)
 	}
-	if got := verified.Settings.Overlay.RendererSettings(""); got != "top,acrylic,#181818,#ededed,#d2d2d2,72,21,21,0,0,0,58,1,2" {
+	if got := verified.Settings.Overlay.RendererSettings(""); got != "top,acrylic,#101012,#ededed,#d2d2d2,65,24,28,0,0,0,58,1,2" {
 		t.Fatalf("unexpected renderer settings: %q", got)
 	}
 }
@@ -544,6 +544,15 @@ func TestOverlayMigratesOnlyPreviousAcrylicDefaults(t *testing.T) {
 	want := DefaultOverlay()
 	want.Width = 475
 	previous := want
+	previous.Surface, previous.Opacity, previous.Blur, previous.Dim = "#181818", 72, 21, 21
+	if got := previous.WithCurrentDefaults(); got != want {
+		t.Fatalf("old overlay changed to %+v, want %+v", got, want)
+	}
+	previous.Opacity = 70
+	if got := previous.WithCurrentDefaults(); got != previous {
+		t.Fatalf("custom opacity changed: %+v", got)
+	}
+	previous = want
 	previous.Opacity, previous.Blur, previous.Dim = 88, 14, 18
 	if got := previous.WithCurrentDefaults(); got != want {
 		t.Fatalf("previous acrylic defaults became %+v, want %+v", got, want)
@@ -555,5 +564,21 @@ func TestOverlayMigratesOnlyPreviousAcrylicDefaults(t *testing.T) {
 	previous.Opacity = 86
 	if got := previous.WithCurrentDefaults(); got != previous {
 		t.Fatalf("custom acrylic values changed: %+v", got)
+	}
+}
+
+func TestHomeGlowInWaveThemes(t *testing.T) {
+	for _, value := range []int{0, 45, 100} {
+		p := Package{Name: "Glow", Settings: Default()}
+		p.Settings.BackgroundEffect = "wave"
+		p.Settings.GradientOpacity = value
+		draft, err := MarshalDraft(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := OpenDraft(draft)
+		if err != nil || got.Settings != p.Settings {
+			t.Fatalf("home glow %d: got %d, %v", value, got.Settings.GradientOpacity, err)
+		}
 	}
 }

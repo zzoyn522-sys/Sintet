@@ -1,0 +1,66 @@
+/* Compact passive notices, matching the PIX unavailable dialog without touching PIX. */
+html :is(#launcher-warning.ws-dialog.ws-theme-dialog,#account-deletion-dialog.account-dialog.account-deletion-dialog,#account-session-expired)[open] {
+  --alert-base:color-mix(in srgb,var(--launcher-surface,#2b2b2b) 90%,#727272);
+  --alert-ink:var(--custom-text,#f7f7f7);
+  --alert-muted:color-mix(in srgb,var(--alert-ink) 77%,var(--alert-base));
+  box-sizing:border-box;display:block;
+  width:min(466px,calc(100vw - 28px));min-width:0;max-width:none;
+  height:fit-content;min-height:0;max-height:calc(100dvh - 28px);margin:auto;padding:22px;
+  color:var(--alert-ink);background:color-mix(in srgb,var(--alert-base) 70%,transparent);
+  border:1px solid rgb(255 255 255 / 11%);border-radius:23px;outline:none;
+  backdrop-filter:blur(22px) saturate(112%);box-shadow:0 16px 54px rgb(0 0 0 / 26%);
+  overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;text-align:left;--wails-draggable:no-drag;
+}
+html :is(#launcher-warning.ws-dialog.ws-theme-dialog,#account-deletion-dialog.account-dialog.account-deletion-dialog,#account-session-expired)::backdrop {
+  background:rgb(0 0 0 / 24%);backdrop-filter:blur(2px);
+}
+:is(#launcher-warning,#account-deletion-dialog,#account-session-expired) :is(#launcher-warning-title,#account-deletion-title,#account-session-expired-title) {
+  font:inherit;font-size:20px;font-weight:700;line-height:1.26;letter-spacing:-.018em;overflow-wrap:anywhere;margin:0;
+}
+:is(#launcher-warning,#account-deletion-dialog,#account-session-expired) :is(.launcher-warning-mark,.account-deletion-heading) {display:none}
+#launcher-warning .launcher-warning-heading {align-items:flex-start;gap:12px}
+#launcher-warning .launcher-warning-label {display:block;margin:0 0 4px;font-size:12px}
+#launcher-warning .launcher-warning-author {border:0;padding:0;margin-top:12px;color:var(--alert-muted)}
+#launcher-warning #launcher-warning-body,
+#account-deletion-dialog p:not(.account-deletion-error),
+#account-session-expired-message,#account-session-expired .account-session-error {
+  font-size:14px;font-weight:400;line-height:1.48;margin:9px 0 0;color:var(--alert-muted);overflow-wrap:anywhere;
+}
+#launcher-warning #launcher-warning-body {max-height:min(44vh,260px)}
+#account-deletion-dialog p.account-deletion-user {color:var(--alert-ink)}
+#account-deletion-dialog .account-deletion-error {font-weight:400}
+#account-deletion-dialog .account-deletion-reason {
+  margin-top:12px;padding:10px 12px;border-radius:12px;background:rgb(255 255 255 / 6%);
+}
+#account-deletion-dialog .account-deletion-reason h2 {color:var(--alert-muted)}
+#account-deletion-dialog .account-deletion-reason p {margin-top:4px}
+:is(#launcher-warning,#account-deletion-dialog,#account-session-expired) .compact-alert-actions {
+  display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px;margin:18px 0 0;
+}
+:is(#launcher-warning,#account-deletion-dialog,#account-session-expired) .compact-alert-actions button {
+  display:inline-flex;align-items:center;justify-content:center;width:auto;height:auto;min-height:37px;max-width:100%;
+  margin:0;padding:7px 16px;box-sizing:border-box;
+  border:1px solid rgb(255 255 255 / 10%);border-radius:999px;
+  font:inherit;font-size:13px;font-weight:650;line-height:1.25;white-space:normal;
+  color:var(--alert-ink);background:rgb(255 255 255 / 9%);
+}
+:is(#launcher-warning,#account-deletion-dialog,#account-session-expired) .compact-alert-actions :is(.launcher-warning-close,.account-done) {
+  min-width:0;color:#191919;background:#f1f1f1;border-color:transparent;
+}
+#launcher-warning .launcher-warning-x {border-radius:50%;padding:0;color:var(--alert-muted)}
+:is(#launcher-warning,#account-deletion-dialog,#account-session-expired) button:hover:not(:disabled) {filter:brightness(1.12)}
+:is(#launcher-warning,#account-deletion-dialog,#account-session-expired) button:focus-visible {outline:2px solid var(--alert-ink);outline-offset:2px}
+@media(max-width:380px) {
+  html :is(#launcher-warning.ws-dialog.ws-theme-dialog,#account-deletion-dialog.account-dialog.account-deletion-dialog,#account-session-expired)[open] {
+    padding:19px;border-radius:20px;
+  }
+  :is(#launcher-warning,#account-deletion-dialog,#account-session-expired) :is(#launcher-warning-title,#account-deletion-title,#account-session-expired-title) {font-size:18px}
+}
+@media(prefers-reduced-transparency:reduce) {
+  html :is(#launcher-warning.ws-dialog.ws-theme-dialog,#account-deletion-dialog.account-dialog.account-deletion-dialog,#account-session-expired)[open] {
+    background:var(--alert-base);backdrop-filter:none;
+  }
+  html :is(#launcher-warning.ws-dialog.ws-theme-dialog,#account-deletion-dialog.account-dialog.account-deletion-dialog,#account-session-expired)::backdrop {
+    backdrop-filter:none;
+  }
+}

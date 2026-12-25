@@ -22,7 +22,7 @@ namespace SintetUpdater {
     if((args.Length<4||args.Length>8)||args[0]!="--update")return 2;
     SetupLanguage.Preference=args.Length>=7?args[6]:null;
     var application=new Application();
-    application.Run(new UpdateWindow(args[1],args[2],args[3],args.Length>=5?args[4]:null,args.Length>=6?args[5]:null,args.Length==8&&args[7]=="--official-updates").Window);
+    application.Run(new UpdateWindow(args[1],args[2],args[3],args.Length>=5?args[4]:null,args.Length>=6?args[5]:null,args.Length==8?args[7]:null).Window);
     return 0;
    } catch(Exception error) {
     MessageBox.Show(error.Message,"Sintet",MessageBoxButton.OK,MessageBoxImage.Information);
@@ -33,9 +33,10 @@ namespace SintetUpdater {
 
  public sealed class UpdateWindow {
   const string ManifestUrl="https://sintet-updates.zzoyn522.workers.dev/stable/latest.json";
+  const string BetaManifestUrl="https://sintet-updates.zzoyn522.workers.dev/beta/latest.json";
   const string OfficialManifestUrl="https://sintet-updates.zzoyn522.workers.dev/stable/official.json";
-  readonly string target,currentVersion,privateManifest;
-  readonly bool officialOnly,testBuild;
+  readonly string target,currentVersion;
+  readonly string channel,confirmedScopedManifest;
   readonly int parentPid;
   public readonly Window Window;
   readonly TextBlock status,version,bytes;
@@ -43,11 +44,15 @@ namespace SintetUpdater {
   bool finished;
 
   public UpdateWindow(string executable,string versionText,string pidText,string scopedManifest=null,string displayVersion=null)
-   :this(executable,versionText,pidText,scopedManifest,displayVersion,false){}
+   :this(executable,versionText,pidText,scopedManifest,displayVersion,null){}
 
-  public UpdateWindow(string executable,string versionText,string pidText,string scopedManifest,string displayVersion,bool official) {
-   privateManifest=scopedManifest;
-   officialOnly=official;testBuild=displayVersion!=null&&displayVersion.EndsWith(" TEST",StringComparison.Ordinal);
+  public UpdateWindow(string executable,string versionText,string pidText,string scopedManifest,string displayVersion,string selected) {
+   bool confirmedScoped=selected=="--confirmed-scoped-test"&&!String.IsNullOrEmpty(scopedManifest);
+   confirmedScopedManifest=confirmedScoped?scopedManifest:null;
+   channel=selected=="--channel=beta"?"beta":selected=="--channel=test"||confirmedScoped?"test":"stable";
+   string running=displayVersion!=null&&displayVersion.EndsWith(" TEST",StringComparison.Ordinal)?"test":
+    displayVersion!=null&&displayVersion.EndsWith(" BETA",StringComparison.Ordinal)?"beta":"stable";
+   if(!confirmedScoped&&running!=channel)throw new ArgumentException("Prelaunch updater cannot switch release channels.");
    target=Path.GetFullPath(executable);currentVersion=versionText;int parsedPid;int.TryParse(pidText,out parsedPid);parentPid=parsedPid;
    using(var input=Resource("view"))Window=(Window)XamlReader.Load(input);
    SetupLanguage.Apply(Window);
@@ -76,21 +81,16 @@ namespace SintetUpdater {
    try{
     await Task.Run(delegate{WaitForParent();});
     var release=await Task.Run(delegate{return FetchUpdate();});
-    if(release==null){status.Text=SetupLanguage.T("Sintet актуален");await Task.Delay(420);StartCurrent();return;}
+    if(release==null){status.Text=SetupLanguage.T("Sintet актуален");await Task.Delay(420);StartCurrent(false);return;}
     status.Text=SetupLanguage.T("Проверяем обновление");version.Text="v"+release.DisplayVersion;fill.BeginAnimation(FrameworkElement.WidthProperty,null);fill.Width=track.ActualWidth*.96;
     await Task.Run(delegate{Apply(release);});
-    status.Text=SetupLanguage.T("Готово");bytes.Text="";await Task.Delay(180);StartCurrent();
+    status.Text=SetupLanguage.T("Готово");bytes.Text="";await Task.Delay(180);StartCurrent(true);
    }catch(Exception){
-    status.Text=SetupLanguage.T("Продолжаем без обновления");bytes.Text="";Task.Delay(650).Wait();StartCurrent();
+    status.Text=SetupLanguage.T("Продолжаем без обновления");bytes.Text="";Task.Delay(650).Wait();StartCurrent(false);
    }
   }
   void WaitForParent(){if(parentPid<=0)return;try{using(var parent=Process.GetProcessById(parentPid))parent.WaitForExit(15000);}catch{} }
   sealed class Release { public string Version,DisplayVersion,Url,Sha256,Manifest;public long Size;public string DownloadPath; }
-  static Version ManifestVersion(string manifest){
-   var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();var envelope=serializer.Deserialize<Dictionary<string,object>>(manifest);
-   var payload=serializer.Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(Convert.FromBase64String(Convert.ToString(envelope["payload"]))));
-   return new Version(Convert.ToString(payload["version"]));
-  }
   string AccountManifest(){
    string path=Path.Combine(Path.GetTempPath(),"Sintet-scoped-offer-"+Guid.NewGuid().ToString("N")+".json");
    try{
@@ -103,38 +103,50 @@ namespace SintetUpdater {
    }catch{return null;}finally{try{if(File.Exists(path))File.Delete(path);}catch{}}
   }
   string FetchManifest(string address){
-   var request=(HttpWebRequest)WebRequest.Create(address);request.Method="GET";request.Timeout=12000;request.ReadWriteTimeout=20000;request.UserAgent="Sintet-Updater/"+currentVersion;
+   var request=(HttpWebRequest)WebRequest.Create(address);request.Method="GET";request.AllowAutoRedirect=false;request.Timeout=12000;request.ReadWriteTimeout=20000;request.UserAgent="Sintet-Updater/"+currentVersion;
    using(var response=(HttpWebResponse)request.GetResponse()){
     if(response.ContentLength>65536)throw new IOException(SetupLanguage.T("Манифест обновлений слишком большой."));
     using(var input=response.GetResponseStream())using(var reader=new StreamReader(input))return reader.ReadToEnd();
    }
   }
   Release FetchUpdate(){
-   string manifest;if(!String.IsNullOrEmpty(privateManifest)){
-    var file=new FileInfo(privateManifest);if(!file.Exists||file.Length>65536)throw new IOException(SetupLanguage.T("Персональный манифест недоступен."));
-    manifest=File.ReadAllText(privateManifest,Encoding.UTF8);
-   }else if(officialOnly){
-    try{manifest=FetchManifest(ManifestUrl);}catch(WebException){manifest=FetchManifest(OfficialManifestUrl);}
-   }else if(testBuild){
+   string manifest;
+   if(confirmedScopedManifest!=null){
+    var file=new FileInfo(confirmedScopedManifest);
+    if(!file.Exists||file.Length>65536)throw new IOException("Invalid scoped TEST manifest.");
+    manifest=File.ReadAllText(confirmedScopedManifest,Encoding.UTF8);
+   }else if(channel=="test"){
     manifest=AccountManifest();if(String.IsNullOrEmpty(manifest))return null;
+   }else if(channel=="beta"){
+    manifest=FetchManifest(BetaManifestUrl);
    }else{
-    manifest=FetchManifest(ManifestUrl);
-    string scoped=AccountManifest();
-    if(!String.IsNullOrEmpty(scoped)){try{if(ManifestVersion(scoped)>ManifestVersion(manifest))manifest=scoped;}catch{}}
+    try{manifest=FetchManifest(ManifestUrl);}catch(WebException){manifest=FetchManifest(OfficialManifestUrl);}
    }
    var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();var envelope=serializer.Deserialize<Dictionary<string,object>>(manifest);
    byte[] raw=Convert.FromBase64String(Convert.ToString(envelope["payload"]));var payload=serializer.Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(raw));
    bool test=payload.ContainsKey("channel")&&Convert.ToString(payload["channel"])=="test";
-   if(officialOnly&&test||testBuild&&!officialOnly&&!test&&String.IsNullOrEmpty(privateManifest))return null;
+   bool beta=Sintet.ReleaseLabel.IsBeta(payload);
+   string rawChannel=payload.ContainsKey("channel")?Convert.ToString(payload["channel"]):"";
+   if((rawChannel!=""&&rawChannel!="test")||(test&&beta)||channel!=(test?"test":beta?"beta":"stable"))return null;
    string candidate=Convert.ToString(payload["version"]),url=Convert.ToString(payload["url"]),sha=Convert.ToString(payload["sha256"]);long size=Convert.ToInt64(payload["size"]);Version candidateVersion,current;
    if(!Version.TryParse(candidate,out candidateVersion)||!Version.TryParse(currentVersion,out current))throw new IOException(SetupLanguage.T("Версия Sintet некорректна."));
-   if(candidateVersion==current||candidateVersion<current&&!(officialOnly&&testBuild))return null;
-   Uri uri;if(!Uri.TryCreate(url,UriKind.Absolute,out uri)||uri.Scheme!="https"||uri.Host!="sintet-updates.zzoyn522.workers.dev"||uri.AbsolutePath!="/stable/Sintet-"+candidate+".exe"||size<1||size>350L*1024*1024||sha.Length!=64)throw new IOException(SetupLanguage.T("Манифест содержит недопустимые параметры."));
+   if(candidate.StartsWith("2.",StringComparison.Ordinal)){
+    string expectedLabel=Sintet.ReleaseLabel.FromManifest(payload,candidate,test,beta);
+    string display=payload.ContainsKey("displayVersion")?payload["displayVersion"] as string:null;
+    if(String.IsNullOrEmpty(display)||expectedLabel!=display+(test?" TEST":beta?" BETA":""))return null;
+    Version logical;
+    if(!Version.TryParse(display,out logical)||logical.Revision>=0||logical.Build<0||
+       (test?logical.Major!=0:logical.Major!=1||logical.Minor!=1)||(!test&&logical.Build>Int32.MaxValue/2))return null;
+    var lane=new Version(2,test?1:0,logical.Minor,test?logical.Build:logical.Build*2+(beta?0:1));
+    if(lane!=candidateVersion)return null;
+   }
+   if(candidateVersion<=current)return null;
+   Uri uri;if(!Uri.TryCreate(url,UriKind.Absolute,out uri)||uri.Scheme!="https"||!String.IsNullOrEmpty(uri.UserInfo)||!String.IsNullOrEmpty(uri.Query)||!String.IsNullOrEmpty(uri.Fragment)||uri.Host!="sintet-updates.zzoyn522.workers.dev"||uri.AbsolutePath!="/stable/Sintet-"+candidate+".exe"||size<1||size>350L*1024*1024||sha.Length!=64)throw new IOException(SetupLanguage.T("Манифест содержит недопустимые параметры."));
    string directory=Path.GetDirectoryName(target);string manifestPath=Path.Combine(Path.GetTempPath(),"Sintet-update-"+Guid.NewGuid().ToString("N")+".json");
    string download=Path.Combine(directory,".sintet-update-"+Guid.NewGuid().ToString("N")+".tmp");
    File.WriteAllText(manifestPath,manifest,new UTF8Encoding(false));
    try{
-    var downloadRequest=(HttpWebRequest)WebRequest.Create(uri);downloadRequest.Method="GET";downloadRequest.Timeout=20000;downloadRequest.ReadWriteTimeout=120000;downloadRequest.UserAgent="Sintet-Updater/"+currentVersion;
+    var downloadRequest=(HttpWebRequest)WebRequest.Create(uri);downloadRequest.Method="GET";downloadRequest.AllowAutoRedirect=false;downloadRequest.Timeout=20000;downloadRequest.ReadWriteTimeout=120000;downloadRequest.UserAgent="Sintet-Updater/"+currentVersion;
     using(var response=(HttpWebResponse)downloadRequest.GetResponse())using(var input=response.GetResponseStream())using(var output=new FileStream(download,FileMode.CreateNew,FileAccess.Write,FileShare.None,65536,FileOptions.WriteThrough)){
      byte[] buffer=new byte[65536];long copied=0;int count;
      while((count=input.Read(buffer,0,buffer.Length))>0){copied+=count;if(copied>size||copied>350L*1024*1024)throw new IOException(SetupLanguage.T("Сборка Sintet превышает размер из манифеста."));output.Write(buffer,0,count);int percent=(int)(copied*100/size);string amount=(copied/1048576.0).ToString("0.0",CultureInfo.InvariantCulture)+" / "+(size/1048576.0).ToString("0.0",CultureInfo.InvariantCulture)+SetupLanguage.T(" МБ");SetProgress(percent,amount);}
@@ -156,9 +168,9 @@ namespace SintetUpdater {
     if(File.Exists(backup))File.Delete(backup);
    }finally{try{if(File.Exists(verifier))File.Delete(verifier);}catch{}try{if(File.Exists(release.Manifest))File.Delete(release.Manifest);}catch{}try{if(File.Exists(release.DownloadPath))File.Delete(release.DownloadPath);}catch{}}
   }
-  void StartCurrent(){
+  void StartCurrent(bool updated){
    if(finished)return;finished=true;
-   try{var start=new ProcessStartInfo(target,"--sintet-skip-update"){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(target)};Process.Start(start);}catch{}
+   try{var start=new ProcessStartInfo(target,updated?"--sintet-skip-update --sintet-update-applied":"--sintet-skip-update"){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(target)};Process.Start(start);}catch{}
    Window.Close();
   }
  }

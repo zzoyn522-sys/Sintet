@@ -1,0 +1,19 @@
+.update-cinema-visual{
+  position:relative;
+  display:grid;
+  place-items:center;
+  min-width:0;
+  width:100%;
+  height:clamp(112px,26vw,150px);
+  overflow:hidden;
+  pointer-events:none;
+  isolation:isolate;
+}
+.update-cinema-visual canvas{
+  display:block;
+  width:min(100%,550px);
+  height:auto;
+  max-height:100%;
+  aspect-ratio:76/21;
+}
+

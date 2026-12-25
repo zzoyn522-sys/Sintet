@@ -48,7 +48,7 @@
    try {
     if (key !== activeKey) await window.SintetIdentity.selectAccount(key);
     setExpanded(false);
-    toggle.focus();
+    toggle.focus({preventScroll:true});
    } catch (error) { toast(String(error)); }
    finally { changing = false; }
   });
@@ -136,9 +136,16 @@
 
  toggle.addEventListener('click',()=>setExpanded(!expanded));
  profile.addEventListener('close',()=>setExpanded(false));
- profile.addEventListener('cancel',event=>{
-  if(expanded){event.preventDefault();setExpanded(false);toggle.focus()}
- });
+ function collapseExpanded(event) {
+  if(!expanded)return;
+  event.preventDefault();
+  setExpanded(false);
+  toggle.focus({preventScroll:true});
+ }
+ profile.addEventListener('keydown',event=>{
+  if(event.key==='Escape' && !event.repeat)collapseExpanded(event);
+ },true);
+ profile.addEventListener('cancel',collapseExpanded);
  function backToProfile() {
   addDialog.close();
   profile.showModal();

@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sintet/internal/transfer"
 	"sort"
 	"strings"
 	"sync"
@@ -19,30 +20,31 @@ import (
 )
 
 type State struct {
-	AutoMemory      *MemoryPlan `json:"autoMemory,omitempty"`
-	GameBridgeRun   string      `json:"-"`
-	GameVersion     string      `json:"-"`
-	GameLoader      string      `json:"-"`
-	GameBuild       string      `json:"-"`
-	GameStarted     int64       `json:"-"`
-	GameAccount     string      `json:"-"`
-	PID             int         `json:"pid,omitempty"`
-	Directory       string      `json:"directory,omitempty"`
-	Busy            bool        `json:"busy"`
-	Running         bool        `json:"running"`
-	Repairing       bool        `json:"-"`
-	RepairAvailable bool        `json:"repairAvailable,omitempty"`
-	Profile         string      `json:"profile"`
-	Stage           string      `json:"stage"`
-	Percent         float64     `json:"percent"`
-	Done            int64       `json:"done"`
-	Total           int64       `json:"total"`
-	Files           int64       `json:"files"`
-	FileCount       int64       `json:"fileCount"`
-	Error           string      `json:"error"`
-	LaunchWarning   string      `json:"launchWarning,omitempty"`
-	ErrorDetails    string      `json:"errorDetails,omitempty"`
-	Log             string      `json:"log"`
+	Transfers       *transfer.Report `json:"transfers,omitempty"`
+	AutoMemory      *MemoryPlan      `json:"autoMemory,omitempty"`
+	GameBridgeRun   string           `json:"-"`
+	GameVersion     string           `json:"-"`
+	GameLoader      string           `json:"-"`
+	GameBuild       string           `json:"-"`
+	GameStarted     int64            `json:"-"`
+	GameAccount     string           `json:"-"`
+	PID             int              `json:"pid,omitempty"`
+	Directory       string           `json:"directory,omitempty"`
+	Busy            bool             `json:"busy"`
+	Running         bool             `json:"running"`
+	Repairing       bool             `json:"-"`
+	RepairAvailable bool             `json:"repairAvailable,omitempty"`
+	Profile         string           `json:"profile"`
+	Stage           string           `json:"stage"`
+	Percent         float64          `json:"percent"`
+	Done            int64            `json:"done"`
+	Total           int64            `json:"total"`
+	Files           int64            `json:"files"`
+	FileCount       int64            `json:"fileCount"`
+	Error           string           `json:"error"`
+	LaunchWarning   string           `json:"launchWarning,omitempty"`
+	ErrorDetails    string           `json:"errorDetails,omitempty"`
+	Log             string           `json:"log"`
 }
 type Service struct {
 	Root          string
@@ -57,8 +59,14 @@ type Service struct {
 	diskAvailable func(string) (uint64, error)
 }
 
-func New(root string) *Service  { return &Service{Root: root, HTTP: newHTTP()} }
-func (s *Service) State() State { s.mu.Lock(); defer s.mu.Unlock(); return s.state }
+func New(root string) *Service { return &Service{Root: root, HTTP: newHTTP()} }
+func (s *Service) State() State {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	state := s.state
+	state.Transfers = transfer.Snapshot()
+	return state
+}
 
 func (s *Service) ProfileIdentity(id string) (InstalledProfile, error) {
 	if err := validateID(id); err != nil {
@@ -444,7 +452,17 @@ func (s *Service) download(ctx context.Context, f File, progress func(int64)) er
 			}
 			tmp := out.Name()
 			defer os.Remove(tmp)
-			n, err := io.Copy(out, io.LimitReader(resp.Body, limit))
+			group := "Minecraft"
+			switch {
+			case strings.HasPrefix(filepath.ToSlash(f.Path), "libraries/"):
+				group = "Библиотеки"
+			case strings.HasPrefix(filepath.ToSlash(f.Path), "assets/"):
+				group = "Ресурсы"
+			}
+			stream := transfer.Track(resp, f.Path, group, f.Size)
+			success := false
+			defer func() { stream.Finish(success) }()
+			n, err := io.Copy(out, io.LimitReader(stream, limit))
 			closeErr := out.Close()
 			if err != nil {
 				return err
@@ -467,6 +485,7 @@ func (s *Service) download(ctx context.Context, f File, progress func(int64)) er
 			if err = os.Rename(tmp, path); err != nil {
 				return err
 			}
+			success = true
 			if progress != nil {
 				if f.Size > 0 {
 					progress(f.Size)

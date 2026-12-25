@@ -20,7 +20,13 @@ var prelaunchUpdater []byte
 
 func startPrelaunchUpdater() error {
 	roster := updateRoster()
-	if slot := roster.find(roster.active); slot != nil && selectedUpdateChannel(roster.root, slot.Key) == "dev" {
+	key := ""
+	if slot := roster.find(roster.active); slot != nil {
+		key = slot.Key
+	}
+	channel := selectedUpdateChannel(roster.root, key)
+	// Cross-channel replacement always requires a choice from inside the launcher.
+	if channel == "dev" || channel != runningUpdateChannel() {
 		return os.ErrNotExist
 	}
 	if len(prelaunchUpdater) == 0 {
@@ -37,7 +43,7 @@ func startPrelaunchUpdater() error {
 	path := filepath.Join(root, "Sintet-Update.exe")
 	expected := sha256.Sum256(prelaunchUpdater)
 	if actual, readErr := os.ReadFile(path); readErr == nil && sha256.Sum256(actual) == expected {
-		return startPrelaunchUpdaterProcess(path, executable)
+		return startPrelaunchUpdaterProcess(path, executable, channel)
 	}
 	temporary := path + ".tmp"
 	file, err := os.OpenFile(temporary, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0700)
@@ -64,7 +70,7 @@ func startPrelaunchUpdater() error {
 		_ = os.Remove(temporary)
 		return err
 	}
-	return startPrelaunchUpdaterProcess(path, executable)
+	return startPrelaunchUpdaterProcess(path, executable, channel)
 }
 
 func prelaunchLanguage(root string) string {
@@ -77,12 +83,9 @@ func prelaunchLanguage(root string) string {
 	return launcher.InterfaceLanguage(preferences.InterfaceLanguage, launcher.SystemLanguage())
 }
 
-func startPrelaunchUpdaterProcess(updater, executable string) error {
+func startPrelaunchUpdaterProcess(updater, executable, channel string) error {
 	args := []string{"--update", executable, launcherVersion, strconv.Itoa(os.Getpid()), "", currentReleaseLabel(), prelaunchLanguage(filepath.Dir(filepath.Dir(updater)))}
-	roster := updateRoster()
-	if slot := roster.find(roster.active); slot != nil && slot.Provider == "sintet" && prefersOfficialUpdates(roster.root, slot.Key) {
-		args = append(args, "--official-updates")
-	}
+	args = append(args, "--channel="+channel)
 	command := exec.Command(updater, args...)
 	command.Dir = filepath.Dir(executable)
 	return command.Start()

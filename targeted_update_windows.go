@@ -43,6 +43,7 @@ func runTargetedBootstrap(allowedAccount string) error {
 	var marker struct {
 		Product   string
 		Directory string
+		Version   string
 	}
 	markerBytes, err := os.ReadFile(filepath.Join(root, "install.xml"))
 	if err != nil || xml.Unmarshal(markerBytes, &marker) != nil || marker.Product != "Sintet.Launcher.8E6E8495-DB20-44FC-963E-567A8AC82181" || filepath.Clean(marker.Directory) != filepath.Clean(root) {
@@ -54,15 +55,20 @@ func runTargetedBootstrap(allowedAccount string) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	offer, err := client.UpdateOffer(ctx)
+	details, err := client.UpdateOfferDetails(ctx)
 	if err != nil {
 		return err
 	}
-	if len(offer) == 0 || string(offer) == "null" {
+	offer := details.Release
+	if !details.Tester || len(offer) == 0 || string(offer) == "null" {
 		return errors.New("Для этого аккаунта пока нет тестового обновления.")
 	}
-	if _, err = parseSignedUpdate(offer); err != nil {
+	payload, err := parseSignedUpdate(offer)
+	if err != nil {
 		return err
+	}
+	if payload.releaseChannel() != "test" || !versionIsNewer(payload.Version, marker.Version) {
+		return errors.New("Для установленной версии нет более новой сборки TEST")
 	}
 	text, _ := windows.UTF16PtrFromString("Закрой Sintet через значок в трее перед продолжением.\n\nБудет установлено тестовое обновление лобби для folk. Аккаунты, сборки и настройки сохранятся.")
 	title, _ := windows.UTF16PtrFromString("Sintet – тестовое обновление")
@@ -82,7 +88,7 @@ func runTargetedBootstrap(allowedAccount string) error {
 	if err = accountfiles.Write(updater, prelaunchUpdater); err != nil {
 		return err
 	}
-	command := exec.Command(updater, "--update", target, launcherVersion, strconv.Itoa(os.Getpid()), manifest, currentReleaseLabel(), prelaunchLanguage(app.profiles.root))
+	command := exec.Command(updater, "--update", target, marker.Version, strconv.Itoa(os.Getpid()), manifest, currentReleaseLabel(), prelaunchLanguage(app.profiles.root), "--confirmed-scoped-test")
 	command.Dir = root
 	return command.Start()
 }

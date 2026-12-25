@@ -3,6 +3,7 @@ package launcher
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -46,7 +47,7 @@ func TestBehaviorSettingsPersistAndDefaultsForOldFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := ReadSettings(path, defaults)
-	if err != nil || got != settings {
+	if err != nil || !reflect.DeepEqual(got, settings) {
 		t.Fatal(got, err)
 	}
 	settings.GameStartAction = "kill"

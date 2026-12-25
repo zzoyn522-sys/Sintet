@@ -1,6 +1,50 @@
 (() => {
  const dialog=document.querySelector('#account-dialog'),trigger=document.querySelector('#account-button'),status=document.querySelector('#account-status');
  let account=null,provider='sintet',accountError='';
+ const pixFreeTitle=document.querySelector('#account-title');
+ const pixFreeAccount=()=>provider==='sintet'&&typeof account?.id==='string'?account.id:'';
+ let pixFreeIdentity='',pixFreeReservation=null,pixFreeRead=null,pixFreeCheckedAt=-Infinity;
+ function pixFreeReceipt(value){
+  if(!value||typeof value.reserved!=='boolean'||value.accessGranted!==false)return null;
+  const validDate=date=>date===null||(typeof date==='string'&&Number.isFinite(Date.parse(date)));
+  if(!validDate(value.startsAt)||!validDate(value.endsAt)||(value.startsAt===null)!==(value.endsAt===null)||
+     (value.startsAt!==null&&Date.parse(value.endsAt)<=Date.parse(value.startsAt)))return null;
+  return {reserved:value.reserved,startsAt:value.startsAt,endsAt:value.endsAt,accessGranted:false};
+ }
+ function renderPixFree(){
+  const id=pixFreeAccount();
+  window.SintetPixFreeBadge?.render(pixFreeTitle,id&&id===pixFreeIdentity?pixFreeReservation:null);
+ }
+ function syncPixFreeIdentity(){
+  const id=pixFreeAccount();
+  if(id===pixFreeIdentity)return;
+  // Only cache the active account. Switching away invalidates even a pending
+  // response for this account if the user switches back before it arrives.
+  pixFreeIdentity=id;pixFreeReservation=null;pixFreeRead=null;pixFreeCheckedAt=-Infinity;
+  renderPixFree();
+  if(dialog.open&&id)void refreshPixFreeStatus();
+ }
+ async function refreshPixFreeStatus(){
+  const id=pixFreeAccount(),api=window.go?.main?.App;
+  if(!dialog.open||!id||id!==pixFreeIdentity||pixFreeRead||performance.now()-pixFreeCheckedAt<30000||
+     typeof api?.PixFreeStatus!=='function')return;
+  const request={id};pixFreeRead=request;
+  let result=null;
+  try{result=pixFreeReceipt(await api.PixFreeStatus(id));}catch{/* No unverified status badge. */}
+  if(pixFreeRead!==request||pixFreeAccount()!==id||pixFreeIdentity!==id)return;
+  pixFreeRead=null;
+  pixFreeReservation=result?.reserved?result:null;
+  pixFreeCheckedAt=result?performance.now():-Infinity;
+  renderPixFree();
+ }
+ window.addEventListener('sintet:pix-free-reservation',event=>{
+  const id=pixFreeAccount(),result=pixFreeReceipt(event.detail?.reservation);
+  if(!id||id!==pixFreeIdentity||id!==event.detail?.accountID||!result?.reserved)return;
+  // The successful Claim response is newer than any status GET already in
+  // flight. Supersede that request rather than letting it erase the reserve.
+  pixFreeRead=null;pixFreeReservation=result;pixFreeCheckedAt=performance.now();
+  renderPixFree();
+ });
  const defaultAvatar='assets/brand/default-avatar.webp';
  let badgeCatalog=new Map(),badgeCatalogSnapshot='',badgeCatalogRequest=0;
  const translate=value=>window.SintetText?.translate(value)??value;
@@ -154,7 +198,7 @@
  detailsToggle.setAttribute('aria-expanded','false');
  detailsToggle.setAttribute('aria-controls','account-details');
  detailsToggle.title='О профиле';
- detailsToggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M14 5v14M17 9h1m-1 4h1"/></svg>';
+ detailsToggle.innerHTML='<span>О профиле</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M14 5v14M17 9h1m-1 4h1"/></svg>';
  const details=document.createElement('div');
  details.id='account-details';
  details.inert=true;
@@ -164,25 +208,17 @@
    <header class="account-details-heading">
     <span class="account-details-mark"><img src="assets/brand/sintet-id-icon-light.svg" alt=""></span>
     <div><h2 id="account-details-title">О профиле</h2><p data-account-details-handle data-no-translate>Sintet ID</p></div>
+    <dl class="account-details-facts" data-account-date-row hidden>
+     <dt class="account-details-age-label">Возраст аккаунта</dt><dd data-account-age data-no-translate></dd>
+     <dd class="account-details-registration"><span>В Sintet с</span> <time data-account-date data-no-translate></time></dd>
+    </dl>
    </header>
-   <dl class="account-details-facts" data-account-date-row hidden>
-    <div><dt>Возраст аккаунта</dt><dd data-account-age data-no-translate></dd><small><span>В Sintet с</span> <time data-account-date data-no-translate></time></small></div>
-   </dl>
    <div class="account-details-music" hidden></div>
-   <section class="account-details-section" aria-labelledby="account-activity-title">
-    <h3 id="account-activity-title">Время активности</h3>
-    <div class="account-details-chart">
-     <div class="account-chart-series" data-series="minecraft">
-      <div class="account-details-stat"><span>В Minecraft</span><strong data-account-minecraft data-no-translate>–</strong></div>
-      <div class="account-details-track" aria-hidden="true"><span data-activity-bar="minecraft"></span></div>
-     </div>
-     <div class="account-chart-series" data-series="launcher">
-      <div class="account-details-stat"><span>В лаунчере</span><strong data-account-launcher data-no-translate>–</strong></div>
-      <div class="account-details-track" aria-hidden="true"><span data-activity-bar="launcher"></span></div>
-     </div>
-     <div class="account-details-average" hidden><span>Среднее в Minecraft за день с регистрации</span><strong data-account-average data-no-translate></strong></div>
-    </div>
-   </section>
+   <div class="account-shortcuts">
+    <button type="button" data-profile-target="wardrobe-toggle">Скин и плащ</button>
+    <button type="button" data-profile-target="friends-toggle">Друзья</button>
+   </div>
+   <div class="account-details-average" hidden><span>В среднем за день в Minecraft</span><strong data-account-average data-no-translate></strong></div>
    <section class="account-details-section" aria-labelledby="account-milestones-title" hidden>
     <h3 id="account-milestones-title">Следующие значки</h3>
     <div class="account-milestones">
@@ -198,14 +234,23 @@
  profileCard.id='account-profile-card';
  profileCard.append(document.querySelector('#account-close'),detailsToggle,content);
  dialog.append(profileCard,details);
+ for(const shortcut of details.querySelectorAll('[data-profile-target]')){
+  const target=document.getElementById(shortcut.dataset.profileTarget);
+  const icon=target.querySelector('svg')?.cloneNode(true);
+  if(icon)shortcut.prepend(icon);
+  shortcut.addEventListener('click',async()=>{
+   await close();
+   target.click();
+  });
+ }
  const detailsDate=details.querySelector('[data-account-date]');
  const detailsAge=details.querySelector('[data-account-age]');
  const average=details.querySelector('.account-details-average');
  const milestoneSection=details.querySelector('[aria-labelledby="account-milestones-title"]');
  const detailsBadges=details.querySelector('.account-details-badges');
  const detailsMusic=details.querySelector('.account-details-music');
- const minecraftTimes=[document.querySelector('#account-time-minecraft'),details.querySelector('[data-account-minecraft]')];
- const launcherTimes=[document.querySelector('#account-time-launcher'),details.querySelector('[data-account-launcher]')];
+ const minecraftTime=document.querySelector('#account-time-minecraft');
+ const launcherTime=document.querySelector('#account-time-launcher');
  let detailBadgeKey='';
  let registrationDate=null;
  let activityAccount='',activityPending=false,activityTimer;
@@ -213,16 +258,88 @@
  const dayMs=86400000,hourMs=3600000;
  const timeMilestones=[24,100,500];
 
+ let detailsAreOpen=false,detailsMotion=[];
+ const canMoveDetails=()=>dialog.open&&!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches&&typeof details.animate==='function';
+
+ function stopDetailsMotion(){
+  for(const animation of detailsMotion)animation.cancel();
+  detailsMotion=[];
+  dialog.removeAttribute('data-details-moving');
+ }
+
+ function moveDetails(open,settling=false){
+  if(!canMoveDetails()){
+   stopDetailsMotion();
+   dialog.toggleAttribute('data-details-open',open);
+   return;
+  }
+  const visible=dialog.hasAttribute('data-details-open');
+  if(!open&&!visible)return;
+  const desktop=window.matchMedia?.('(min-width: 801px)')?.matches;
+  const sideShift=desktop?'translateX(-36px)':'translateY(-22px)';
+  if(!open&&!settling){
+   const {opacity,transform}=getComputedStyle(details);
+   stopDetailsMotion();
+   dialog.toggleAttribute('data-details-moving',true);
+   const exit=details.animate([{opacity,transform},{opacity:0,transform:sideShift}],
+    {duration:115,easing:'ease-in',fill:'both'});
+   detailsMotion=[exit];
+   exit.onfinish=()=>{if(detailsMotion[0]===exit)moveDetails(false,true)};
+   return;
+  }
+  const previous=profileCard.getBoundingClientRect();
+  const priorSideStyle=open&&visible?getComputedStyle(details):null;
+  const sideOpacity=priorSideStyle?Number(priorSideStyle.opacity):0;
+  const sideTransform=priorSideStyle?.transform;
+  stopDetailsMotion();
+  dialog.toggleAttribute('data-details-open',open);
+  const next=profileCard.getBoundingClientRect();
+  const x=previous.left-next.left,y=previous.top-next.top;
+  const easing='cubic-bezier(.22,.74,.24,1)';
+  dialog.toggleAttribute('data-details-moving',true);
+
+  if(!open){
+   // Remove the side pane first. The compact card is then the only painted
+   // surface, and moving the outer dialog cannot enlarge its scroll area.
+   if(Math.abs(x)+Math.abs(y)<1){stopDetailsMotion();return;}
+   const settle=dialog.animate([{translate:x+'px '+y+'px'},{translate:'0px 0px'}],
+    {duration:180,easing,fill:'both'});
+   detailsMotion=[settle];
+   settle.onfinish=()=>{if(detailsMotion[0]===settle)stopDetailsMotion()};
+   return;
+  }
+
+  const timing={duration:245,easing,fill:'both'};
+  const profile=profileCard.animate([
+   {transform:'translate('+x+'px,'+y+'px)'},{transform:'none'},
+  ],timing);
+  const side=details.animate([
+   {opacity:sideOpacity,transform:sideTransform||(visible?'none':sideShift)},
+   {opacity:1,transform:'none'},
+  ],{...timing,delay:35});
+  detailsMotion=[profile,side];
+  side.onfinish=()=>{if(detailsMotion[1]===side)stopDetailsMotion()};
+ }
+ window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change',()=>{
+  if(!detailsMotion.length)return;
+  stopDetailsMotion();
+  dialog.toggleAttribute('data-details-open',detailsAreOpen);
+ });
+
  function setDetailsOpen(open){
   if(open&&detailsToggle.hidden)return;
-  dialog.toggleAttribute('data-details-open',open);
+  if(open===detailsAreOpen&&dialog.open)return;
+  detailsAreOpen=open;
+  if(!open&&details.contains?.(document.activeElement))detailsToggle.focus?.({preventScroll:true});
   detailsToggle.setAttribute('aria-expanded',String(open));
   details.setAttribute('aria-hidden',String(!open));
   details.inert=!open;
+  moveDetails(open);
   if(open){
-   syncProfile();
+   const lobby=window.SintetLobbyProfile;
+   syncDetails(lobby?.provider===provider&&lobby.id===account?.id?lobby:null);
    void refreshActivity();
-   if(dialog.hasAttribute('data-details-open')&&!trackTimer){
+   if(detailsAreOpen&&!trackTimer){
     void refreshProfileTrack();
     trackTimer=setInterval(refreshProfileTrack,1500);
    }
@@ -233,7 +350,7 @@
    if(wasReading&&!trackPending)void window.go?.main?.App?.ProfileCurrentTrack?.(false,'').catch(()=>{});
   }
  }
- detailsToggle.addEventListener('click',()=>setDetailsOpen(!dialog.hasAttribute('data-details-open')));
+ detailsToggle.addEventListener('click',()=>setDetailsOpen(!detailsAreOpen));
  details.querySelector('.account-details-settings').addEventListener('click',()=>settingsLink.click());
 
  function applyProfileTrack(track){
@@ -265,17 +382,17 @@
  }
  async function refreshProfileTrack(){
   const api=window.go?.main?.App;
-  if(!dialog.open||!dialog.hasAttribute('data-details-open')||trackPending||!api?.ProfileCurrentTrack)return;
+  if(!dialog.open||!detailsAreOpen||trackPending||!api?.ProfileCurrentTrack)return;
   const id=account?.id;
   trackPending=true;
   try{
    const track=await api.ProfileCurrentTrack(true,trackDigest);
-   if(dialog.open&&dialog.hasAttribute('data-details-open')&&account?.id===id)applyProfileTrack(track);
+   if(dialog.open&&detailsAreOpen&&account?.id===id)applyProfileTrack(track);
   }catch{
    applyProfileTrack(null);
   }finally{
    trackPending=false;
-   if(!dialog.open||!dialog.hasAttribute('data-details-open'))void api.ProfileCurrentTrack(false,'').catch(()=>{});
+   if(!dialog.open||!detailsAreOpen)void api.ProfileCurrentTrack(false,'').catch(()=>{});
   }
  }
 
@@ -321,11 +438,9 @@
  function renderActivityDetails(totals){
   if(!totals){
    average.hidden=milestoneSection.hidden=true;
-   for(const bar of details.querySelectorAll('[data-activity-bar]'))bar.style.width='0%';
    return;
   }
   const values={minecraft:Math.max(0,Number(totals?.minecraftMs)||0),launcher:Math.max(0,Number(totals?.launcherMs)||0)};
-  const scale=Math.max(1,...Object.values(values));
   const elapsed=registrationDate?(Date.now()-registrationDate.getTime())/dayMs:0;
   average.hidden=elapsed<1;
   if(!average.hidden){
@@ -336,8 +451,6 @@
   milestoneSection.hidden=false;
   const percent=new Intl.NumberFormat(document.documentElement.lang,{style:'percent'});
   for(const [kind,value] of Object.entries(values)){
-   const bar=details.querySelector('[data-activity-bar="'+kind+'"]');
-   bar.style.width=value/scale*100+'%';
    const milestone=details.querySelector('[data-time-milestone="'+kind+'"]');
    const targetHours=timeMilestones.find(hours=>value<hours*hourMs);
    const label=milestone.querySelector('strong');
@@ -356,8 +469,8 @@
    const totals=await window.go?.main?.App?.ProfileActivity(id);
    if(totals&&activityAccount===id){
     const minecraft=formatTime(totals.minecraftMs),launcher=formatTime(totals.launcherMs);
-    for(const node of minecraftTimes)if(node.textContent!==minecraft)node.textContent=minecraft;
-    for(const node of launcherTimes)if(node.textContent!==launcher)node.textContent=launcher;
+    if(minecraftTime.textContent!==minecraft)minecraftTime.textContent=minecraft;
+    if(launcherTime.textContent!==launcher)launcherTime.textContent=launcher;
     renderActivityDetails(totals);
    }
   }catch{}finally{
@@ -422,7 +535,8 @@
   const handle=document.querySelector('#account-handle');
   const candidate=window.SintetLobbyProfile;
   const lobby=candidate?.provider===provider&&(provider!=='sintet'||candidate.id===account?.id)?candidate:null;
-  renderName(document.querySelector('#account-title'),name,lobby);
+  renderName(pixFreeTitle,name,lobby);
+  renderPixFree();
   const username=provider==='sintet'?account?.handle:lobby?.handle;
   handle.hidden=provider==='sintet'?!account?.id:!username;
   handle.textContent=username?'@'+username:'Задать юзернейм на сайте';
@@ -435,7 +549,7 @@
   const statsID=provider==='sintet'?account?.id||'':'';
   detailsToggle.hidden=!statsID;
   if(statsID){
-   if(dialog.hasAttribute('data-details-open'))syncDetails(lobby);
+   if(detailsAreOpen)syncDetails(lobby);
   }
   else setDetailsOpen(false);
   document.querySelector('#account-email').hidden=!statsID;
@@ -444,7 +558,7 @@
   activity.hidden=!statsID;
   if(activityAccount!==statsID){
    activityAccount=statsID;
-   for(const value of [...minecraftTimes,...launcherTimes])value.textContent='–';
+   for(const value of [minecraftTime,launcherTime])value.textContent='–';
    renderActivityDetails(null);
    void refreshActivity();
   }
@@ -562,7 +676,6 @@
  motion.addEventListener('change',syncSpectrum);
  document.addEventListener('visibilitychange',syncSpectrum);
  new MutationObserver(syncSpectrum).observe(appearance,{attributes:true,attributeFilter:['data-profile-wave-off','data-profile-wave-transparent']});
- const stack=document.querySelector('#account-stack');
  if(typeof ResizeObserver==='function'&&typeof dialog.animate==='function'){
   let previousHeight=0;
   let resizeAnimation;
@@ -582,10 +695,8 @@
    const start=resizeAnimation?dialog.offsetHeight:previousHeight;
    previousHeight=target;
 
-   // The avatar strip already animates its own height. Let the dialog follow it.
-   const stackMoving=stack.getAnimations().some(animation=>animation.transitionProperty==='height');
-   const opening=dialog.getAnimations().some(animation=>animation.animationName==='account-profile-fade'&&animation.playState==='running');
-   if(!start||opening||stackMoving||dialog.hasAttribute('data-details-open')||Math.abs(target-start)<2||motion.matches){
+   const opening=dialog.getAnimations().some(animation=>['account-profile-motion-in','account-profile-fade'].includes(animation.animationName)&&animation.playState==='running');
+   if(!start||opening||detailsMotion.length||dialog.hasAttribute('data-details-open')||Math.abs(target-start)<2||motion.matches){
     stopResize();
     return;
    }
@@ -608,11 +719,19 @@
  function close(){
   if(closing)return closing;
   if(!dialog.open)return Promise.resolve();
-  const animation=dialog.getAnimations?.().find(item=>item.animationName==='account-profile-fade');
+  window.SintetPixFreeBadge?.close();
+  // Never freeze the overlapping surfaces during the side reveal.
+  if(detailsMotion.length>1){
+   stopDetailsMotion();
+   dialog.close();
+   return Promise.resolve();
+  }
+  const animation=dialog.getAnimations?.().find(item=>['account-profile-motion-in','account-profile-fade'].includes(item.animationName));
   if(!animation){
    dialog.close();
    return Promise.resolve();
   }
+  for(const motion of detailsMotion)motion.pause();
   animation.reverse();
   closing=animation.finished.catch(()=>{}).then(()=>{
    if(dialog.open)dialog.close();
@@ -622,23 +741,26 @@
   return closing;
  }
  dialog.addEventListener('cancel',event=>{
+  if(event.defaultPrevented)return;
   event.preventDefault();
-  if(stack.classList.contains('expanded'))return;
+  if(dialog.querySelector('#account-stack')?.classList.contains('expanded'))return;
   void close();
  });
  trigger.addEventListener('click',()=>{
   const avatarURL=syncProfile();
   dialog.showModal();
+  void refreshPixFreeStatus();
   void syncAvatarGlow(avatarURL);
   void refreshActivity();
   clearInterval(activityTimer);
   activityTimer=setInterval(refreshActivity,3000);
  });
- dialog.addEventListener('close',()=>{setDetailsOpen(false);requestedAvatar=undefined;clearInterval(activityTimer)});
+ dialog.addEventListener('close',()=>{window.SintetPixFreeBadge?.close();setDetailsOpen(false);requestedAvatar=undefined;clearInterval(activityTimer)});
  if(typeof MutationObserver==='function'){
   new MutationObserver(()=>{
    syncSpectrum();
    if(!dialog.open)return;
+   void refreshPixFreeStatus();
    void window.go?.main?.App?.RefreshProfiles().catch(()=>{});
   }).observe(dialog,{attributes:true,attributeFilter:['open']});
  }
@@ -652,5 +774,5 @@
  window.addEventListener('sintet:badge-catalog',()=>void refreshBadges(true));
  refreshBadges();
  setInterval(()=>{if(!document.hidden)void refreshBadges()},5*60*1000);
- window.SintetAccount={renderAvatar,renderName,close,setAccount(value,source='sintet',error=''){account=value;provider=source;accountError=error;syncProfile()}};syncProfile();
+ window.SintetAccount={renderAvatar,renderName,close,setAccount(value,source='sintet',error=''){account=value;provider=source;accountError=error;syncPixFreeIdentity();syncProfile()}};syncProfile();
 })();

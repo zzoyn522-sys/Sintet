@@ -45,7 +45,10 @@ const (
 	draftMagicV16       = "SLDG"
 	draftMagicV17       = "SLDH"
 	draftMagicV18       = "SLDI"
-	Version             = 18
+	draftMagicV19       = "SLDJ"
+	draftMagicV20       = "SLDK"
+	draftMagicV21       = "SLDL"
+	Version             = 21
 	Extension           = ".sldcfg"
 	headerSize          = 74
 	signatureOffset     = 6
@@ -53,8 +56,9 @@ const (
 	MaxBackground       = 12 << 20
 	MaxBackgroundSource = 150 << 20
 	MaxFont             = 4 << 20
+	MaxMascot           = 8 << 20
 	MaxIcon             = 512 << 10
-	maxPlain            = MaxBackground + MaxFont + MaxIcon + 1024
+	maxPlain            = MaxBackground + MaxFont + MaxIcon + MaxMascot + 1024
 	MaxFile             = headerSize + maxPlain + (64 << 10)
 )
 
@@ -72,6 +76,7 @@ type Package struct {
 	CreatorVersion string
 	FormatVersion  int
 	Settings       Appearance
+	Mascot         []byte // PNG or animated GIF
 	Background     []byte // PNG
 	Font           []byte // TrueType
 	Icon           []byte // PNG
@@ -119,6 +124,12 @@ func MarshalDraft(p Package) ([]byte, error) {
 		magic = draftMagicV17
 	case 18:
 		magic = draftMagicV18
+	case 19:
+		magic = draftMagicV19
+	case 20:
+		magic = draftMagicV20
+	case 21:
+		magic = draftMagicV21
 	}
 	return append([]byte(magic), plain...), nil
 }
@@ -164,6 +175,12 @@ func OpenDraft(data []byte) (Package, error) {
 		return decode(data[4:], 17)
 	case draftMagicV18:
 		return decode(data[4:], 18)
+	case draftMagicV19:
+		return decode(data[4:], 19)
+	case draftMagicV21:
+		return decode(data[4:], 21)
+	case draftMagicV20:
+		return decode(data[4:], 20)
 	default:
 		return Package{}, errors.New("Некорректный черновик оформления")
 	}
@@ -287,6 +304,16 @@ func ValidCreatorVersion(value string) bool { return creatorVersionPattern.Match
 
 func packageVersion(p Package) int {
 	settings, defaults := p.Settings, Default()
+	speeds := settings.MascotAnimationSpeeds
+	if settings.HomeMascot == "custom" || presetIndex(mascotAnimations[:], settings.MascotAnimation) >= 4 || speeds.Hop != 100 || speeds.Float != 100 || speeds.Look != 100 || speeds.Stretch != 100 {
+		return 21
+	}
+	if settings.MascotAnimationSpeeds != defaults.MascotAnimationSpeeds {
+		return 20
+	}
+	if settings.HomeMascot != defaults.HomeMascot || settings.MascotAnimation != defaults.MascotAnimation {
+		return 19
+	}
 	if settings.ParticlesSnow || settings.SnowSway != defaults.SnowSway {
 		return 18
 	}
@@ -491,6 +518,22 @@ func encode(p Package, version int) ([]byte, error) {
 		}
 		out = append(out, snow, byte(p.Settings.SnowSway))
 	}
+	if version >= 19 {
+		out = append(out, byte(presetIndex(homeMascots[:], p.Settings.HomeMascot)), byte(presetIndex(mascotAnimations[:], p.Settings.MascotAnimation)))
+	}
+	if version >= 20 {
+		speeds := mascotSpeedValues(&p.Settings.MascotAnimationSpeeds)
+		if version == 20 {
+			speeds = speeds[:4]
+		}
+		for _, speed := range speeds {
+			out = append(out, byte(*speed))
+		}
+	}
+	if version >= 21 {
+		out = binary.BigEndian.AppendUint32(out, uint32(len(p.Mascot)))
+		out = append(out, p.Mascot...)
+	}
 	return out, nil
 }
 
@@ -690,6 +733,27 @@ func decode(data []byte, version int) (Package, error) {
 			d.bad = true
 		}
 	}
+	if version >= 19 {
+		if raw := d.take(2); raw != nil && int(raw[0]) < len(homeMascots) && int(raw[1]) < len(mascotAnimations) && (version >= 21 || raw[0] < 7 && raw[1] < 4) {
+			p.Settings.HomeMascot, p.Settings.MascotAnimation = homeMascots[raw[0]], mascotAnimations[raw[1]]
+		} else {
+			d.bad = true
+		}
+	}
+	if version >= 20 {
+		speeds := mascotSpeedValues(&p.Settings.MascotAnimationSpeeds)
+		if version == 20 {
+			speeds = speeds[:4]
+		}
+		if raw := d.take(len(speeds)); raw != nil {
+			for i, speed := range speeds {
+				*speed = int(raw[i])
+			}
+		}
+	}
+	if version >= 21 {
+		p.Mascot = d.asset(MaxMascot)
+	}
 	p.Settings = p.Settings.WithSupportedFont()
 	if d.bad || len(d.data) != 0 || version < 7 && p.Settings.BackgroundSaturation > 180 {
 		return Package{}, errFormat
@@ -705,6 +769,16 @@ func validate(p Package) error {
 		return errFormat
 	}
 	settings := p.Settings
+	if settings.MascotFile != "" || (settings.HomeMascot == "custom") != (len(p.Mascot) > 0) {
+		return errSettings
+	}
+	if len(p.Mascot) > 0 {
+		ext, err := MascotExtension(p.Mascot)
+		if err != nil {
+			return err
+		}
+		settings.MascotFile = "00000000000000000000000000000000" + ext
+	}
 	if !ValidName(p.Name) || settings.Background != "" || settings.FontFile != "" || (settings.Font == "custom") != (len(p.Font) != 0) {
 		return errSettings
 	}

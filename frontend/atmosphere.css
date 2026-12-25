@@ -18,19 +18,6 @@ html{background:#090909}body{isolation:isolate}body::before{display:none}.titleb
   initial-value: #a65b76;
 }
 
-body {
-  transition: --glow-start .72s ease, --glow-middle .72s ease, --glow-end .72s ease;
-}
-body:has(.nav.active[data-page="settings"]) {
-  --glow-start: #526db2;
-  --glow-middle: #3b9aab;
-  --glow-end: #7869bc;
-}
-body:has(.nav.active[data-page="workshop"]) {
-  --glow-start: #a76a5d;
-  --glow-middle: #965abd;
-  --glow-end: #5b6ab5;
-}
 html:not([data-profile-gradient-off]) #account-dialog[open] :is(#account-profile-card,#account-details-card) {
   --glow-start: var(--avatar-glow-start,#a167b5);
   --glow-middle: var(--avatar-glow-middle,#9c5fb3);
@@ -45,5 +32,5 @@ html:not([data-profile-gradient-off]) #account-dialog[open] :is(#account-profile
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body, html:not([data-profile-gradient-off]) #account-dialog[open] :is(#account-profile-card,#account-details-card) {transition: none}
+  html:not([data-profile-gradient-off]) #account-dialog[open] :is(#account-profile-card,#account-details-card) {transition: none}
 }

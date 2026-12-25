@@ -19,13 +19,13 @@ import (
 )
 
 func TestLauncherInvitationRetriesSignalingAndKeepsErrorShort(t *testing.T) {
-	const shortError = "Не удалось подключиться. Попробуйте ещё раз."
+	const shortError = "сервис Sintet ID временно недоступен"
 	const trace = "WebRTC закрыт: ICE=failed, DTLS=failed | trace=checking;failed"
-	if message := playerFacingSocialError(fmt.Errorf("%w: %s", errDirectTunnel, trace)); message != shortError {
+	if message := playerFacingSocialError(fmt.Errorf("%w: %s", errDirectTunnel, trace)); message != "Не удалось подключиться. Попробуйте ещё раз." {
 		t.Fatalf("WebRTC diagnostic shown to the player: %q", message)
 	}
 
-	var accepted, joins, leaves atomic.Int32
+	var accepted, joins, retries, leaves atomic.Int32
 	account := identity.Account{ID: "ba815a63-4176-45db-8e70-12e3801c1207", Username: "Fixture"}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/launcher/token" {
@@ -41,6 +41,13 @@ func TestLauncherInvitationRetriesSignalingAndKeepsErrorShort(t *testing.T) {
 		case "room-join":
 			peer := fmt.Sprint(joins.Add(1))
 			json.NewEncoder(w).Encode(map[string]any{"room": socialRoom{Code: "123456", Host: "host"}, "peer": socialPeer{ID: peer}})
+		case "room-reconnect":
+			retries.Add(1)
+			if body["code"] != "123456" || body["peer"] != "1" {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			json.NewEncoder(w).Encode(map[string]any{"room": socialRoom{Code: "123456", Host: "host"}, "peer": socialPeer{ID: "2"}})
 		case "signal":
 			w.WriteHeader(http.StatusServiceUnavailable)
 		case "peer-leave":
@@ -64,11 +71,13 @@ func TestLauncherInvitationRetriesSignalingAndKeepsErrorShort(t *testing.T) {
 	app.profiles.slots = []*profileSlot{{profileRecord: profileRecord{Key: "fixture", Provider: "sintet"}, sintet: client}}
 	app.profiles.active = "fixture"
 	app.social = newSocialManager(app, ctx)
+	app.social.identity()
+	app.social.state.ResumeLobby = true
 	if err := app.FriendsAction("invite-accept", "invite"); err == nil || err.Error() != shortError {
 		t.Fatalf("unexpected invitation error: %v", err)
 	}
-	if accepted.Load() != 1 || joins.Load() != 2 || leaves.Load() != 0 {
-		t.Fatalf("accepts=%d joins=%d leaves=%d", accepted.Load(), joins.Load(), leaves.Load())
+	if accepted.Load() != 1 || joins.Load() != 1 || retries.Load() != 1 || leaves.Load() != 0 {
+		t.Fatalf("accepts=%d joins=%d retries=%d leaves=%d", accepted.Load(), joins.Load(), retries.Load(), leaves.Load())
 	}
 	state := app.FriendsState()
 	if state.Busy || state.JoinAttempt != 0 || state.Error != shortError || state.LocalPort != 0 {
@@ -93,7 +102,11 @@ func TestSocialNetworkInterruptionPreservesLobbyAndRecovers(t *testing.T) {
 			w.WriteHeader(503)
 			return
 		}
-		json.NewEncoder(w).Encode(socialRemote{Room: room, Peers: []socialPeer{{ID: "guest"}}, Friends: []socialFriend{{ID: "friendship", Status: "accepted", Account: &socialAccount{ID: id, Username: "Fixture"}}}})
+		json.NewEncoder(w).Encode(socialRemote{
+			Room: room, ResumeLobby: true,
+			Peers:   []socialPeer{{ID: "other-peer", Guest: "another-guest"}, {ID: "guest", Guest: id}},
+			Friends: []socialFriend{{ID: "friendship", Status: "accepted", Account: &socialAccount{ID: id, Username: "Fixture"}}},
+		})
 	}))
 	defer server.Close()
 	client := identity.New(server.URL, filepath.Join(t.TempDir(), "session.dpapi"))
@@ -129,6 +142,13 @@ func TestSocialNetworkInterruptionPreservesLobbyAndRecovers(t *testing.T) {
 	m.refresh()
 	if m.state.Reconnecting || m.state.Error != "" || m.syncFailures != 0 || m.state.LocalPort != 54321 || m.state.Room == nil || len(m.peers) != 1 {
 		t.Fatal("successful refresh did not recover without dropping P2P", m.state)
+	}
+	restarted := newSocialManager(&App{}, t.Context())
+	restarted.client, restarted.account = client, id
+	restarted.refresh()
+	recovery := restarted.guestRecoveryLocked()
+	if recovery.peer != "guest" || recovery.code != room.Code || !recovery.guarded {
+		t.Fatalf("lost the server's guest membership after restart: %+v", recovery)
 	}
 }
 

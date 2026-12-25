@@ -151,6 +151,27 @@ func TestRichPresenceClearsServerOnReturnToMenu(t *testing.T) {
 	}
 }
 
+func TestBridgeLANPortUsesOnlyValidSingleplayerSamples(t *testing.T) {
+	m := &socialManager{}
+	headers := http.Header{"X-Sintet-World": {"1"}, "X-Sintet-Activity": {"singleplayer"}}
+	for _, sample := range []struct {
+		port string
+		want int
+	}{{"59294", 59294}, {"0", 0}, {"", -1}, {"65536", -1}} {
+		headers.Set("X-Sintet-LAN-Port", sample.port)
+		m.observeBridgeActivity(headers)
+		if m.bridgeLANPort != sample.want {
+			t.Fatalf("LAN sample %q produced %d, want %d", sample.port, m.bridgeLANPort, sample.want)
+		}
+	}
+	headers.Set("X-Sintet-LAN-Port", "59294")
+	headers.Set("X-Sintet-Activity", "multiplayer")
+	m.observeBridgeActivity(headers)
+	if m.bridgeLANPort != -1 {
+		t.Fatal("a remote server was treated as LAN")
+	}
+}
+
 func TestRichPresenceLogFallbackRequiresConnection(t *testing.T) {
 	m := &socialManager{}
 	m.observeGameLog([]byte("[Render thread/INFO]: [CHAT] Connecting to fake.minecraft.net, 25565\n"))

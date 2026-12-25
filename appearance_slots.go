@@ -64,7 +64,7 @@ func decodeAppearanceSlots(data []byte) []AppearanceSlot {
 	for i, record := range records {
 		settings := savedAppearanceDefaults()
 		if validSlotName(record.Name) && len(record.Settings) > 0 && record.Settings[0] == '{' &&
-			json.Unmarshal(record.Settings, &settings) == nil {
+			readStoredAppearanceJSON(record.Settings, &settings) == nil {
 			settings, _ = restoreLegacyAppearance(settings)
 			if !settings.Valid() {
 				continue
@@ -96,7 +96,7 @@ func readAppearanceLibrary(path string) AppearanceLibrary {
 	document := appearanceStorage{Appearance: savedAppearanceDefaults()}
 	var wasDefault bool
 	if data, err := readLimitedFile(path, 256<<10); err == nil {
-		if json.Unmarshal(data, &document) == nil {
+		if readStoredAppearanceJSON(data, &document) == nil {
 			document.Appearance, wasDefault = restoreLegacyAppearance(document.Appearance)
 			if document.Appearance.Valid() {
 				result.Current = document.Appearance
@@ -273,6 +273,9 @@ func (a *App) checkAppearanceAssets(settings Appearance) error {
 		info, err := os.Stat(filepath.Join(a.backgroundDir, name))
 		return err == nil && info.Mode().IsRegular()
 	}
+	if !available(settings.MascotFile) {
+		return errors.New("Выбери PNG или GIF для маскота.")
+	}
 	if !available(settings.Background) {
 		return errors.New("Выбери файл фона заново.")
 	}
@@ -297,9 +300,11 @@ func (a *App) commitAppearance(current Appearance, slots []AppearanceSlot, activ
 	}
 	previous, previousSlots := a.appearance, a.appearanceSlots
 	a.appearance, a.appearanceSlots, a.appearanceActive = current, slots, active
+	a.removeUnusedAppearanceAsset(previous.MascotFile)
 	a.removeUnusedAppearanceAsset(previous.Background)
 	a.removeUnusedAppearanceAsset(previous.FontFile)
 	for _, slot := range previousSlots {
+		a.removeUnusedAppearanceAsset(slot.Settings.MascotFile)
 		a.removeUnusedAppearanceAsset(slot.Settings.Background)
 		a.removeUnusedAppearanceAsset(slot.Settings.FontFile)
 		a.removeUnusedAppearanceIcon(slot.Icon)
@@ -310,11 +315,11 @@ func (a *App) commitAppearance(current Appearance, slots []AppearanceSlot, activ
 
 // appearanceAssetAvailable and removeUnusedAppearanceAsset require appearanceMu.
 func (a *App) appearanceAssetAvailable(name string) bool {
-	if name == a.draftBackground || name == a.appearance.Background || name == a.draftFont || name == a.appearance.FontFile {
+	if name == a.draftMascot || name == a.appearance.MascotFile || name == a.draftBackground || name == a.appearance.Background || name == a.draftFont || name == a.appearance.FontFile {
 		return true
 	}
 	for _, slot := range a.appearanceSlots {
-		if slot.Settings.Background == name || slot.Settings.FontFile == name {
+		if slot.Settings.MascotFile == name || slot.Settings.Background == name || slot.Settings.FontFile == name {
 			return true
 		}
 	}

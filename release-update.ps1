@@ -4,10 +4,21 @@ param(
   [switch]$Publish,
   [switch]$BuildInstaller,
   [switch]$ReuseComponents,
+  [switch]$LauncherRevolution,
+  [switch]$HolidayUpdate,
+  [string]$WireVersion,
   [string]$SiteRoot,
   [string]$DevAccountId
 )
 $ErrorActionPreference='Stop'
+$revisionArgs=@()
+if($WireVersion){
+  if($Channel -ne 'beta' -or $Version -notmatch '^1\.1\.(0|[1-9][0-9]*)\.[1-9][0-9]*$' -or $WireVersion -notmatch '^1\.1\.(0|[1-9][0-9]*)$'){throw 'A wire version requires a four-component public BETA revision.'}
+  if($LauncherRevolution -or $HolidayUpdate -or $BuildInstaller){throw 'A compatibility BETA revision cannot replay the campaign or generate a standalone installer.'}
+  $revisionArgs=@('-release-version',$Version)
+}else{$WireVersion=$Version}
+if($LauncherRevolution -and ($Channel -ne 'beta' -or $Version -ne '1.1.26')){throw 'LauncherRevolution is only for the official 1.1.26 BETA.'}
+if($HolidayUpdate -and ($Channel -ne 'stable' -or $Version -ne '1.1.28')){throw 'HolidayUpdate is only for the official 1.1.28 STABLE.'}
 $root=$PSScriptRoot
 if (!$SiteRoot) { $SiteRoot=Join-Path (Split-Path $root -Parent) 'sintet-id' }
 $SiteRoot=[IO.Path]::GetFullPath($SiteRoot)
@@ -19,7 +30,7 @@ $key=Join-Path $env:USERPROFILE ('.sintet-release/'+$keyName)
 $channelFlag=if($Channel -eq 'stable'){''}else{$Channel}
 $channelArgs=@()
 if($channelFlag){$channelArgs=@('-channel',$channelFlag)}
-$buildVersion=& $go run .\cmd\update-release -build-for $Version @channelArgs
+$buildVersion=& $go run .\cmd\update-release -build-for $WireVersion @channelArgs
 if($LASTEXITCODE -ne 0){throw 'Invalid release version.'}
 if($BuildInstaller -and $Channel -in @('test','dev')){throw 'The public installer requires a public release.'}
 if(-not(Test-Path -LiteralPath $key)){
@@ -63,22 +74,19 @@ if(-not $ReuseComponents){
 if($Channel -ne 'dev') { & (Join-Path $root 'updater\build.ps1') -Version $Version -UpdatePublicKey $public }
 elseif (!(Test-Path -LiteralPath 'updater/Sintet-Update.exe')) { & (Join-Path $root 'updater\build.ps1') -Version $Version }
 $launcher=Join-Path $release "Sintet-$buildVersion.exe"
-$ldflags="-s -w -H windowsgui -X main.launcherVersion=$buildVersion -X main.launcherDisplayVersion=$Version -X main.updatePublicKeyHex=$public -X main.defaultIdentityURL=https://sintet.xyz"
+$ldflags="-s -w -H windowsgui -X main.launcherVersion=$buildVersion -X main.launcherDisplayVersion=$WireVersion -X main.updatePublicKeyHex=$public -X main.defaultIdentityURL=https://sintet.xyz"
 if($channelFlag){$ldflags+=" -X main.launcherChannel=$channelFlag"}
+if($revisionArgs.Count){$ldflags+=" -X main.launcherPublicVersion=$Version"}
+if($LauncherRevolution){$ldflags+=" -X main.launcherRevolutionBuild=$buildVersion"}
+if($HolidayUpdate){$ldflags+=" -X main.holidayUpdateBuild=$buildVersion"}
 if($Channel -eq 'dev') { $ldflags=$ldflags.Replace(" -X main.updatePublicKeyHex=$public",'') }
 & $go build -trimpath -tags desktop,production -ldflags $ldflags -o $launcher .
 if($LASTEXITCODE -ne 0){throw 'Launcher build failed.'}
 $manifest=Join-Path $release "$Channel-$Version.json"
-& $go run .\cmd\update-release -key $key -version $buildVersion -display-version $Version -exe $launcher -manifest $manifest @channelArgs
+& $go run .\cmd\update-release -key $key -version $buildVersion -display-version $WireVersion -exe $launcher -manifest $manifest @channelArgs @revisionArgs
 if($LASTEXITCODE -ne 0){throw 'Manifest signing failed.'}
 & $go run .\cmd\update-release -key $key -verify $manifest
 if($LASTEXITCODE -ne 0){throw 'Manifest signature check failed.'}
-$officialManifest=$null
-if($Channel -eq 'beta'){
-  $officialManifest=Join-Path $release "official-$Version.json"
-  & $go run .\cmd\update-release -key $key -version $buildVersion -display-version $Version -exe $launcher -manifest $officialManifest -channel beta -legacy-official-beta
-  if($LASTEXITCODE -ne 0){throw 'Official compatibility manifest signing failed.'}
-}
 if($BuildInstaller){
   Copy-Item -LiteralPath $launcher -Destination (Join-Path $root 'installer\resources\Sintet-launcher.exe') -Force
   & (Join-Path $root 'installer\build.ps1') -SkipLauncherBuild -Version $Version -Channel $Channel -UpdatePublicKey $public
@@ -89,7 +97,6 @@ if($Publish){
   $guard=Join-Path $release "$Channel-$Version.guard.json"
   $rollout=@("--$Channel",$manifest,'--guard',$guard)
   if($Channel -eq 'test'){$rollout+=@('--testers','true')}
-  if($officialManifest){$rollout+=@('--official-compat',$officialManifest)}
   Push-Location $site
   try{
     if($Channel -eq 'dev') {
@@ -106,6 +113,5 @@ if($Publish){
   if ($LASTEXITCODE -ne 0) { throw "Release is live. To retry GitHub sync without republishing, run: git push --atomic origin $($releaseRefs -join ' ')" }
 }
 $artifacts=@($launcher,$manifest)
-if($officialManifest){$artifacts+=$officialManifest}
 if($BuildInstaller){$artifacts+=Join-Path $root 'Release\Sintet-Setup.exe'}
 Get-Item -LiteralPath $artifacts | Select-Object FullName,Length,LastWriteTime

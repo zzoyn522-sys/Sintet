@@ -46,28 +46,13 @@ func TestIndependentReleaseBranches(t *testing.T) {
 			t.Errorf("update blocked: %v", transition)
 		}
 	}
-	for _, scenario := range []struct {
-		current, channel string
-		officialOnly     bool
-		want             updatePayload
-	}{
-		{official.Version, "", false, preview},
-		{preview.Version, "test", true, official},
-	} {
-		got := selectUpdate(official, preview, scenario.current, scenario.channel, scenario.officialOnly)
-		if got.Version != scenario.want.Version || !updateAvailable(got, scenario.current, scenario.channel, scenario.officialOnly) {
-			t.Fatalf("branch switch failed: %+v -> %+v", scenario, got)
-		}
+	if installableUpdateChannel(official) != "stable" || installableUpdateChannel(beta) != "beta" || installableUpdateChannel(preview) != "test" {
+		t.Fatal("release channel lost its signed classification")
 	}
-	if got := selectUpdate(beta, preview, preview.Version, "test", true); got.Version != beta.Version {
-		t.Fatal("public channel selected a TEST build")
-	}
-	if !updateAvailable(beta, preview.Version, "test", true) ||
-		updateAvailable(beta, preview.Version, "test", false) {
-		t.Fatal("switching from TEST to official updates should allow a public BETA")
-	}
-	if got := selectUpdate(official, updatePayload{}, preview.Version, "test", false); got.Version != preview.Version {
-		t.Fatal("TEST unexpectedly downloaded a public upgrade")
+	if !canReturnToStable(official, preview.Version, "test", "stable") ||
+		canReturnToStable(beta, preview.Version, "test", "stable") ||
+		canReturnToStable(official, preview.Version, "stable", "stable") {
+		t.Fatal("invalid stable rollback policy")
 	}
 	for _, invalid := range [][2]string{{"1.1.0", "test"}, {"0.1.0", ""}, {"0.1.0", "beta"}, {"1.2.0", ""}, {"0.01.0", "test"}} {
 		if _, err := releaseversion.Build(invalid[0], invalid[1]); err == nil {
@@ -77,23 +62,6 @@ func TestIndependentReleaseBranches(t *testing.T) {
 	preview.DisplayVersion = "0.1.1"
 	if validUpdatePayload(preview) {
 		t.Fatal("accepted a label that identifies a different TEST build")
-	}
-}
-
-func TestTesterChannelSelection(t *testing.T) {
-	official := updatePayload{Version: "1.10.1.0"}
-	test := updatePayload{Version: "1.10.1.1", Channel: "test"}
-	if result := selectUpdate(official, test, official.Version, "", false); result.Version != test.Version {
-		t.Fatal("eligible stable installation must receive TEST")
-	}
-	if result := selectUpdate(official, test, official.Version, "", true); result.Version != official.Version || result.Channel != "" {
-		t.Fatal("official-only preference must exclude TEST")
-	}
-	if result := selectUpdate(official, test, "1.10.1.2", "test", false); result.Version != "1.10.1.2" {
-		t.Fatal("TEST must not automatically downgrade")
-	}
-	if result := selectUpdate(official, test, test.Version, "test", true); result.Version != official.Version {
-		t.Fatal("official-only preference must expose the signed official rollback target")
 	}
 }
 

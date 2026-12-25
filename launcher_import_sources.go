@@ -25,6 +25,8 @@ type launcherImportSource struct {
 	Loader        string `json:"loader"`
 	LoaderVersion string `json:"loaderVersion"`
 	Folder        string `json:"folder"`
+	VersionOnly   bool   `json:"versionOnly,omitempty"`
+	profileKey    string
 	icon          string
 	used          time.Time
 }
@@ -129,7 +131,7 @@ func importChildren(path string) []os.DirEntry {
 		return nil
 	}
 	defer dir.Close()
-	entries, _ := dir.ReadDir(512)
+	entries, _ := dir.ReadDir(-1)
 	return entries
 }
 
@@ -155,16 +157,20 @@ func detectLauncherImports(roaming, home, documents, selected, target string) []
 	var candidates []launcherImportSource
 	seen := map[string]bool{}
 	add := func(source launcherImportSource) {
-		if len(candidates) >= 250 || !importGameID.MatchString(source.Game) || source.Loader == "" || !safeImportDir(source.Folder) ||
+		if !importGameID.MatchString(source.Game) || source.Loader == "" || !safeImportDir(source.Folder) ||
 			pathWithin(target, source.Folder) {
 			return
 		}
 		folder := strings.ToLower(filepath.Clean(source.Folder))
-		if seen[folder] {
+		key := folder
+		if source.profileKey != "" {
+			key += "\x00" + source.profileKey
+		}
+		if seen[key] {
 			return
 		}
-		seen[folder] = true
-		source.ID = fmt.Sprintf("%x", sha256.Sum256([]byte(folder)))
+		seen[key] = true
+		source.ID = fmt.Sprintf("%x", sha256.Sum256([]byte(key)))
 		source.Name = importName(source.Name, "Minecraft "+source.Game)
 		candidates = append(candidates, source)
 	}
@@ -256,7 +262,15 @@ func detectLauncherImports(roaming, home, documents, selected, target string) []
 				}
 			}
 		}
-		addMinecraftImports(selected, minecraftImportBrand(selected, roaming), add, true)
+		minecraft := selected
+		if strings.EqualFold(filepath.Base(selected), "versions") {
+			minecraft = filepath.Dir(selected)
+		}
+		addMinecraftImports(minecraft, minecraftImportBrand(minecraft, roaming), add, true)
+		for _, name := range []string{".minecraft", "minecraft"} {
+			folder := filepath.Join(selected, name)
+			addMinecraftImports(folder, minecraftImportBrand(folder, roaming), add, false)
+		}
 	} else {
 		scanPrism(filepath.Join(roaming, "PrismLauncher"))
 		scanPrism(filepath.Join(home, "scoop", "persist", "prismlauncher"))
@@ -456,8 +470,8 @@ func addMinecraftImports(dir, kind string, add func(launcherImportSource), manua
 		return
 	}
 	type version struct {
-		game, kind, loader string
-		used               time.Time
+		id, game, kind, loader string
+		used                   time.Time
 	}
 	versions := map[string]version{}
 	if manual {
@@ -476,49 +490,83 @@ func addMinecraftImports(dir, kind string, add func(launcherImportSource), manua
 		if loader == "" || !importGameID.MatchString(game) {
 			continue
 		}
-		versions[id] = version{game, loader, loaderVersion, used}
-		if hasImportContent(folder) {
-			add(launcherImportSource{Launcher: kind, Name: id, Game: game, Loader: loader, LoaderVersion: loaderVersion, Folder: folder, used: used})
-		}
+		versions[id] = version{id, game, loader, loaderVersion, used}
 	}
 	byVersion := func(id string) version {
 		if v, ok := versions[id]; ok {
 			return v
 		}
 		game, loader, loaderVersion := importVersion(id, "")
-		return version{game, loader, loaderVersion, time.Time{}}
+		return version{id, game, loader, loaderVersion, time.Time{}}
 	}
-	var profiles struct {
-		Profiles map[string]struct {
-			Name, GameDir, LastVersionID string
-			LastUsed                     time.Time
-		}
-	}
-	readImportJSON(filepath.Join(dir, "launcher_profiles.json"), &profiles)
-	readImportJSON(filepath.Join(dir, "launcher_profiles_microsoft_store.json"), &profiles)
 	profileCandidates := []launcherImportSource{}
-	for _, profile := range profiles.Profiles {
-		v := byVersion(profile.LastVersionID)
-		path := profile.GameDir
-		if path == "" {
-			path = dir
+	importedVersion := map[string]bool{}
+	profileIDs := map[string]bool{}
+	for _, filename := range []string{"launcher_profiles.json", "launcher_profiles_microsoft_store.json", "TLauncherProfiles.json"} {
+		var profiles struct {
+			Profiles map[string]struct {
+				Name, GameDir, LastVersionID string
+				LastUsed                     time.Time
+			}
 		}
-		if v.kind != "" && (hasImportContent(path) || manual || !strings.EqualFold(path, dir)) {
-			profileCandidates = append(profileCandidates, launcherImportSource{Launcher: kind, Name: profile.Name, Game: v.game, Loader: v.kind, LoaderVersion: v.loader, Folder: path, used: profile.LastUsed})
+		if !readImportJSON(filepath.Join(dir, filename), &profiles) {
+			continue
+		}
+		for id, profile := range profiles.Profiles {
+			v := byVersion(profile.LastVersionID)
+			path := dir
+			if profile.GameDir != "" {
+				path = profile.GameDir
+				if !filepath.IsAbs(path) {
+					path = filepath.Join(dir, path)
+				}
+			}
+			path = filepath.Clean(path)
+			if profileIDs[id] || v.kind == "" || !safeImportDir(path) {
+				continue
+			}
+			profileIDs[id] = true
+			if strings.EqualFold(path, filepath.Join(versionsDir, v.id)) || strings.EqualFold(path, dir) && !hasImportContent(filepath.Join(versionsDir, v.id)) {
+				importedVersion[v.id] = true
+			}
+			profileCandidates = append(profileCandidates, launcherImportSource{Launcher: kind, Name: profile.Name, Game: v.game, Loader: v.kind, LoaderVersion: v.loader, Folder: path, used: profile.LastUsed, profileKey: id})
 		}
 	}
-	sort.SliceStable(profileCandidates, func(i, j int) bool { return profileCandidates[i].used.After(profileCandidates[j].used) })
+	sort.Slice(profileCandidates, func(i, j int) bool {
+		a, b := profileCandidates[i], profileCandidates[j]
+		if a.used.Equal(b.used) {
+			return a.profileKey < b.profileKey
+		}
+		return a.used.After(b.used)
+	})
+	profileFolders := map[string]bool{}
 	for _, profile := range profileCandidates {
+		folder := strings.ToLower(filepath.Clean(profile.Folder))
+		if profileFolders[folder] {
+			profile.VersionOnly = true
+		} else {
+			// Keep the first profile's old folder-based ID for existing imports.
+			profileFolders[folder] = true
+			profile.profileKey = ""
+		}
 		add(profile)
 	}
 	sorted := make([]version, 0, len(versions))
 	for _, v := range versions {
 		sorted = append(sorted, v)
 	}
-	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].used.After(sorted[j].used) })
-	if len(sorted) > 0 && (hasImportContent(dir) || manual) {
+	sort.Slice(sorted, func(i, j int) bool {
+		if sorted[i].used.Equal(sorted[j].used) {
+			return sorted[i].id < sorted[j].id
+		}
+		return sorted[i].used.After(sorted[j].used)
+	})
+	if len(sorted) > 0 && !profileFolders[strings.ToLower(filepath.Clean(dir))] && hasImportContent(dir) {
 		v := sorted[0]
 		add(launcherImportSource{Launcher: kind, Game: v.game, Loader: v.kind, LoaderVersion: v.loader, Folder: dir, used: v.used})
+		if !hasImportContent(filepath.Join(versionsDir, v.id)) {
+			importedVersion[v.id] = true
+		}
 	}
 	for _, entry := range importChildren(filepath.Join(dir, "home")) {
 		path := filepath.Join(dir, "home", entry.Name())
@@ -533,10 +581,17 @@ func addMinecraftImports(dir, kind string, add func(launcherImportSource), manua
 				minor, _, _ := strings.Cut(rest, ".")
 				family = major + "." + minor
 			}
-			if label == v.game || label == family && v.kind == "vanilla" || label == v.kind+"-"+family || label == v.kind+"-"+v.game {
+			if label == strings.ToLower(v.id) || label == v.game || label == family && v.kind == "vanilla" || label == v.kind+"-"+family || label == v.kind+"-"+v.game {
 				add(launcherImportSource{Launcher: kind, Name: entry.Name(), Game: v.game, Loader: v.kind, LoaderVersion: v.loader, Folder: path, used: v.used})
+				importedVersion[v.id] = true
 				break
 			}
+		}
+	}
+	for _, v := range sorted {
+		folder := filepath.Join(versionsDir, v.id)
+		if !importedVersion[v.id] {
+			add(launcherImportSource{Launcher: kind, Name: v.id, Game: v.game, Loader: v.kind, LoaderVersion: v.loader, Folder: folder, used: v.used, VersionOnly: !hasImportContent(folder)})
 		}
 	}
 }
@@ -545,10 +600,15 @@ func hasImportContent(dir string) bool {
 	if !safeImportDir(dir) {
 		return false
 	}
-	for _, name := range []string{"mods", "saves", "resourcepacks", "shaderpacks", "config"} {
+	for _, name := range importFolders {
 		if len(importChildren(filepath.Join(dir, name))) != 0 {
 			return true
 		}
 	}
-	return regularImportFile(filepath.Join(dir, "servers.dat"))
+	for _, name := range importRootFiles {
+		if regularImportFile(filepath.Join(dir, name)) {
+			return true
+		}
+	}
+	return false
 }

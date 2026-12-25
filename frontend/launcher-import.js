@@ -64,7 +64,7 @@
     checkbox.onchange=()=>{if(checkbox.checked)selected.add(entry.id);else selected.delete(entry.id);updateActions()};
     const info=node('span','import-instance-info');
     const title=node('strong','',entry.name);title.dataset.noTranslate='';
-    const subtitle=node('small','',[entry.game,loaderNames[entry.loader],entry.loaderVersion].filter(Boolean).join(' · '));
+    const subtitle=node('small','',[entry.game,loaderNames[entry.loader],entry.loaderVersion,entry.versionOnly?t('Только версия'):''].filter(Boolean).join(' · '));
     info.append(title,subtitle);row.append(checkbox,info);row.title=entry.folder;row.dataset.noTranslate='';section.append(row);
    }
    list.append(section);

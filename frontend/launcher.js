@@ -18,6 +18,26 @@
  const profileID=p=>p.id|| (p.loader==='vanilla'?p.base:`${p.loader}-${p.loaderVersion}-${p.base}`);
  window.SintetLauncher = {
   get profileID() {return selected ? profileID(selected) : ''},
+  get catalogContext() {return selected?.base?{game:selected.base,loader:selected.loader==='vanilla'?'':selected.loader}:null},
+  pixProfile(){return selected?{id:profileID(selected),name:selected.name||selected.base,
+   game:selected.base,loader:selected.loader,installed:installed(selected)}:null},
+  async selectPixProfile(id,isCurrent){
+   if(!api||busy||running||resolving)return false;
+   await refreshInstalled();
+   const entry=installs.find(item=>profileID(item)===id);
+   if(!entry||!isCurrent()||busy||running||resolving)return false;
+   await choose(entry);
+   return selected&&profileID(selected)===id;
+  },
+  playInstalled(){
+   if(!api||!installed(selected)||q('#play').disabled)return false;
+   void launchGame();
+   return true;
+  },
+  async verifyPixLaunch(){
+   if(!api||!installed(selected)||q('#play').disabled)return false;
+   return await launchGame()===true;
+  },
   playServer:address=>launchGame(address)
  };
  let memoryRequest = 0;
@@ -34,8 +54,59 @@
  const installed=p=>!!p&&installs.some(item=>item.id===profileID(p));
  const canDeleteVersion=()=>!!api&&installed(selected)&&!isBuild(selected)&&!busy&&!running&&!resolving&&!deletingVersion&&!window.Sintedot.active();
  function setControlFlag(control,flag,value){if(control[flag]!==value)control[flag]=value}
+ const quickBuilds = q('#rail-list');
+ const buildsSection=quickBuilds.closest('.rail-builds');
+ const buildsToggle=q('#rail-builds-toggle');
+ const collapsedKey='sintet.rail.buildsCollapsed';
+ function collapseBuilds(collapsed){
+  buildsToggle.setAttribute('aria-expanded',String(!collapsed));
+  quickBuilds.inert=collapsed;
+ }
+ try{collapseBuilds(localStorage.getItem(collapsedKey)==='1')}catch{}
+ buildsToggle.addEventListener('click',()=>{
+  const collapsed=buildsToggle.getAttribute('aria-expanded')==='true';
+  collapseBuilds(collapsed);
+  try{localStorage.setItem(collapsedKey,collapsed?'1':'0')}catch{}
+ });
+ let renderedInstalls,activeBuild,buildsLocked;
+ function renderBuildShortcuts() {
+  const locked=busy||running||resolving||copyingVersion||launchPending||window.Sintedot.active();
+  if(renderedInstalls===installs&&activeBuild===selected?.id&&buildsLocked===locked)return;
+  if(renderedInstalls!==installs){
+   renderedInstalls=installs;
+   const builds=installs.filter(isBuild);
+   buildsSection.hidden=!builds.length;
+   quickBuilds.replaceChildren(...builds.map(p=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.build=p.id;
+    button.dataset.noTranslate='';
+    const icon=document.createElement('span');
+    icon.className='version-build-icon';
+    window.SintetBuildIcon.render(icon,p.icon||'grass');
+    const name=document.createElement('span');
+    name.textContent=p.name||p.base;
+    button.append(icon,name);
+    button.onclick=()=>{
+     const current=installs.find(v=>v.id===p.id);
+     if(!current||button.disabled)return;
+     document.querySelector('.nav[data-page=home]').click();
+     void choose(current);
+    };
+    return button;
+   }));
+  }
+  activeBuild=selected?.id;
+  buildsLocked=locked;
+  for(const button of quickBuilds.children){
+   const active=button.dataset.build===selected?.id;
+   if(button.getAttribute('aria-pressed')!==String(active))button.setAttribute('aria-pressed',String(active));
+   setControlFlag(button,'disabled',locked);
+  }
+ }
  function updateButton(){
   paintLaunchControls();
+  renderBuildShortcuts();
   setControlFlag(copyVersionButton,'hidden',!installed(selected)||!!isBuild(selected));
   setControlFlag(copyVersionButton,'disabled',!canDeleteVersion()||copyingVersion);
   const label=window.SintetText?.translate('Создать сборку из версии')??'Создать сборку из версии';
@@ -45,7 +116,18 @@
  const label=p=>p.name?`${p.name} · ${p.base}`:`${p.base} · ${names[p.loader]}`;
  const isOpen=()=>popover.matches(':popover-open');
  function closeVersions(){if(isOpen())popover.hidePopover();q('#version').setAttribute('aria-expanded','false')}
- function positionVersions(){if(!isOpen())return;const rect=q('#version').getBoundingClientRect(),gap=7;const width=Math.min(Math.max(rect.width,280),innerWidth-24);const height=Math.max(0,Math.min(350,innerHeight-rect.bottom-gap-12));popover.style.width=width+'px';popover.style.height=height+'px';popover.style.left=Math.max(12,Math.min(rect.right-width,innerWidth-width-12))+'px';popover.style.top=(rect.bottom+gap)+'px'}
+ function positionVersions(){
+  if(!isOpen())return;
+  const trigger=q('#version'),rect=trigger.getBoundingClientRect(),anchor=(trigger.closest('.play-pill')||trigger).getBoundingClientRect();
+  const gap=8, edge=12;
+  const below=Math.max(0,innerHeight-anchor.bottom-gap-edge),above=Math.max(0,anchor.top-gap-edge);
+  const opensAbove=below<160&&above>below;
+  const width=Math.min(Math.max(rect.width,280),innerWidth-edge*2),height=Math.min(350,opensAbove?above:below);
+  popover.style.width=width+'px';
+  popover.style.height=height+'px';
+  popover.style.left=Math.max(edge,Math.min(rect.right-width,innerWidth-width-edge))+'px';
+  popover.style.top=(opensAbove?anchor.top-gap-height:anchor.bottom+gap)+'px';
+ }
  function paintLaunchControls(){
   const build=!!isBuild(selected),ready=installed(selected),maintenance=window.Sintedot.active();
   const locked=busy||running||resolving||copyingVersion||launchPending;
@@ -55,9 +137,10 @@
   setControlFlag(remove,'disabled',!canDeleteVersion()||copyingVersion);
   setControlFlag(q('#sintedot-home'),'disabled',!api||!ready||locked);
   setControlFlag(q('#open-profile-folder'),'disabled',!api||!ready||resolving);
+  play.toggleAttribute('data-waiting',!running&&(busy||maintenance||copyingVersion||launchPending||resolving));
   setControlFlag(play,'disabled',!selected||locked||maintenance);
   const playText=running?'Игра запущена':(busy||maintenance||copyingVersion||launchPending)?'Подождите…':resolving?'Выбор версии…':selected?(ready?'Играть':'Установить'):'Выберите версию';
-  setText(play,window.SintetText?.translate(playText)??playText);
+  setText(q('#play-label'),window.SintetText?.translate(playText)??playText);
   window.SintetBuildIcon.render(q('#launch-game-icon'),build?selected.icon||'grass':'minecraft');
   if(!selected)return;
   setText(q('#version-text'),label(selected));
@@ -176,6 +259,7 @@
    if(isBuild(profile))await api.InstallWorkshopBuild(profile.id);
    else await api.Install(profile.base,profile.loader,profile.loaderVersion||'');
    await poll();
+   return true;
   }catch(error){busy=false;updateButton();toast(String(error))}
  }
  q('#sintedot-home').onclick=()=>{if(selected)window.Sintedot.open(profileID(selected),label(selected))};
@@ -330,6 +414,7 @@
     window.SintetPage?.('home');
    }else await api.Launch(profileID(profile),name);
    await poll();
+   return true;
   }catch(error){busy=false;toast(t(String(error?.message||error)))}
   finally{launchPending=false;updateButton()}
  }
@@ -442,11 +527,65 @@
   const profile=installs.find(item=>item.id===repairProfile);
   window.Sintedot.open(repairProfile,profile?label(profile):repairProfile,'game');
  };
+ const panel=q('#transfer-panel'),trigger=q('#transfer-trigger');
+ const volume=n=>n<1024?n+' Б':n<1048576?Math.round(n/1024)+' КБ':mb(n);
+ function eta(bytes,speed){
+  if(!speed||bytes<=0)return '';
+  const seconds=Math.ceil(bytes/speed);
+  return '≈ '+(seconds>=3600?Math.floor(seconds/3600)+' ч ':'')+(seconds>=60?Math.floor(seconds/60)%60+' мин ':'')+seconds%60+' с';
+ }
+ function rows(container,title,files){
+  if(!title){container.replaceChildren();return}
+  if(!container.firstChild)container.append(document.createElement('h3'));
+  container.firstChild.textContent=title;
+  while(container.children.length>files.length+1)container.lastChild.remove();
+  files.forEach((f,i)=>{
+   let row=container.children[i+1];
+   if(!row){
+    row=document.createElement('div');row.className='transfer-row';
+    row.innerHTML='<div><span></span><small></small></div><div><span></span><small></small></div>';
+    container.append(row);
+   }
+   const [name,size,host,status]=row.querySelectorAll('span,small');
+   name.textContent=name.title=f.Name;
+   host.textContent=host.title=f.Host||'Источник неизвестен';
+   size.textContent=volume(f.Done)+(f.Total>0&&f.Done!==f.Total?' / '+volume(f.Total):'');
+   status.textContent=f.Group+(f.Status?' · '+f.Status:'');
+  });
+ }
+ function displayTransfers(state){
+  const report=state.transfers||{},active=report.Active||[],recent=report.Recent||[];
+  trigger.hidden=!state.busy&&!active.length&&!recent.length;
+  const speed=active.length&&report.Speed?volume(report.Speed)+'/с':'';
+  trigger.lastElementChild.textContent=speed||'Загрузки';
+  const game=active.filter(f=>f.Group!=='Мастерская');
+  const batch=state.busy&&state.total>0;
+  if(batch&&game.length){
+   state.done=Math.min(state.total,state.done+game.reduce((n,f)=>n+f.Done,0));
+   state.percent=Math.min(99.9,state.done/state.total*100);
+  }
+  if(!panel.matches(':popover-open'))return;
+  q('#transfer-speed').textContent=speed;
+  const summary=q('#transfer-summary');
+  const files=batch?game:active;
+  const total=batch?state.total:files.every(f=>f.Total>0)?files.reduce((n,f)=>n+f.Total,0):0;
+  const done=batch?state.done:files.reduce((n,f)=>n+f.Done,0);
+  summary.hidden=!total;
+  if(total){
+   const remaining=Math.max(0,total-done);
+   summary.firstElementChild.textContent=(batch?'Готово с учётом кэша':'Текущие файлы')+' · '+volume(done)+' из '+volume(total);
+   summary.querySelector('progress').value=100*done/total;
+   summary.lastElementChild.textContent=['Осталось '+volume(remaining),files.length?eta(remaining,batch?report.GameSpeed:report.Speed):'',batch&&state.fileCount?state.files+' / '+state.fileCount+' файлов':''].filter(Boolean).join(' · ');
+  }
+  rows(q('#transfer-active'),active.length?'Сейчас скачивается · '+active.length:state.busy?state.stage:'Нет активных загрузок',active);
+  rows(q('#transfer-history'),recent.length?'Последние загрузки · '+recent.length:'',recent);
+ }
  async function poll(){
   if(!api||polling)return;
   polling=true;
   try{
    const state=await api.State(),wasBusy=busy,wasRunning=running;
+   displayTransfers(state);
    busy=state.busy;
    running=state.running;
    updateButton();

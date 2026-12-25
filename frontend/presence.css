@@ -209,27 +209,40 @@ html:not([data-launcher-panels]) #home .presence-friends .presence-friend {backg
   transition: grid-template-rows .26s cubic-bezier(.22,.8,.24,1), opacity .2s ease;
 }
 .presence-card.is-expanded .presence-reveal {grid-template-rows: 1fr; opacity: 1}
-.presence-details {min-height: 0; overflow: hidden}
+.presence-details {min-height:0;overflow:hidden;container-type:inline-size}
 .presence-detail-content {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  gap: 13px;
-  overflow: hidden;
-  padding: 14px 15px 12px;
+  display:grid; grid-template-columns:minmax(0,1fr); gap:14px; padding:0 16px 16px 66px;
 }
-.presence-detail-profile {display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 16px}
-.presence-portrait {width: 53px; height: 53px; border-radius: 12px; font-size: 22px}
-.presence-portrait::after {display: none}
-.presence-totals {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 12px;
-  margin: 0;
+.presence-overview {
+  display:flex; align-items:center; flex-wrap:wrap; gap:14px 22px;
+  padding-top:14px; border-top:1px solid color-mix(in srgb,var(--desk-ink,#eee) 8%,transparent);
 }
-.presence-total {display: flex; flex-direction: column-reverse; gap: 4px; min-width: 0}
-.presence-total dt {font-size: calc(11px * var(--text-scale,1)); color: #b0b0b0}
-.presence-total dd {margin: 0; font-size: calc(19px * var(--text-scale,1)); line-height: 1.14; font-weight: 700; letter-spacing: -.035em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere}
+.presence-totals {display:flex;gap:22px;margin:0;min-width:0;max-width:100%}
+.presence-total {display:flex;flex-direction:column-reverse;gap:5px;min-width:0}
+.presence-total+.presence-total {padding-left:22px;border-left:1px solid color-mix(in srgb,var(--desk-ink,#eee) 10%,transparent)}
+.presence-total dt {
+  display:flex;align-items:center;gap:6px;color:var(--desk-dim,#aaa);
+  font-size:calc(11.5px * var(--text-scale,1));line-height:1.3;overflow-wrap:anywhere
+}
+.presence-stat-icon {display:inline-flex;flex:none}
+.presence-stat-icon svg {width:14px;height:14px;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.presence-total dd {
+  margin:0;color:var(--desk-ink,#eee);font-size:calc(17px * var(--text-scale,1));line-height:1.2;
+  font-weight:590;letter-spacing:-.025em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+}
+.presence-media {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.presence-overview .presence-card-actions {min-width:0;margin-left:auto;gap:7px}
+.presence-overview .friend-action {min-height:32px;padding:7px 12px;border-radius:var(--button-radius,9px);font-size:calc(12px * var(--text-scale,1));font-weight:520}
+@container (max-width:675px) {
+  .presence-detail-content {padding-inline:14px}
+  .presence-overview .presence-card-actions {margin-left:0;justify-content:flex-start}
+}
+@container (max-width:500px) {
+  .presence-totals {flex:1 0 100%;gap:14px}
+  .presence-total {flex:1}
+  .presence-total+.presence-total {padding-left:14px}
+  .presence-overview .friend-action {padding-inline:9px}
+}
 .presence-game {
   display: grid;
   grid-template-columns: auto minmax(0,1fr) auto;
@@ -238,7 +251,7 @@ html:not([data-launcher-panels]) #home .presence-friends .presence-friend {backg
   min-width: 0;
   padding: 9px 11px;
   border-radius: 10px;
-  background: color-mix(in srgb,var(--presence-tone) 8%,#181818e8);
+  background: color-mix(in srgb,var(--presence-tone) 6%,#101010aa);
 }
 .presence-game-icon {display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--presence-tone); background: color-mix(in srgb,var(--presence-tone) 12%,transparent)}
 .presence-game-icon svg,.presence-vinyl-label svg {width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linejoin: round; stroke-linecap: round}
@@ -252,66 +265,72 @@ html:not([data-launcher-panels]) #home .presence-friends .presence-friend {backg
 .presence-remove {background: #b76f6f22; color: #dfa7a7}
 .presence-remove:hover {background: #b76f6f39; color: #ffd0d0}
 .presence-music {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  overflow: hidden;
-  min-height: 94px;
-  padding: 10px 14px;
-  border-radius: 11px;
-  background: #171717a8;
+  --record-a:var(--record-color-0,#b4a2d8);
+  --record-b:var(--record-color-1,#8ab2d6);
+  --record-c:var(--record-color-2,#d5b6ab);
+  position:relative;isolation:isolate;display:flex;align-items:center;min-width:0;
+  gap:15px;overflow:hidden;padding:12px 17px;min-height:94px;border-radius:var(--launcher-radius,12px);
+  background:radial-gradient(ellipse at 8% 120%,#76649b33,transparent 60%),linear-gradient(112deg,#272631,#1b1b23 63%,#18181d);
 }
-.presence-music-backdrop {position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(5px) brightness(.68); transform: scale(1.12); opacity: .57; z-index: -2; pointer-events: none}
-.presence-music::before {content: ''; position: absolute; inset: 0; background: linear-gradient(95deg,#10101020,#101010ac); z-index: -1}
+.presence-music-backdrop {
+  position:absolute;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);object-fit:cover;
+  filter:blur(22px) saturate(1.1) brightness(.7);opacity:.72;z-index:-2;pointer-events:none
+}
+.presence-music::before {
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:linear-gradient(104deg,#0b09102b 0%,#0f0e1582 24%,#101016bf 65%,#101015eb 100%);
+  box-shadow:inset 0 1px #ffffff0d;border-radius:inherit
+}
 .presence-vinyl {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 73px;
-  height: 73px;
-  border-radius: 50%;
-  background: conic-gradient(#171717,#3b3b3b,#151515,#191919,#353535,#171717);
-  box-shadow: 0 4px 12px #0007, inset 0 0 0 1px #ffffff18;
-  animation: presence-record-spin 9s linear infinite;
+  position:relative;display:grid;place-items:center;flex:none;width:70px;height:70px;
+  border-radius:50%;background:
+    repeating-radial-gradient(circle,#0000 0 1px,#ffffff15 1.5px,#0006 2px,#0000 2.6px),
+    conic-gradient(from -28deg,#101014,#29292d 7%,#111116 18%,#09090c 32%,#252529 44%,#111115 56%,#0c0c0e 73%,#24242a 91%,#101014);
+  box-shadow:inset 0 0 0 1px #ffffff30,inset 0 0 0 3px #0b0b0ccc,0 4px 10px #0006;
+  animation:presence-record-spin 12s linear infinite
 }
-.presence-vinyl::before {content: ''; position: absolute; inset: 4px; border-radius: 50%; background: repeating-radial-gradient(circle,#0000 0 2px,#ffffff15 3px 3.5px)}
-.presence-vinyl::after {content: ''; position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #191919; box-shadow: 0 0 0 1px #ffffff50}
-.presence-vinyl-cover,.presence-vinyl-label {position: relative; grid-area: 1 / 1; width: 52px; height: 52px; border-radius: 50%}
-.presence-vinyl-cover {object-fit: cover; box-shadow: 0 0 0 1px #0006}
-.presence-vinyl-label {display: grid; place-items: center; background: #2a2a2a; color: #adadad}
-.has-music-cover .presence-vinyl-label {visibility: hidden}
-.presence-music-track {display: grid; min-width: 0; gap: 4px; color: #f5f5f5}
-.presence-music-track span,.presence-music-track small {font-size: 11px; color: #dedede}
-.presence-music-track strong {font-size: 15px; font-weight: 720}
-.presence-music-track :is(strong,small) {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.presence-vinyl::before {
+  content:'';position:absolute;inset:3px;border-radius:50%;
+  background:conic-gradient(from -64deg,transparent, var(--record-a) 8%,transparent 17%,transparent 34%,var(--record-b) 42%,transparent 48%,var(--record-c) 59%,transparent 67%,transparent 89%,#ffffff58 95%,transparent);
+  opacity:.38;mix-blend-mode:screen
+}
+.presence-vinyl::after {
+  content:'';position:absolute;width:5px;height:5px;border-radius:50%;
+  background:#131316;box-shadow:0 0 0 1px #ffffff5c,0 0 0 3px #1112
+}
+.presence-vinyl-cover,.presence-vinyl-label {position:relative;grid-area:1 / 1;width:56%;height:56%;border-radius:50%}
+.presence-vinyl-cover {object-fit:cover;box-shadow:0 0 0 2px #090909}
+.presence-vinyl-label {display:grid;place-items:center;background:linear-gradient(125deg,var(--record-a),var(--record-b) 59%,var(--record-c));color:#23212a}
+.has-music-cover .presence-vinyl-label {visibility:hidden}
+.presence-music-track {display:grid;min-width:0;gap:4px;color:#fafafa;text-shadow:0 1px 5px #0004}
+.presence-music-track span,.presence-music-track small {font-size:calc(12px * var(--text-scale,1));color:#e2e0e5}
+.presence-music-track strong {font-size:calc(15px * var(--text-scale,1));letter-spacing:-.015em;font-weight:600}
+.presence-music-track :is(strong,small,span) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.presence-card:not(.is-expanded) .presence-vinyl {animation-play-state:paused}
 .account-details-music .presence-music {
-  min-height:0;gap:11px;padding:8px 10px;
-  border-radius:var(--button-radius,10px);
-  background:var(--profile-tile,#242424)
+  min-height:72px;gap:11px;padding:10px;
+  border:1px solid color-mix(in srgb,currentColor 9%,transparent);
+  border-radius:var(--button-radius,13px);
+  background:linear-gradient(110deg,
+    color-mix(in srgb,#878092 19%,var(--profile-tile,#242424)),
+    color-mix(in srgb,#7388b0 12%,var(--profile-tile,#242424)));
 }
 .account-details-music .presence-music::before {display:none}
-.account-details-music .presence-vinyl {width:52px;height:52px}
+.account-details-music .presence-vinyl {width:48px;height:48px}
 .account-details-music .has-record-palette {
   background:linear-gradient(112deg,
     color-mix(in srgb,var(--record-color-0) 25%,var(--profile-tile,#242424)),
     color-mix(in srgb,var(--record-color-1) 18%,var(--profile-tile,#242424)) 52%,
     color-mix(in srgb,var(--record-color-2) 14%,var(--profile-tile,#242424)));
 }
-.account-details-music .has-record-palette .presence-vinyl {
-  background:conic-gradient(#151515,
-    color-mix(in srgb,var(--record-color-0) 52%,#181818),
-    #151515,
-    color-mix(in srgb,var(--record-color-1) 44%,#181818),
-    color-mix(in srgb,var(--record-color-2) 42%,#181818),
-    #151515);
-}
-.account-details-music :is(.presence-vinyl-cover,.presence-vinyl-label) {width:32px;height:32px}
-.account-details-music .presence-music-track {gap:2px;color:var(--profile-control-ink,var(--custom-text,#eee))}
+.account-details-music :is(.presence-vinyl-cover,.presence-vinyl-label) {width:59%;height:59%}
+.account-details-music .presence-music-track {flex:1;gap:3px;color:var(--profile-control-ink,var(--custom-text,#eee))}
 .account-details-music .presence-music-track strong {font-size:calc(13px * var(--text-scale,1));font-weight:var(--text-weight,680)}
 .account-details-music .presence-music-track :is(span,small) {font-size:calc(11px * var(--text-scale,1));color:var(--profile-secondary,var(--custom-muted,#aaa))}
+.presence-music-track > span::before {
+  content:'';display:inline-block;width:2px;height:5px;margin:0 11px 1px 0;
+  border-radius:2px;background:currentColor;box-shadow:3px -2px currentColor,6px 1px currentColor;
+}
 .presence-card.is-expanded .presence-vinyl {will-change: transform}
 @keyframes presence-record-spin {from {transform: rotate(0turn)} to {transform: rotate(1turn)}}
 .presence-updated {animation: presence-status-change .8s ease-out}
@@ -346,6 +365,29 @@ html:not([data-launcher-panels]) #home .presence-friends .presence-friend {backg
 .presence-dialog footer {display: flex; justify-content: flex-end; gap: 8px; margin-top: 17px}
 .presence-dialog footer button {height: auto; min-width: 0; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 650}
 .presence-dialog [data-cancel] {background: #303030; color: #ddd}
+.presence-dialog.presence-visibility {
+  width:min(488px,calc(100vw - 36px));
+  padding:22px;
+  background:color-mix(in srgb,var(--launcher-surface,#151515) max(85%,var(--launcher-opacity,100%)),transparent);
+  color:var(--custom-text,#eee);
+  backdrop-filter:blur(var(--launcher-blur,18px));
+  border:1px solid color-mix(in srgb,currentColor 9%,transparent);
+}
+.presence-visibility h2 {margin:0 0 18px;font-size:19px;line-height:1.35;font-weight:620}
+.visibility-options {border-radius:14px;background:color-mix(in srgb,currentColor 5%,transparent);overflow:hidden}
+.visibility-options .presence-switch {padding:16px;gap:14px;margin:0;border-radius:0;background:transparent}
+.visibility-options .presence-switch:hover {background:color-mix(in srgb,currentColor 4%,transparent)}
+.visibility-options .presence-switch + .presence-switch {border-top:1px solid color-mix(in srgb,currentColor 8%,transparent)}
+.visibility-options svg {width:20px;height:20px;flex:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;fill:none;opacity:.8}
+.visibility-options span {flex:1;gap:4px;line-height:1.4}
+.visibility-options strong {font-weight:580}
+.visibility-options small {color:color-mix(in srgb,currentColor 72%,transparent);line-height:1.55}
+.visibility-options input:checked {background:var(--launcher-accent,#eee)}
+.visibility-options input:checked::after {background:var(--launcher-accent-text,#181818)}
+.presence-visibility footer {margin-top:20px}
+.presence-visibility footer button {min-height:36px;padding-inline:16px}
+.presence-visibility [data-cancel] {background:transparent;color:inherit}
+.presence-visibility [data-cancel]:hover {background:color-mix(in srgb,currentColor 7%,transparent)}
 .presence-dialog-error {font-size: 12px; color: #f0b3b3}
 .presence-empty {
   flex: 1;

@@ -130,7 +130,58 @@
   {title:'Тёмное фэнтези',projects:['the-dark-fantasy','dark-fantasy']},
   {title:'Побег из комнаты',projects:['project-cure','fishs-create-a-halloween-escape-room']},
   {title:'Новое поколение миров',projects:['vanila_world_reloaded','better-world-generation']},
-  {title:'Реалистичное выживание',projects:['realistic-survival','realismcraft']}
+  {title:'Реалистичное выживание',projects:['realistic-survival','realismcraft']},
+
+  {title:'Фабрика на воздушном острове',projects:['skyblock-challenge','create-strongbox']},
+  {title:'Трамвайное депо',projects:['create-trains-trams','all-the-trains-mtr']},
+  {title:'Заповедник юрского периода',projects:['dinosaurs-extinction-park','prehistoric-world-modpack']},
+  {title:'Караван по пустыне',projects:['thrites-desert-survival','desert_wastelands']},
+  {title:'Завод с компьютерным управлением',projects:['create-computers-aeronautics','helloworldcc']},
+  {title:'Деревня ремесленников',projects:['medieval-heaven','herbstlande']},
+  {title:'Корабль и карта сокровищ',projects:['piratescraft','pirates-domain']},
+  {title:'Зимняя база в глуши',projects:['eternal-winter-frozen-survival','100-days-winter-survival-hardcore']},
+  {title:'Семейная сыроварня и ферма',projects:['society-sunlit-valley','farmers-paradise']},
+  {title:'Дуэли на кристаллах',projects:['fogpvp-crystal-pvp-modpack','theobalds-pvp-map']},
+  {title:'Обсерватория и космодром',projects:['ad-astra-remastered','the-ultimate-space-exploration-project']},
+  {title:'Город после катастрофы',projects:['zombie-apocalypse-reborn','day-of-the-dead-zombie-apocalypse']},
+  {title:'Тайны забытых руин',projects:['spells-swords-and-dungeons-forge','mc-java-x-mc-dungeons']},
+  {title:'Оранжерея с магией',projects:['build-with-botania-and-create','botania-plus-plus']},
+  {title:'Пути через Нижний мир',projects:['dimensional-drift-realms-beyond','dimensional']},
+  {title:'Посёлок на побережье',projects:['tropicaland','platano-tropical-adventure']},
+  {title:'Лаборатория аномалий',projects:['the-scp','scp-foundation']},
+  {title:'Мастерская автоматонов',projects:['create_plus','create-too-many-addons']},
+  {title:'Прокачка воина',projects:['swords-and-skills','chronicles-of-the-lost-lands']},
+  {title:'Кабина машиниста',projects:['all-the-trains-mtr','create-trains-trams']},
+  {title:'Запасы перед морозами',projects:['100-days-winter-survival-hardcore','eternal-winter-frozen-survival']},
+  {title:'Охота за редкими Cobblemon',projects:['cobbleverse','cobblemon-fabric']},
+  {title:'Арена на выживание',projects:['dungeons-and-bosses','all-the-bosses']},
+  {title:'Усадьба с конюшней',projects:['homestead-horses','horse-upgrades-girlcoolkidy123450']},
+  {title:'Готовка из своего урожая',projects:['cinematic-cooking','ultra-cooking']},
+  {title:'Кабинет зельеварения',projects:['saphs-witchcraft','elden-witchcraft']},
+  {title:'Модульный склад',projects:['create-strongbox','clw']},
+  {title:'Городская съёмка',projects:['cinematic-pack','create-cinematic']},
+  {title:'Разведка заражённой зоны',projects:['100-days-spores-infection-out-breaks','parasite']},
+  {title:'Укрытие на морской платформе',projects:['abandoned-rig','endless-ocean-survival']},
+  {title:'Кристаллы и эльфийские сады',projects:['lavendre','jarparzs-angel-gardens']},
+  {title:'Механизмы без модов',projects:['redstoned','rso']},
+  {title:'Ралли по бездорожью',projects:['cars-and-plane','creative-chaos-guns-cars-blocks']},
+  {title:'Музей ископаемых',projects:['fossils-archeology-unearthed','fossils-archeology-plus']},
+  {title:'Короткие забеги на время',projects:['speedrun','minecraftspeedrunning']},
+  {title:'Сам себе архитектор',projects:['tools-for-builders','buildersessentials']},
+  {title:'Турнир по BedWars',projects:['bwp','enhanced-bedwars']},
+  {title:'В поисках воздушных храмов',projects:['aether-enhanced','aetherplus']},
+  {title:'База на краю заражения',projects:['sculk-horde-survival','evolved-sculk-apocalypse']},
+  {title:'Следами пропавшей экспедиции',projects:['from-the-caves','caves-nightmares']},
+  {title:'Ресторан на своей ферме',projects:['ultra-cooking','society-sunlit-valley']},
+  {title:'Сад с ручными зверями',projects:['zoo-craft','more-animals']},
+  {title:'Мастерская звёздных машин',projects:['star-factory','sci-fantasy-mc']},
+  {title:'Строим ратушу и колонию',projects:['minecolonies-plus','minecolonies-extra']},
+  {title:'В поисках храма в джунглях',projects:['amazon-rainforest-survival','voyages-prehistoric-jungle']},
+  {title:'Улочки старого города',projects:['medieval-heaven','minecraftcity']},
+  {title:'Проклятая деревня',projects:['vampires-werewolfs-and-hunters','vampirereborn']},
+  {title:'Рыбалка с домиком у воды',projects:['floatfishing','the-fishing-pack']},
+  {title:'Охота за драконьими яйцами',projects:['dragon-realm','of-scales-and-claws']},
+  {title:'Дуэль на трассе паркура',projects:['castle-exaroton-parkour-challenge','moon-exaroton-parkour-challenge']}
  ];
  const trackedMods = [
   {name:'Create',modrinth:'LNytGWDc',curseforge:'328085'},
@@ -139,13 +190,14 @@
   {name:'Distant Horizons',modrinth:'uCdwusMi',curseforge:'508933'}
  ];
  const themesPerDay = 4;
- const rotationDays = themes.length / themesPerDay;
+ const rotationDays = Math.ceil(themes.length / themesPerDay);
  function dailyThemes(now = Date.now()) {
   const localDate = new Date(now);
   const dayIndex = Date.UTC(localDate.getFullYear(),localDate.getMonth(),localDate.getDate()) / day;
   const offset = (dayIndex % rotationDays) * themesPerDay;
   const cycle = Math.floor(dayIndex / rotationDays);
-  return {dayIndex,cycle,picks:themes.slice(offset,offset+themesPerDay)};
+  const picks = Array.from({length:themesPerDay},(_,index)=>themes[(offset+index)%themes.length]);
+  return {dayIndex,cycle,picks};
  }
  const releaseGame = value => /^\d+\.\d+(?:\.\d+)?$/.test(value);
  function versionParts(raw, name, games) {
