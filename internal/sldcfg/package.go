@@ -1,5 +1,4 @@
-// Package sldcfg implements the Sintet theme exchange format. A package can
-// contain only fixed fields; it has no filenames, external references or code.
+// Package sldcfg handles Sintet theme packages. fixed fields only, no filenames, external references or code.
 package sldcfg
 
 import (
@@ -804,8 +803,8 @@ func validate(p Package) error {
 	return nil
 }
 
-// PreparePNG encodes one frame as PNG, discarding original chunks and extra
-// bytes. Only static PNG may be signed or imported.
+// PreparePNG encodes one frame as PNG and drops original chunks and extra bytes.
+// only static PNG may be signed or imported.
 func PreparePNG(data []byte, icon bool) ([]byte, error) {
 	if icon {
 		return normalizePNG(data, 256, MaxIcon, false)

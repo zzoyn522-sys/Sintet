@@ -89,8 +89,8 @@ func presetIndex(presets []string, value string) int {
 	return -1
 }
 
-// MascotAnimationSpeeds stores independent percentage preferences, ordered as
-// Idle, Braindance, Spin, Walk in v20, followed by Hop, Float, Look, Stretch in v21.
+// MascotAnimationSpeeds хранит проценты каждой анимации отдельно.
+// в v20 порядок Idle, Braindance, Spin, Walk. в v21 добавили Hop, Float, Look, Stretch.
 type MascotAnimationSpeeds struct {
 	Idle       int `json:"idle"`
 	Braindance int `json:"braindance"`
@@ -242,7 +242,7 @@ func Default() Appearance {
 		ParticleSpeedX: -18, ParticleSpeedY: 0, ParticleDepth: 70, ParticleColor: "#e1ebff"}
 }
 
-// WithSupportedFont maps the retired TEST font to the default font.
+// WithSupportedFont отправляет старый шрифт TEST на пенсию и ставит шрифт по умолчанию.
 func (p Appearance) WithSupportedFont() Appearance {
 	if p.Font == "pixelify" {
 		p.Font = Default().Font
@@ -250,8 +250,8 @@ func (p Appearance) WithSupportedFont() Appearance {
 	return p
 }
 
-// WithSupportedHomeMascot repairs only local mascot preferences.
-// Imported packages must pass exact preset validation without repair.
+// WithSupportedHomeMascot чинит только локальные настройки маскота.
+// импортированные темы должны пройти точную проверку пресета, без исправлений.
 func (p Appearance) WithSupportedHomeMascot() Appearance {
 	if p.HomeMascot != "custom" || !mascotFile.MatchString(p.MascotFile) {
 		p.MascotFile = ""

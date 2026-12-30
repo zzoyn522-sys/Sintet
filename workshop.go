@@ -381,8 +381,8 @@ func (a *App) runSintedotLocked(targetID, mode string, options workshop.Sintedot
 	return a.workshop.RunSintedotWithOptions(ctx, target, mode, findings, options, workshop.SintedotHooks{})
 }
 
-// RunSintedotReport keeps the terminal stage and structured details in one
-// response. Preflight errors may occur before the manager creates a run.
+// RunSintedotReport отдаёт итоговый этап и детали в одном структурированном ответе.
+// проверка может дать ошибку ещё до создания запуска в менеджере.
 func (a *App) RunSintedotReport(targetID, mode string, options workshop.SintedotOptions) workshop.SintedotState {
 	if !a.lockSintedotContent() {
 		return workshop.SintedotState{Target: targetID, InstallState: workshop.InstallState{Stage: "Другая операция уже выполняется", Error: "Дождись завершения текущей операции"}}

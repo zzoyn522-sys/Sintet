@@ -88,7 +88,7 @@ const (
 	PixChatTimeout   = 36 * time.Second
 )
 
-// PixChatError holds a public category only; do not attach response bodies or transport errors.
+// PixChatError holds only the public error category. no response bodies or transport errors.
 type PixChatError string
 
 func (e PixChatError) Error() string { return string(e) }
@@ -152,7 +152,7 @@ func pixChatServerError(response *http.Response) PixChatError {
 	}
 }
 
-// PixChat uses the server-side tester gate and returns text alone.
+// PixChat использует проверку доступа тестеров на сервере и возвращает только текст.
 func (c *Client) PixChat(ctx context.Context, accountID, message string) (string, error) {
 	message = strings.TrimSpace(message)
 	if !utf8.ValidString(message) || message == "" || utf8.RuneCountInString(message) > 500 {

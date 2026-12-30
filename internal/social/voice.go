@@ -25,8 +25,8 @@ func (p *Peer) OnVoice(receive func([]byte)) {
 	p.voice.receive = receive
 }
 
-// SendVoice drops stale frames before they can block the game tunnel.
-// Callers retain ownership of the immutable packet shared across peers.
+// SendVoice drops stale frames before they block the game tunnel.
+// callers still own the immutable packet shared with peers.
 func (p *Peer) SendVoice(packet []byte) {
 	p.voice.mu.Lock()
 	defer p.voice.mu.Unlock()

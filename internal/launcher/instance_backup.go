@@ -209,8 +209,8 @@ func backupPaths(items []string) []string {
 	return paths
 }
 
-// SaveInstanceBackup writes an archive atomically and rotates only archives in
-// the directory owned by this instance. A zero interval forces a fresh copy.
+// SaveInstanceBackup сохраняет архив атомарно. старые копии удаляет только из папки, которая принадлежит этому экземпляру.
+// если интервал 0, делает новую копию сразу.
 func SaveInstanceBackup(ctx context.Context, instance, backupRoot string, profile InstalledProfile, settings Settings, prefs InstanceBackupSettings, interval time.Duration, now time.Time) (bool, error) {
 	if err := prefs.Validate(true); err != nil {
 		return false, err
@@ -277,7 +277,7 @@ func SaveInstanceBackup(ctx context.Context, instance, backupRoot string, profil
 		err = b.writeJSON("mod-list.json", b.mods)
 	}
 	if err == nil && slices.Contains(prefs.Items, "launcher") {
-		// Export only game preferences. The account store and local paths are separate.
+		// в экспорт идут только настройки игры. аккаунты и локальные пути отдельно.
 		err = b.writeJSON("sintet-settings.json", struct {
 			MemoryMB, Width, Height int
 			AutoMemory, Fullscreen  bool

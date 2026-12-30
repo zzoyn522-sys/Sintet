@@ -67,7 +67,7 @@ func transientConfigPath(value string) bool {
 
 var reservedDevicePattern = regexp.MustCompile(`^(COM|LPT)[1-9¹²³]$`)
 
-// PortablePath checks a relative slash-separated path for Windows and Unix.
+// PortablePath проверяет относительный путь с / для Windows и Unix.
 func PortablePath(value string) bool {
 	if len(value) > 240 || strings.ContainsAny(value, "\\:\x00\r\n") || strings.HasPrefix(value, "/") || path.Clean(value) != value {
 		return false

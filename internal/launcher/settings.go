@@ -285,8 +285,8 @@ func checkJavaForProfile(ctx context.Context, path string, major int) error {
 	return nil
 }
 
-// ProfileDirectory resolves the same directory as launch, including the current
-// profile/family/shared preference, rather than the receipt's install-time path.
+// ProfileDirectory берёт тот же путь, что запуск игры, с текущими настройками profile/family/shared,
+// а не путь из receipt на момент установки.
 func (s *Service) ProfileDirectory(id, mode string) (string, error) {
 	if mode != "profile" && mode != "family" && mode != "shared" {
 		return "", fmt.Errorf("неверный режим папок")

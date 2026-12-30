@@ -1,4 +1,4 @@
-// launcher-icon generates the Windows resource linked into the launcher EXE.
+// launcher-icon собирает ресурс Windows, который вшивается в EXE лаунчера.
 package main
 
 import (

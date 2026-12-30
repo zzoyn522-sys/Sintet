@@ -6,9 +6,8 @@ import (
 	"strings"
 )
 
-// Build maps a release version to the numeric identifier compared by existing
-// installers and updaters. The second component reserves a lane per channel.
-// A TEST build sorts above any public build, including future public patches.
+// Build turns a release into the numeric ID used by existing installers and updaters.
+// the second part is per channel. TEST sorts above every public build, even future patches.
 func Build(version, channel string) (string, error) {
 	parts := strings.Split(version, ".")
 	if len(parts) != 3 {
@@ -50,8 +49,7 @@ func Build(version, channel string) (string, error) {
 	return strings.Join([]string{"2", lane, parts[1], revision}, "."), nil
 }
 
-// Display returns the signed release number, accepting legacy four-part
-// stable overrides used by existing releases.
+// Display отдаёт подписанный номер релиза и принимает старые номера stable из четырёх частей, если ими переопределили версию.
 func Display(version, build, channel string) string {
 	if expected, err := Build(version, channel); err == nil && expected == build {
 		return version
@@ -73,9 +71,8 @@ func Display(version, build, channel string) string {
 	return ""
 }
 
-// BetaRevision validates a four-component user-facing BETA version against its
-// compatibility label and signed numeric build. The wire label still identifies
-// ordering for existing clients; it must advance beyond the revised public patch.
+// BetaRevision checks the four-part BETA version against its compatibility label and signed build.
+// existing clients sort by the wire label. it must be higher than the revised public patch.
 func BetaRevision(label, wire, build, channel string) bool {
 	if label == "" {
 		return true

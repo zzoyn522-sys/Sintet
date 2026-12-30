@@ -268,7 +268,7 @@ func (c *ElyClient) Logout() error {
 	return nil
 }
 
-// Forget removes the desktop credential and invalidates this session when reachable.
+// Forget стирает данные входа из лаунчера и отзывает сессию, если провайдер доступен.
 func (c *ElyClient) Forget() error {
 	c.operation.Lock()
 	defer c.operation.Unlock()

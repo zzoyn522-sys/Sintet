@@ -14,7 +14,7 @@ import (
 
 var errRegenerateLoader = errors.New("повреждён или отсутствует файл загрузчика")
 
-// RepairGame checks the current installation without replacing the instance.
+// RepairGame проверяет текущую установку, не заменяет сборку.
 func (s *Service) RepairGame(ctx context.Context, id, javaPath string, preview bool) ([]string, error) {
 	s.mu.Lock()
 	if s.state.Busy || s.state.Running {

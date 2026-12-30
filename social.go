@@ -1786,7 +1786,7 @@ func (m *socialManager) action(ctx context.Context, action, target string) error
 	return errors.New(playerFacingSocialError(err))
 }
 
-// SetFriendsPanelOpen refreshes the catalog of friends promptly when the panel opens.
+// SetFriendsPanelOpen обновляет список друзей сразу при открытии панели.
 func (a *App) SetFriendsPanelOpen(open bool) {
 	m := a.social
 	if m == nil {
@@ -1810,7 +1810,7 @@ func (a *App) FriendsState() socialState {
 	return state
 }
 
-// RefreshProfileBadges refreshes the signed-in social snapshot after a catalog signal.
+// RefreshProfileBadges обновляет социальные данные вошедшего профиля по сигналу каталога.
 func (a *App) RefreshProfileBadges() socialState {
 	if m := a.social; m != nil {
 		m.mu.Lock()

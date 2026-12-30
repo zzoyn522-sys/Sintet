@@ -21,7 +21,7 @@ type Announcement struct {
 	CreatedAt    string             `json:"created_at"`
 }
 
-// Announcements reads the website feed using the active launcher session.
+// Announcements читает ленту сайта через текущую сессию лаунчера.
 func (c *Client) Announcements(ctx context.Context, accountID string) ([]Announcement, error) {
 	c.mu.Lock()
 	session := c.credential

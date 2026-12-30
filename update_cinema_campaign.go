@@ -69,8 +69,8 @@ func (a *App) UpdateCinemaPending() bool {
 	return a.updateCinema.available()
 }
 
-// UpdateCinemaVariant is queried when the modal can actually be presented,
-// so a deferred first launch uses the current local date.
+// UpdateCinemaVariant проверяется, когда окно уже можно показать.
+// при отложенном первом запуске берётся текущая местная дата.
 func (a *App) UpdateCinemaVariant() string {
 	return a.updateCinema.variant(time.Now())
 }

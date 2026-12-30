@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 )
 
-// Write flushes a temporary file before replacing the destination on the same volume.
+// Write flushes the temp file before replacing the target on the same volume.
 func Write(path string, data []byte) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0700); err != nil {

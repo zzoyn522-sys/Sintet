@@ -113,7 +113,7 @@ func (bridge *overlayBridge) readPresenceMedia() (*presenceMusic, []byte) {
 	return music, bridge.mediaCover
 }
 
-// PixMusicPlaying uses the profile's Windows media session locally and never returns track metadata.
+// PixMusicPlaying локально использует медиасессию Windows этого профиля. данные о треке не отдаёт.
 func (a *App) PixMusicPlaying(active bool) bool {
 	a.overlayMu.Lock()
 	bridge := a.overlay

@@ -61,8 +61,8 @@ func ValidApplicationID(id string) bool {
 	return err == nil && n > 0 && strconv.FormatUint(n, 10) == id
 }
 
-// Run mirrors the latest activity to the local Discord client. Returning false
-// from sample clears the status, including when sharing is disabled mid-session.
+// Run передаёт последнюю активность в локальный Discord.
+// false от sample сбрасывает статус, даже если показ выключили во время сессии.
 func Run(ctx context.Context, applicationID string, sample func() (Activity, bool), onJoin func(string)) {
 	if !ValidApplicationID(applicationID) {
 		return

@@ -119,7 +119,7 @@ func (c *Client) SavedAccount() *Account {
 }
 func (c *Client) HasSession() bool { c.mu.Lock(); defer c.mu.Unlock(); return c.credential != nil }
 
-// UpdateAvatar updates only public image metadata, without re-authenticating or changing the session.
+// UpdateAvatar меняет только публичные метаданные аватарки, без нового входа или смены сессии.
 func (c *Client) UpdateAvatar(id, address string) error {
 	c.verifyMu.Lock()
 	defer c.verifyMu.Unlock()
@@ -247,7 +247,7 @@ func (c *Client) requestOnce(ctx context.Context, method, path, token string, bo
 	return nil
 }
 
-// UpdateOffer authenticates account-scoped releases without exposing credentials.
+// UpdateOffer authenticates account-scoped releases. credentials stay private.
 func (c *Client) UpdateOffer(ctx context.Context) (json.RawMessage, error) {
 	result, err := c.UpdateOfferDetails(ctx)
 	return result.Release, err
@@ -309,7 +309,7 @@ const SocialStatePath = "/api/social?profileBadges=1&friendLobbies=1"
 const SocialStateWithSharedInvitesPath = SocialStatePath + "&sharedInvites=1"
 const SocialLobbyStatePath = "/api/social?profileBadges=1&view=lobby"
 
-// SocialRequest uses the encrypted desktop credential without exposing it to UI or DLL.
+// SocialRequest берёт зашифрованные данные входа лаунчера, в UI и DLL их не передаёт.
 func (c *Client) SocialRequest(ctx context.Context, method, path string, body, out any) error {
 	coverRequest := method == http.MethodGet && strings.HasPrefix(path, "/api/social/music-cover?")
 	traceRequest := method == http.MethodPost && path == "/api/social/ice-trace"
@@ -400,8 +400,8 @@ func (c *Client) Verify(ctx context.Context) (*Account, error) {
 	return &result.Account, nil
 }
 
-// RefreshProfile updates metadata in the background while retaining the cached
-// profile when the network is temporarily unavailable. Launch still uses Verify.
+// RefreshProfile обновляет сведения о профиле в фоне. если сеть временно недоступна, профиль остаётся в кэше.
+// при запуске всё равно вызывается Verify.
 func (c *Client) RefreshProfile(ctx context.Context) error {
 	c.verifyMu.Lock()
 	defer c.verifyMu.Unlock()
@@ -679,7 +679,7 @@ func callbackHTML(title, subtitle string) string {
 	return `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sintet ID</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d0d0d;color:#eee;font:18px system-ui}main{padding:40px;max-width:540px}b{display:block;font-size:32px;margin-bottom:50px}h1{font-size:46px;letter-spacing:-2px}p{color:#999;line-height:1.7}</style><main><b>Sintet · ID</b><h1>` + title + `</h1><p>` + subtitle + `</p></main></html>`
 }
 
-// GameIdentity keeps the private session token inside Go, outside Wails state.
+// GameIdentity keeps the private session token in Go, out of Wails state.
 func (c *Client) GameIdentity(ctx context.Context) (*Account, string, error) {
 	account, err := c.Verify(ctx)
 	if err != nil || account == nil {
@@ -700,10 +700,10 @@ func (c *Client) ServerURL() string {
 	return base + "/api/minecraft"
 }
 
-// Forget removes the desktop credential even if the provider is offline.
+// Forget стирает данные входа из лаунчера, даже если провайдер офлайн.
 func (c *Client) Forget() error { return c.forget(true) }
 
-// ForgetDeleted drops local credentials for a session the server already revoked.
+// ForgetDeleted стирает локальные данные входа, если сервер уже отозвал эту сессию.
 func (c *Client) ForgetDeleted() error { return c.forget(false) }
 
 func (c *Client) forget(revoke bool) error {

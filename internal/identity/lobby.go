@@ -40,8 +40,8 @@ func lobbyDeviceKey(path string) (string, error) {
 	return key, accountfiles.Write(path, sealed)
 }
 
-// OpenLobbySession creates a separate client whose credential is scoped to
-// lobby routes. The Minecraft token goes directly to its session provider.
+// OpenLobbySession makes a separate client with a credential for lobby routes only.
+// the Minecraft token goes straight to its own session provider.
 func OpenLobbySession(ctx context.Context, base, service, devicePath, provider, name string, microsoft *MicrosoftClient, ely *ElyClient) (*Client, error) {
 	ctx, cancel := context.WithTimeout(ctx, 55*time.Second)
 	defer cancel()

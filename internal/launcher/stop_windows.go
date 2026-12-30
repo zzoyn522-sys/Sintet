@@ -43,8 +43,8 @@ func (s *Service) RequestGameClose() error {
 	return nil
 }
 
-// CloseGame waits for a pending start to settle, requests a normal window
-// close, then waits for the Java process and its shutdown hooks to finish.
+// CloseGame ждёт, пока закончится начатый запуск, просит окно закрыться нормально,
+// затем ждёт Java и её shutdown hooks.
 func (s *Service) CloseGame(ctx context.Context) error {
 	tick := time.NewTicker(250 * time.Millisecond)
 	defer tick.Stop()

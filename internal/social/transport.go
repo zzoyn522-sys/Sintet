@@ -1,4 +1,4 @@
-// Package social carries Minecraft TCP streams over authenticated, encrypted WebRTC.
+// Package social передаёт TCP-потоки Minecraft через WebRTC с проверкой подлинности и шифрованием.
 package social
 
 import (
@@ -287,8 +287,8 @@ func (p *Peer) Offer(ctx context.Context) (*webrtc.SessionDescription, error) {
 	return wait(ctx)
 }
 
-// StartOffer begins gathering candidates in Pion's background workers. The
-// caller can send independent signaling requests before waiting for the SDP.
+// StartOffer starts gathering candidates in Pion's background workers.
+// the caller can send separate signaling requests before waiting for SDP.
 func (p *Peer) StartOffer() (func(context.Context) (*webrtc.SessionDescription, error), error) {
 	dc, err := p.pc.CreateDataChannel("sintet-minecraft", nil)
 	if err != nil {

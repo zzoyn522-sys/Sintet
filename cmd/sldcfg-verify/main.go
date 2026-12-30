@@ -1,4 +1,4 @@
-// sldcfg-verify is the read-only validator used by the local portal.
+// sldcfg-verify проверяет пакеты локального портала, только чтение.
 package main
 
 import (

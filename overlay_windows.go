@@ -388,7 +388,7 @@ func (a *App) overlayFontPath(enabled bool) string {
 	return path
 }
 
-// OverlayBuildHash is the checksum of the DLL shipped in this launcher.
+// OverlayBuildHash отдаёт хеш DLL из этого лаунчера.
 func (a *App) OverlayBuildHash() string {
 	digest := sha256.Sum256(overlayBinary)
 	return hex.EncodeToString(digest[:])

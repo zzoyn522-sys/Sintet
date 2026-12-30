@@ -477,7 +477,7 @@ func (a *App) LogoutAccount() error {
 	return a.removeAccount(a.profiles.active)
 }
 
-// LogoutExpiredSintetSession only removes the exact expired active account shown by the launcher.
+// LogoutExpiredSintetSession removes only the exact expired active account shown in the launcher.
 func (a *App) LogoutExpiredSintetSession(key string) error {
 	a.authMu.Lock()
 	defer a.authMu.Unlock()
@@ -556,7 +556,7 @@ func (r *profileRoster) withoutAccount(slot *profileSlot) (string, []*profileSlo
 	return next, remaining, hideDefault
 }
 
-// authMu must be held. The persisted notice survives a close before the UI can show it.
+// hold authMu. the saved notice stays even if the UI closes before showing it.
 func (a *App) handleDeletedAccount(slot *profileSlot, err error) {
 	var deleted *identity.AccountDeletedError
 	r := a.profiles

@@ -25,8 +25,8 @@ const (
 	maxICEEndpoints = 256
 )
 
-// ICETrace records only allowlisted events and ephemeral endpoint numbers.
-// Socket addresses stay in memory and the STUN payload is never retained.
+// ICETrace records only events on the allowlist and temporary endpoint numbers.
+// socket addresses stay in memory. STUN payloads are never saved.
 type ICETrace struct {
 	start                      time.Time
 	mu                         sync.Mutex

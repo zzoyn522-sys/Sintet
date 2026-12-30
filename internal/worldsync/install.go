@@ -21,8 +21,8 @@ func cacheBlock(ctx context.Context, cache string, file packsync.File, block []b
 	return packsync.CopyVerified(ctx, bytes.NewReader(block), cache, file, nil)
 }
 
-// Receive downloads the missing blocks into the cache. Valid blocks can be
-// reused after an interruption. The fetcher must only serve the selected revision.
+// Receive downloads missing blocks into cache. valid blocks can be reused after an interruption.
+// the fetcher must serve only the selected revision.
 func Receive(ctx context.Context, m Manifest, cache string, fetch func(context.Context, string) (io.ReadCloser, error)) error {
 	blocks, err := m.Blocks()
 	if err != nil {
@@ -48,8 +48,8 @@ func Receive(ctx context.Context, m Manifest, cache string, fetch func(context.C
 	return nil
 }
 
-// Install assembles a verified revision in a temporary folder next to saves,
-// outside the Minecraft world list, then publishes it under a fresh name.
+// Install собирает проверенную версию мира во временной папке рядом с saves, вне списка миров.
+// потом публикует её под новым именем.
 func Install(ctx context.Context, m Manifest, expectedPack, cache, saves string, prepare ...func(string) error) (string, error) {
 	if m.PackDigest != expectedPack {
 		return "", errors.New("мир требует другую ревизию сборки")

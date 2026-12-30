@@ -8,7 +8,7 @@ import (
 
 const offlineMessage = "Без доступа к интернету"
 
-// InternetAvailable reports the last completed connectivity check.
+// InternetAvailable отдаёт результат последней законченной проверки сети.
 func (a *App) InternetAvailable() bool {
 	return !a.internetOffline.Load()
 }

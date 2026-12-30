@@ -10,9 +10,8 @@ import (
 	"strings"
 )
 
-// AnalyzeLocalCompatibility adds actionable warnings based on local file
-// metadata and the selected Minecraft profile. Unreadable third-party
-// manifests are skipped; one malformed mod must not hide the rest of the list.
+// AnalyzeLocalCompatibility предупреждает о проблемах по сведениям о локальных файлах и выбранному профилю Minecraft.
+// нечитаемые сторонние манифесты пропускаем. один битый мод не должен скрывать весь список.
 func AnalyzeLocalCompatibility(dir, kind, game, loader string, items []LocalItem) []LocalItem {
 	result := append([]LocalItem(nil), items...)
 	if len(result) == 0 {

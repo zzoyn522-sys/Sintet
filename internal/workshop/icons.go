@@ -12,7 +12,7 @@ import (
 
 var logoFile = regexp.MustCompile(`(?m)^\s*logoFile\s*=\s*["']([^"']+)["']`)
 
-// Icon reads bounded PNG data without extracting arbitrary archive paths.
+// Icon читает PNG с лимитом размера и не распаковывает произвольные пути из архива.
 func Icon(dir, kind, filename string) ([]byte, error) {
 	path, err := localFilePath(dir, kind, filename)
 	if err != nil {

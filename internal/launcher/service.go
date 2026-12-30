@@ -79,7 +79,7 @@ func (s *Service) ProfileIdentity(id string) (InstalledProfile, error) {
 	return InstalledProfile{ID: r.ID, Base: r.Base, Loader: r.Loader, LoaderVersion: r.LoaderVersion}, nil
 }
 
-// CopyInstallation reuses the installed game and libraries under a new build ID.
+// CopyInstallation берёт уже установленные игровые файлы и библиотеки для нового ID сборки.
 func (s *Service) CopyInstallation(sourceID, buildID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

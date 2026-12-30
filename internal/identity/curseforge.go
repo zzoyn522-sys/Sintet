@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-// CurseForgeRequest sends only the catalog path to the Sintet ID service.
-// The upstream key stays in the service and is never returned to the client.
+// CurseForgeRequest sends only the catalog path to Sintet ID.
+// the upstream key stays on the service, never on the client.
 func (c *Client) CurseForgeRequest(original *http.Request) (*http.Response, error) {
 	c.mu.Lock()
 	if c.credential == nil {

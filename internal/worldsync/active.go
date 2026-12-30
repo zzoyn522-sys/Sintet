@@ -68,7 +68,7 @@ func Active(instance string) (string, int64, error) {
 	return world, total, err
 }
 
-// InUse checks whether Minecraft still holds the session lock.
+// InUse проверяет, держит ли Minecraft блокировку сессии.
 func InUse(world string) (bool, error) {
 	return sessionInUse(filepath.Join(world, "session.lock"))
 }

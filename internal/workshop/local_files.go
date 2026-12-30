@@ -80,7 +80,7 @@ func localNameAvailable(path string) error {
 	return nil
 }
 
-// AddLocalFiles validates the complete selection before publishing any files.
+// AddLocalFiles проверяет все выбранные файлы до первой публикации.
 func AddLocalFiles(dir, kind string, paths []string) (int, error) {
 	folder, err := localFolder(dir, kind)
 	if err != nil {

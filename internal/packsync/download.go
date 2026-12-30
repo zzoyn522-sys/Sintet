@@ -114,8 +114,8 @@ func CopyVerified(ctx context.Context, input io.Reader, cache string, f File, on
 	return nil
 }
 
-// Populate only a newly-created directory. Existing user instances are never
-// overwritten and untrusted paths cannot escape into launcher configuration.
+// Populate fills only a newly created folder. it never overwrites existing instances
+// or lets untrusted paths escape into launcher config.
 func Populate(ctx context.Context, m Manifest, cache, directory string) error {
 	if err := Validate(m); err != nil {
 		return err

@@ -1,6 +1,6 @@
 // Minecraft's legacy 64x32 pig layout, converted from the vanilla model:
 // https://github.com/Mojang/bedrock-samples/blob/main/resource_pack/models/entity/pig_v1.0.geo.json
-// Renderer axes: +X right, +Y down (floor Y=0), +Z toward the snout.
+// +x right, +y down (floor y=0), +z toward the snout.
 export function pigRig({swing=0} = {}) {
   const pieces = [
     [0, -13, -2, -5, -10, -1, 10, 16, 8, 28, 8, -Math.PI / 2],
