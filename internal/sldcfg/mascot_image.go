@@ -8,7 +8,6 @@ import (
 	"image/png"
 )
 
-// Keep GIF frames and playback timing intact. Never trust a filename for the type.
 func MascotExtension(data []byte) (string, error) {
 	bad := errors.New("Выбери корректный PNG или GIF до 8 МБ и 2048 × 2048 пикселей.")
 	if len(data) == 0 || len(data) > MaxMascot {
@@ -34,7 +33,6 @@ func MascotExtension(data []byte) (string, error) {
 	return "", bad
 }
 
-// Check the frame budget before DecodeAll allocates a palette image per frame.
 func boundedGIF(data []byte, cfg image.Config) bool {
 	skipPalette := func(packed byte) int {
 		if packed&0x80 == 0 {
@@ -50,9 +48,9 @@ func boundedGIF(data []byte, cfg image.Config) bool {
 		switch data[pos] {
 		case 0x3b:
 			return pos+1 == len(data) && frames > 0
-		case 0x21: // extension and label
+		case 0x21:
 			pos += 2
-		case 0x2c: // image descriptor, optional color table and LZW code size
+		case 0x2c:
 			frames++
 			if pos+10 > len(data) || frames > 600 || int64(frames)*int64(cfg.Width)*int64(cfg.Height) > 64<<20 {
 				return false

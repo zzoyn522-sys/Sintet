@@ -141,7 +141,6 @@ func (m *socialManager) watchTURNPeer(client *identity.Client, account string, p
 		case <-m.ctx.Done():
 			return
 		case <-peer.Closed():
-			// Cloudflare may revoke the credential before this client polls.
 			check()
 			return
 		case <-ticker.C:

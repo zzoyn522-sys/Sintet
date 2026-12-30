@@ -25,7 +25,7 @@ namespace SintetSetup {
     if(args.Length>0&&args[0]=="--test-install"){
      var options=new InstallOptions{Directory=args[1],Integrate=false,UseBundledVersion=true};Engine.Install(options,delegate(int p,string message){});
      if(Engine.Hash(Path.Combine(args[1],"Sintet-launcher.exe"))!=Engine.ReadMarker(args[1]).LauncherHash)throw new Exception("Extraction checksum failed");
-     // Exercise replacement and uninstallation while preserving unrelated files.
+
      Engine.Install(options,delegate(int p,string message){});Engine.VerifyShortcut(args[1]);File.WriteAllText(Path.Combine(args[1],"keep-me.txt"),"User file");
      Engine.Uninstall(args[1],false,false,delegate(int p,string message){});
      if(!File.Exists(Path.Combine(args[1],"keep-me.txt"))||File.Exists(Path.Combine(args[1],"Sintet-launcher.exe")))throw new Exception("Uninstall ownership check failed");

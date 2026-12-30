@@ -6,8 +6,6 @@ import (
 	"strings"
 )
 
-// The allowlist is shared by settings validation and the game environment.
-// Modifier bits follow Win32 MOD_ALT, MOD_CONTROL and MOD_SHIFT.
 func ParseOverlayHotkey(value string) (label string, key, modifiers int, err error) {
 	if value == "" {
 		value = "Shift + Tab"
@@ -51,7 +49,6 @@ func ParseOverlayHotkey(value string) (label string, key, modifiers int, err err
 	default:
 		return bad()
 	}
-	// Keep OS/application switching and task management shortcuts available.
 	if (key == 9 && modifiers&1 != 0) || (key == 115 && modifiers&1 != 0) || (key == 0x57 && modifiers == 2) {
 		return "", 0, 0, fmt.Errorf("эта комбинация занята системой; выберите другую")
 	}

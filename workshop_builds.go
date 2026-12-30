@@ -235,7 +235,6 @@ func (a *App) CopyVersionToWorkshopBuild(id string) (WorkshopBuild, error) {
 			_ = os.RemoveAll(destination)
 		}
 	}()
-	// Shared folder mode points at the game root. Copy only game content, never the installation cache.
 	for _, folder := range []string{"mods", "config", "defaultconfigs", "saves", "resourcepacks", "shaderpacks", "screenshots", "kubejs", "scripts"} {
 		from := filepath.Join(source, folder)
 		info, err := os.Lstat(from)

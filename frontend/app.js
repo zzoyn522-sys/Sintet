@@ -1,5 +1,4 @@
 const $=s=>document.querySelector(s);
-// Internal drags are disabled. Files dropped from Explorer still use the Wails handler.
 document.addEventListener('dragstart', event => event.preventDefault());
 const storage={get(k,f){try{return localStorage.getItem('sintet.'+k)??f}catch{return f}},set(k,v){try{localStorage.setItem('sintet.'+k,v)}catch{}}};
 let pageTransition;
@@ -12,7 +11,6 @@ const pageOrder = id => {
  const tab = navTabs.findIndex(button => button.dataset.page === id);
  return tab >= 0 ? tab : navTabs.length + quickPages.indexOf(id);
 };
-// Observe both animation clocks without polling geometry during the slide.
 function settlePage(target, detail, generation) {
  if (generation !== pageGeneration || generation === settledPageGeneration || target.classList.contains('hidden')) return;
  if (!reduceMotion.matches) {
@@ -20,7 +18,6 @@ function settlePage(target, detail, generation) {
   const animations = [pageTransition, ...(rail?.getAnimations?.() || []).filter(animation => animation.transitionProperty === 'width')]
    .filter(animation => animation && animation.playState !== 'finished' && animation.playState !== 'idle');
   if (animations.length) {
-   // CSS transitions may reverse or cancel; recheck the currently active ones.
    void Promise.allSettled(animations.map(animation => animation.finished)).then(() => settlePage(target,detail,generation));
    return;
   }
@@ -28,7 +25,6 @@ function settlePage(target, detail, generation) {
  settledPageGeneration = generation;
  window.dispatchEvent(new CustomEvent('sintet:page-settled',{detail}));
 }
-// Animate one initial set per visit, including lists populated asynchronously.
 let stopEntrance;
 function enterCards(target,id){
  stopEntrance?.();
@@ -103,8 +99,6 @@ function page(id) {
   window.dispatchEvent(new Event('sintet:presence-layout'));
  }
  if (!changed) return;
- // Opacity below 1 makes the page a new backdrop root, so its glass
- // panels can no longer sample the launcher background during the slide.
  if (!reduceMotion.matches && from >= 0 && to >= 0 && from !== to && target.animate) {
   const delta=Math.sign(to-from)*13;
   const offset = id==='screenshots'?'0 -18px':'0 '+delta+'px';

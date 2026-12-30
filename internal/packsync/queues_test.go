@@ -221,8 +221,6 @@ func TestConfigAndDefaultConfigContentsAffectDigestButSourceHintsDoNot(t *testin
 func TestHostSnapshotLimitsFileStreamsAcrossAllPeerHandlers(t *testing.T) {
 	snapshot, _ := fixture(t)
 	snapshot.slots = make(chan struct{}, 2)
-	// Both handlers close over the same lobby-wide semaphore, rather than each
-	// peer getting its own two-stream quota.
 	handlerA, handlerB := snapshot.Handler(), snapshot.Handler()
 	file := snapshot.Manifest.Files[0]
 	blocker := &blockingWriter{entered: make(chan struct{}, 2), release: make(chan struct{})}

@@ -66,11 +66,10 @@ func TestOverlayComponent(t *testing.T) {
 }
 
 func hasPreviewDockAccent(frame []byte) bool {
-	const dockRows = 54 * 704 * 4 // The OpenGL frame starts at the bottom row.
+	const dockRows = 54 * 704 * 4
 	var accented int
 	for i := 0; i < dockRows; i += 4 {
 		red, green, blue := int(frame[i]), int(frame[i+1]), int(frame[i+2])
-		// The pink accent blends with the backdrop, so its RGB varies by pixel.
 		if red-blue >= 14 && blue-green >= 13 && red < 100 {
 			accented++
 		}

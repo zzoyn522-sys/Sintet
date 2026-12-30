@@ -87,8 +87,6 @@
   const phase=!state.downloading?'ready':stage==='Ждём завершения Minecraft'?'waiting'
    :stage==='Установка обновления'?'install'
    :stage==='Подготовка обновления'||(!stage&&!total&&rawPercent===0)?'prepare':'download';
-  // Only promote to 100 once the reported bytes, or an explicit later
-  // backend stage, confirm the transfer has finished.
   const percent=phase==='waiting'||phase==='install'?100
    :Math.floor(total>0&&downloaded<total?Math.min(99,rawPercent):rawPercent);
   button.hidden=!active;

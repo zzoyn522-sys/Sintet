@@ -27,7 +27,6 @@ func (a *App) TrendsServers() (serverdirectory.Listing, error) {
 	return listing, nil
 }
 
-// checkServerLogin is called with authMu held, before using the active account.
 func (a *App) checkServerLogin(address string) error {
 	if a.profiles != nil {
 		if slot := a.profiles.find(a.profiles.active); slot != nil && slot.Provider == "microsoft" {

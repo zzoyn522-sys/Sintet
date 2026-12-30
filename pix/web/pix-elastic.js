@@ -1,7 +1,6 @@
 const MAX_STRETCH=.087, SPRING=270, DAMPING=19, HOLD=64;
 const zero=()=>[0,0,0];
 
-// Positive Y here points up, like the camera's coordinate system.
 export function pixStretch(vx,vy){
  const speed=Math.hypot(vx,vy);
  if(!Number.isFinite(speed)||speed<6)return zero();

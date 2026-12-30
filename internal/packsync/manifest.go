@@ -208,7 +208,6 @@ func Scan(ctx context.Context, root string, m Manifest, cache string) (Snapshot,
 	return scanFolders(ctx, root, m, cache, []string{"mods", "config", "defaultconfigs"})
 }
 
-// Runtime config/cache files must not affect the inventory used for joining.
 func ScanMods(ctx context.Context, root string, m Manifest) (Snapshot, error) {
 	return scanFolders(ctx, root, m, "", []string{"mods"})
 }

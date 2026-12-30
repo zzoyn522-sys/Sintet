@@ -23,8 +23,6 @@ func showTargetedBootstrapError(err error) {
 	windows.MessageBox(0, message, title, 0x10)
 }
 
-// This one-time bootstrap upgrades old clients that cannot identify themselves
-// to the release service. It never publishes a manifest to the stable channel.
 func runTargetedBootstrap(allowedAccount string) error {
 	app := NewApp()
 	client := app.activeUpdateClient()

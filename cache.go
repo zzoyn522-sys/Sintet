@@ -129,7 +129,6 @@ func cacheInventory(appRoot, gameRoot, currentLog string, now time.Time) ([]cach
 			return nil, report, err
 		}
 	}
-	// P2P diagnostics are a single append-only file, not session credentials.
 	path := filepath.Join(appRoot, "p2p.log")
 	if info, err := os.Lstat(path); err == nil && info.Mode().IsRegular() && now.Sub(info.ModTime()) >= 7*24*time.Hour && safeCacheFile(appRoot, path) {
 		files = append(files, cacheFile{appRoot, path, info.Size(), 1, info.ModTime()})

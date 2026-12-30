@@ -13,8 +13,6 @@ import (
 )
 
 func (m *Manager) downloadOptimization(ctx context.Context, v Version, stage string, progress func(int64, int64)) (string, error) {
-	// Modrinth supplies SHA-512 for these JARs. Only reuse content with a
-	// strong digest from the catalog and an approved download source.
 	expected, err := hex.DecodeString(v.Hash)
 	if m.OptimizationCacheDir == "" || v.Algorithm != "sha512" || err != nil || len(expected) != sha512.Size ||
 		v.Size <= 0 || v.Size > 256<<20 || len(downloadSources(v)) == 0 {

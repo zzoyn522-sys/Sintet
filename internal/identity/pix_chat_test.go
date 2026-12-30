@@ -90,7 +90,6 @@ func TestPixTesterChatAccountScope(t *testing.T) {
 	}
 }
 
-// Evaluate a synthetic slow response against the transport deadline without waiting wall-clock seconds.
 func TestPixTesterChatAllowsDelayedWorkerReply(t *testing.T) {
 	c := newPixTextFixture(func(req *http.Request) (*http.Response, error) {
 		deadline, ok := req.Context().Deadline()
@@ -122,7 +121,6 @@ func TestPixTesterChatTimeoutReportsSafeCodeWithoutRetry(t *testing.T) {
 	}
 }
 
-// Stage hints are only accepted from short JSON 5xx responses and never grant access.
 func TestPixTesterChatAllowlistedWorkerStages(t *testing.T) {
 	for _, tt := range []struct {
 		name, contentType, body string

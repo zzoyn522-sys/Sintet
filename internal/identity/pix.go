@@ -114,8 +114,6 @@ func pixChatRequestError(err error) PixChatError {
 	return PixChatUnavailable
 }
 
-// Only typed stage hints from the dedicated worker may influence a 5xx error.
-// Never forward request metadata, response bodies or unknown server strings to the UI.
 func pixChatServerError(response *http.Response) PixChatError {
 	fallback := PixChatUnavailable
 	if response.StatusCode == http.StatusGatewayTimeout {

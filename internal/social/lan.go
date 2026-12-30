@@ -10,7 +10,6 @@ import (
 	"golang.org/x/net/ipv4"
 )
 
-// LAN discovery advertises an interface address; the TCP listener accepts only this PC.
 func Announce(ctx context.Context, port int, owner string) error {
 	conn, err := net.ListenPacket("udp4", "0.0.0.0:0")
 	if err != nil {

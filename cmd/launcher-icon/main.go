@@ -20,7 +20,6 @@ func main() {
 	}
 
 	var resources winres.ResourceSet
-	// Wails loads the application's icon from resource ID 3.
 	if err := resources.SetIcon(winres.ID(3), icon); err != nil {
 		log.Fatal(err)
 	}

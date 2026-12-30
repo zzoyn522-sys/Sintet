@@ -28,7 +28,6 @@ type AccountDeletedError struct {
 
 func (*AccountDeletedError) Error() string { return "Аккаунт Sintet ID удалён" }
 
-// Set only by the identity session endpoint explicitly denying the saved session.
 var errSessionExpired = errors.New("Сеанс завершён; войдите снова")
 
 type SkinMetadata struct {
@@ -391,7 +390,6 @@ func (c *Client) Verify(ctx context.Context) (*Account, error) {
 	if saved.Account != result.Account {
 		updated := *saved
 		updated.Account = result.Account
-		// A cache write must not prevent the current profile from being displayed.
 		if c.storeCredential(updated) == nil {
 			c.credential = &updated
 		}
@@ -498,8 +496,6 @@ func (c *Client) acceptSavedOrigin(base string) bool {
 	if base == c.base {
 		return true
 	}
-	// These are the three deployment origins of the same Sintet database. Keep
-	// encrypted desktop accounts when moving between local and installer builds.
 	if c.ServiceBase != "https://sintet-identity.zzoyn522.workers.dev" {
 		return false
 	}

@@ -63,7 +63,6 @@
       const last = atlas.length - 1
       for (const cell of cells) {
         const {x, longitude, faceLongitude, edge} = cell
-        // The display lattice is fixed. Only its sampled surface longitude changes.
         const surface = longitude - yaw
         const sample = (1 + Math.sin(surface)) * .5 * last
         const index = clamp(Math.round(sample), 0, last)
@@ -79,7 +78,6 @@
           }
           if (opacity < .02) continue
         }
-        // Move source glyphs fractionally along the longitude, never the outline.
         const drift = edge ? 0 : (index - sample) * 5 * settleEdge
         context.globalAlpha = opacity
         context.fillStyle = art.tone
@@ -102,9 +100,6 @@
     return amount ? [x / amount, y / amount] : null
   }
 
-  // SVG text anchoring/hinting and canvas text rasterization do not share an
-  // exact ink origin. Align the resting canvas pose to the artwork once per
-  // backing resolution, without moving the sprite or applying a DPR constant.
   function alignRaster(density) {
     const key = [canvas.width, canvas.height, density].join(':')
     if (key === rasterKey) return
@@ -124,7 +119,6 @@
         rasterKey = key
       }
     } catch {
-      // Smooth handoff also works if a renderer disallows image readback.
     }
   }
 
@@ -161,7 +155,6 @@
       previousPaint = now
       canvas.hidden = false
     }
-    // Only blend while both renderers are showing essentially the same pose.
     sprite.style.setProperty('--mascot-motion-mix', smooth(unit(Math.min(p, 1 - p) / .04)))
     frame = requestAnimationFrame(tick)
   }
@@ -218,8 +211,6 @@
     const request = ++actorRequest
     clearTimeout(hideTimer)
     if (next === 'hidden') {
-      // Freeze the outgoing visual under the fade. Removing its layer first
-      // would let the default ASCII image flash through for one transition.
       clearTimeout(timer)
       cancelAnimationFrame(frame)
       frame = 0
@@ -259,8 +250,6 @@
       })
       .catch(() => {
         if (request !== actorRequest) return
-        // Keep the previous mascot (or the static ASCII silhouette) if the
-        // device cannot render the newly selected model.
         actor?.resume()
       })
   }
@@ -316,8 +305,6 @@
       let open = null
       for (let x = first; x <= last; x += pitch) {
         const original = ink.get(x)
-        // Only the two original eye voids become surface apertures. The open
-        // contour of the P lower down is an actual cutout and remains stationary.
         const eye = !original && y >= 382 && y <= 490 && x >= 452 && x <= 656
         if (eye && open === null) open = x - pitch / 2
         if (!eye && open !== null) {
@@ -341,6 +328,5 @@
     artwork = {left, top, width, height, rows}
     sync()
   }).catch(() => {
-    // The original SVG remains visible if the motion art cannot be initialized.
   })
 })()

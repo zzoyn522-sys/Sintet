@@ -6,7 +6,6 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/windows"
 )
 
-// Set only on local preview builds.
 var backgroundExperiment string
 
 func launcherBackground() (string, windows.BackdropType) {

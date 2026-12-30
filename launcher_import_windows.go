@@ -84,7 +84,6 @@ func readModrinthImports(root string) []launcherImportSource {
 	return sources
 }
 
-// Only fixed, read-only metadata queries use Windows' bundled SQLite.
 type importDatabase struct {
 	dll    *windows.LazyDLL
 	handle uintptr
@@ -128,7 +127,7 @@ func (db importDatabase) rows(query string, columns, limit int) [][]string {
 	var rows [][]string
 	for len(rows) < limit {
 		result, _, _ := step.Call(statement)
-		if result != 100 { // SQLITE_ROW
+		if result != 100 {
 			break
 		}
 		row := make([]string, columns)

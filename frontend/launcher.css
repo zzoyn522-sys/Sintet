@@ -101,7 +101,6 @@
   object-fit: contain;
   object-position: top center;
 }
-/* Keep the prior visible span while preserving the new render's natural proportions. */
 .winter-garland :is(img,video) {
   inset: 0 0 auto;
   margin-inline: auto;

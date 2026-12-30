@@ -15,8 +15,6 @@ import (
 	"sintet/internal/identity"
 )
 
-// This configuration contains an intentionally public Supabase key, never a server key.
-//
 //go:embed avatar-db-public.json
 var publicAvatarConfig []byte
 
@@ -57,7 +55,6 @@ func newAvatarDatabase() *avatarDatabase {
 	return &config
 }
 
-// avatar reads only the public projection. No login token or website request is involved.
 func (db *avatarDatabase) avatar(ctx context.Context, id string) (string, error) {
 	if db == nil || db.ImageOrigin == "" {
 		return "", errors.New("источник аватарок не настроен")
@@ -106,7 +103,7 @@ func (a *App) syncAvatar(ctx context.Context, client *identity.Client) {
 	address, err := a.avatarDB.avatar(ctx, account.ID)
 	if err != nil || address == "" {
 		return
-	} // Keep the last valid image on network/database failures.
+	}
 	if _, err = a.ResolveAvatar(address); err != nil {
 		return
 	}

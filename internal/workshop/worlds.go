@@ -218,7 +218,6 @@ func readWorldMetadata(file string) ([]byte, map[string]worldTag, error) {
 	return data, fields, nil
 }
 
-// Skip unedited NBT tags by length so their original bytes are preserved.
 type worldNBT struct {
 	data    []byte
 	pos     int

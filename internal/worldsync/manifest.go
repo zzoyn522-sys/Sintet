@@ -91,7 +91,6 @@ func Scan(ctx context.Context, world, cache, packDigest string) (Manifest, error
 	if err != nil {
 		return Manifest{}, err
 	}
-	// A directory walk is sorted by component, not necessarily by full path.
 	sortFiles(m.Files)
 	raw, err := m.unsigned()
 	if err != nil {

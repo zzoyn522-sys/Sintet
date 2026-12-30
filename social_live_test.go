@@ -19,8 +19,6 @@ import (
 	"sintet/internal/identity"
 )
 
-// Invoked by the portal's live-test script while its two disposable accounts exist.
-// No real player's credentials, saved profiles, or game installation are involved.
 func TestLiveSocialWorkerToWebRTCTunnel(t *testing.T) {
 	var fixtures []struct {
 		ID    string `json:"id"`
@@ -143,8 +141,6 @@ func TestLiveSocialWorkerToWebRTCTunnel(t *testing.T) {
 			t.Fatal(err)
 		}
 		if attempt == 0 {
-			// A restarted leader can still own the room on the server while its
-			// in-memory pack is absent. The tunnel itself must remain usable.
 			state := guest.snapshot()
 			if !host.snapshot().HostNeedsPack || !state.LobbyConnected || state.WorldReady || state.Pack == nil || state.Pack.Phase != "error" {
 				t.Fatal("missing host pack was not reported separately from tunnel connectivity")

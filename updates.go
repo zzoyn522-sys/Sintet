@@ -23,12 +23,9 @@ import (
 	"time"
 )
 
-// VERSION records the public release version.
-//
 //go:embed VERSION
 var defaultLauncherVersion string
 
-// Release builds can override the version with a linker flag.
 var launcherVersion string
 var launcherPublicVersion string
 var launcherDisplayVersion string
@@ -639,7 +636,6 @@ func (u *updateManager) downloadAndApply(app *App, p updatePayload, reauthorize 
 		}
 	}()
 
-	// Keep new game launches from racing the verified update handoff.
 	app.contentMu.Lock()
 	defer app.contentMu.Unlock()
 	app.mu.RLock()

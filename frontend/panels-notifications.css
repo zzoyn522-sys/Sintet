@@ -1,4 +1,3 @@
-/* Scoped to the notification feed and ephemeral toast; lobby has its own sheet. */
 #notification-center {
   --notify-gutter:16px;
   --notify-row:var(--appearance-control);
@@ -114,7 +113,6 @@ html:not([data-button-radius]) #notification-center {
   border-radius:min(14px,var(--notify-radius));
   background:var(--notify-row);
 }
-/* Keep notification surfaces on the same opacity setting as the popover. */
 html[data-launcher-panels] #notification-center :is(.notification-row,.notification-list .friend-row,.notification-empty) {
   --notify-row:color-mix(in srgb,var(--appearance-control) var(--launcher-opacity,96%),transparent);
 }

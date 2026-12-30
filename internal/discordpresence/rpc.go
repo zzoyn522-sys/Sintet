@@ -193,7 +193,6 @@ func (c *connection) run(ctx context.Context, sample func() (Activity, bool), on
 				}
 				if sent && (last.LargeImage != "" || last.SmallImage != "") && reply.Cmd == "SET_ACTIVITY" &&
 					reply.Event == "ERROR" && reply.Nonce == strconv.FormatUint(c.nonce, 10) {
-					// Keep the activity visible if the configured artwork is unavailable.
 					if last.SmallImage != "" {
 						rejectedSmallImage = last.SmallImage
 					} else {

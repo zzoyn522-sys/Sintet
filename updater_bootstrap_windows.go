@@ -13,8 +13,6 @@ import (
 	"strconv"
 )
 
-// Build scripts compile the compact WPF updater before building the launcher.
-//
 //go:embed updater/Sintet-Update.exe
 var prelaunchUpdater []byte
 
@@ -25,7 +23,6 @@ func startPrelaunchUpdater() error {
 		key = slot.Key
 	}
 	channel := selectedUpdateChannel(roster.root, key)
-	// Cross-channel replacement always requires a choice from inside the launcher.
 	if channel == "dev" || channel != runningUpdateChannel() {
 		return os.ErrNotExist
 	}

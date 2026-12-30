@@ -162,7 +162,6 @@ func TestOptimizationPlansAndRollsBackOnlyItsChanges(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			// Corrupt just the dependency at the expected size. Only that file should be fetched again.
 			depCache := filepath.Join(manager.OptimizationCacheDir, hex.EncodeToString(depDigest[:])+".jar")
 			if err := os.WriteFile(depCache, make([]byte, len(dependency)), 0600); err != nil {
 				t.Fatal(err)

@@ -205,15 +205,15 @@ void closePanel(){
  acceptWheel=false;pendingWheelX=0;pendingWheelY=0;
  carriedMouseButtons.fetch_or(physicalMouseButtons());
  resetOverlayMouse();
- // Discard queued motion while the game restores its cursor, but pass button releases.
+
  mouseResumeAfter=GetTickCount64()+80;
  visible=false;
  if(usingGLFWCursor){
   inputMode(game,CursorMode,oldCursor);
-  // GLFW seeds the disabled cursor's virtual position from the visible OS
-  // cursor when the mode changes. Restore the position Minecraft had before
-  // opening the overlay, or the first mouse delta is measured from the UI
-  // cursor's location and turns the camera by that offset.
+
+
+
+
   if(savedGameCursorValid&&oldCursor==CursorDisabled)setCursorPos(game,savedGameCursorX,savedGameCursorY);
   savedGameCursorValid=false;
  }
@@ -325,7 +325,7 @@ void drawWelcome() {
  welcomeScale=scale;
  welcomeWidth=width;
  welcomeElapsed=elapsed<0.f?0.f:elapsed+((elapsed<.55f||elapsed>=5.4f)?std::min(delta,1.f/30.f):std::min(delta,5.4f-elapsed));
- // Text and artwork use the same pixel-aligned origin during the entire slide.
+
  const ImVec2 top(std::round(margin-(1-slide)*(width+margin+8*scale)),std::round(margin));
  const auto at=[&](float x,float y){return ImVec2(top.x+x*scale,top.y+y*scale);};
  auto* draw=ImGui::GetForegroundDrawList();
@@ -685,7 +685,7 @@ void drawAvatar(ImDrawList* draw,ImVec2 p,float scale,bool showStatus=true) {
  const ImVec2 end(p.x+36*scale,p.y+36*scale);
  if(avatarTexture)draw->AddImageRounded((ImTextureID)(intptr_t)avatarTexture,p,end,ImVec2(0,0),ImVec2(1,1),ImGui::GetColorU32(ImVec4(1,1,1,1)),7*scale);
  else {
-  // A local profile still gets a recognizable default skin head.
+
   const unsigned int colors[]={0x33251c,0x453020,0xb78662,0xcc9a73,0xeeeeee,0x5551a0,0x53392b};
   const char* face[]={"00000000","01111110","12222221","23333332","24433442","25533552","23366332","22622622"};
   for(int y=0;y<8;y++)for(int x=0;x<8;x++){
@@ -703,7 +703,7 @@ enum OverlayGlyph { FriendsGlyph, LobbyGlyph, SettingsGlyph, NetworkGlyph, Music
  ScreenshotsGlyph, SoundGlyph, DisplayGlyph, MicrophoneGlyph, PerformanceGlyph, ProfileGlyph,
  TransferGlyph, LeaveGlyph, InviteGlyph };
 
-// Icons are drawn as curves at the current DPI, rather than font symbols.
+
 void icon(ImDrawList* d, ImVec2 p, int kind, float s, ImU32 color) {
  auto v=[&](float x,float y){return ImVec2(p.x+x*s,p.y+y*s);};
  const float line=1.7f*s;
@@ -1226,9 +1226,9 @@ int settingsSegments(const char* id,const std::array<const char*,Count>& labels,
  return selected;
 }
 
-// A shared sliding selection for the workspace dock and the settings strip.
-// Keep motion in logical coordinates, local to the strip, so resizing and
-// moving the parent window do not leave the highlight behind.
+
+
+
 template<size_t N>
 int drawTabStrip(const char* id,const std::array<const char*,N>& names,
                  const std::array<OverlayGlyph,N>& glyphs,const std::array<float,N>& widths,
@@ -3115,8 +3115,8 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
    ImVec2((io.DisplaySize.x-bodyWidth)*.5f,io.DisplaySize.y-margin-dockHeight-14*scale-size.y+
           ((1-alpha)*21+(1-workspaceMotion.opacity())*11)*scale):
    ImVec2(margin-(1-alpha)*33*scale+slide*19*scale,panelY);
-  // Hold the larger blur target while the visible panel interpolates.
-  // Reallocating the framebuffer at each intermediate height stalls the GPU.
+
+
   float captureHeight=0;
   if(content==Settings){
    static float captureBase=0;
@@ -3479,7 +3479,7 @@ void renderFrame(GLFWwindow* current) {
  }
  previousToggle=toggle;previousEscape=escape;previousPixToggle=pixToggle;
  if(!foreground)return;
- // Keep a lightweight frame for invitation notifications even while the drawer is closed.
+
  if(context&&currentWindow!=window)return;
  if(!context){
   const auto* renderer=glGetString(GL_RENDERER);

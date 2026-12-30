@@ -1,4 +1,3 @@
-/* Workshop installation: same surface hierarchy as profile and build dialogs. */
 #mod-install-dialog {
   --install-gutter: clamp(16px, 3vw, 24px);
   --install-radius: var(--panel-r-dialog, 24px);
@@ -52,7 +51,6 @@
 }
 #mod-install-dialog #ws-mod-close { border: var(--install-line-width) solid var(--install-line); }
 #mod-install-dialog > .ws-mod-status {
-  /* Keep the live status region mounted even while it has no content. */
   min-height: 0;
   max-height: min(6lh, 24dvh);
   padding: 6px var(--install-gutter) 0;
@@ -100,8 +98,6 @@ html[data-panel-shadow] #mod-install-dialog { box-shadow: var(--panel-shadow); }
   #mod-install-dialog .ws-mod-columns > .ws-mod-controls { padding: 0 0 4px; }
 }
 
-/* Catalog theme previews are the appearance variant of the install surface.
-   Style the chrome, not any theme-supplied preview pixels or colours. */
 .ws-theme-gallery {
   --install-gutter: clamp(16px, 3vw, 24px);
   --install-radius: var(--panel-r-dialog, 24px);

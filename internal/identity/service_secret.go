@@ -6,7 +6,6 @@ import (
 	"sintet/internal/accountfiles"
 )
 
-// Service keys use the same Windows account-bound protection as saved login credentials.
 func SaveServiceSecret(path, value string) error {
 	if value == "" {
 		return errors.New("empty service credential")

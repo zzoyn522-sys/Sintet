@@ -154,7 +154,6 @@ func TestDownloadReusesVerifiedFilesAndPopulatesOnlyANewInstance(t *testing.T) {
 	if peer.requests != before {
 		t.Fatal("verified cache not reused")
 	}
-	// Extra fields must not be able to smuggle arbitrary download URLs or JVM flags.
 	raw, _ := json.Marshal(m)
 	raw = bytes.Replace(raw, []byte(`"format":`), []byte(`"jvmArgs":"-javaagent:evil","format":`), 1)
 	bad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(raw) }))

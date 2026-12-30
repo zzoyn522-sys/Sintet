@@ -14,7 +14,6 @@ dialog#update-cinema {
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-/* showModal can put initial focus on the dialog; only controls need a ring. */
 dialog#update-cinema:focus { outline: none; }
 html[data-launcher-panels] dialog#update-cinema {
   --update-cinema-tint: color-mix(in srgb, var(--launcher-surface, #2b2b2b) 30%, #2b2b2b);

@@ -1,4 +1,3 @@
-/* Set the responsive layout once; JavaScript moves only the composited panes. */
 #account-dialog,
 #account-dialog #account-profile-card,
 #account-dialog #account-details,
@@ -6,8 +5,6 @@
 #account-dialog #account-details-card {
   transition: none;
 }
-/* The outer top-layer box only positions the painted cards. Its generic
-   dialog acrylic and shadow would leave a wide empty shell during motion. */
 #account-dialog { background: transparent; box-shadow: none; backdrop-filter: none; }
 #account-dialog #account-details-card { transform: none; }
 #account-dialog:not([data-details-open]) #account-details { display: none; }

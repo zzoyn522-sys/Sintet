@@ -105,7 +105,6 @@
 .pix-music-notes[data-rendered] svg {display:none}
 .pix-music-notes:not([data-rendered]) svg {margin-top:25px}
 
-/* Scoped status dialog; do not inherit the Workshop frame, separators or hard background. */
 #pix-access-dialog{
  --pix-access-base:color-mix(in srgb,var(--launcher-surface,#2b2b2b) 90%,#727272);
  --pix-access-ink:var(--custom-text,#f7f7f7);
@@ -116,7 +115,6 @@
  color:var(--pix-access-ink);background:color-mix(in srgb,var(--pix-access-base) 70%,transparent);
  backdrop-filter:blur(22px) saturate(112%);box-shadow:0 16px 54px rgb(0 0 0 / 26%);
  overflow:auto;--wails-draggable:no-drag;text-align:left;
- /* The controller animates only shell dimensions; the glass surface stays fixed. */
 }
 #pix-access-dialog::backdrop{background:rgb(0 0 0 / 24%);backdrop-filter:blur(2px)}
 #pix-access-dialog:is([data-free-stage=offer],[data-free-stage=loading]){
@@ -243,7 +241,6 @@
  #pix-access-dialog .pix-free-loader{animation:none}
 }
 
-/* Same-panel conversation and explicit local navigation; never persisted. */
 .pix-reply-card{max-height:min(240px,var(--pix-reply-max,180px));overflow:auto}
 .pix-reply-card:has(.pix-local-nav:not([hidden]),.pix-conversation:not([hidden])){pointer-events:auto}
 .pix-local-nav{display:block;margin-top:8px;padding:5px 11px;border:1px solid #ffffff20;border-radius:999px;background:var(--launcher-accent,#ededed);color:var(--launcher-accent-text,#151515);font:inherit;font-size:12px;font-weight:650;cursor:pointer}

@@ -7,8 +7,6 @@ import (
 	"path/filepath"
 )
 
-// Active identifies the integrated server's locked session in this instance.
-// Guessing from timestamps could select a different save.
 func ActiveDirectory(instance string) (string, error) {
 	saves := filepath.Join(instance, "saves")
 	entries, err := os.ReadDir(saves)

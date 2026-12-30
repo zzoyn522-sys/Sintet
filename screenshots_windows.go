@@ -101,7 +101,6 @@ func screenshotSource(name string) string {
 		parts := strings.Split(stem, "_")
 		if len(parts) == 4 {
 
-			// The overlay appends milliseconds and its process ID to the timestamp.
 			if _, err := time.Parse("2006-01-02_15.04.05", strings.Join(parts[:2], "_")); err == nil &&
 				len(parts[2]) == 3 && strings.IndexFunc(parts[2]+parts[3], func(r rune) bool { return r < '0' || r > '9' }) < 0 && parts[3] != "" {
 				return "overlay"

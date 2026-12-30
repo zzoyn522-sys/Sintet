@@ -2,7 +2,6 @@
 .community-button.support-button {width:44px;padding:6px 5px}
 .community-button.support-button:hover {color:#fff}
 
-/* Author notice: read appearance tokens without affecting the header shortcut. */
 #support-dialog {
  --support-surface:#171717;
  --support-ink:#ededed;
@@ -135,7 +134,6 @@ html[data-launcher-accent] #support-dialog {
 }
 @media(prefers-reduced-motion:reduce){#support-dialog[open]{animation:none}#support-dialog button{transition:none}}
 
-/* A narrow scrollbar for the author text, not the dialog's small-window scroller. */
 @supports selector(::-webkit-scrollbar) {
  @media (forced-colors: none) {
   #support-dialog .support-story {scrollbar-width:auto;scrollbar-color:auto}

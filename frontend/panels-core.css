@@ -1,4 +1,3 @@
-/* Shared default panel system. Explicit launcher themes retain their own styling. */
 :root {
   --panel-r-dialog: 24px;
   --panel-r-card: 17px;
@@ -6,12 +5,10 @@
 
 }
 
-/* Respect the separately enabled custom button radius in the default panels too. */
 html[data-button-radius] {
   --panel-r-control: var(--button-radius, 12px);
 }
 
-/* Profile: one rounded outer card even when the existing details pane is expanded. */
 html:not([data-launcher-panels]) #account-dialog {
   --account-card-radius: var(--panel-r-dialog);
 }
@@ -38,8 +35,6 @@ html:not([data-launcher-panels]) :is(#account-add-dialog, #account-deletion-dial
   border-radius: var(--panel-r-control);
 }
 
-/* Workshop: the same rounding on every list scope, without touching the scroll or card grid. */
-/* Keep the Workshop navigation frameless; its tabs and controls retain their own surfaces. */
 #trends .trends-layout > .trends-sidebar,
 html:is([data-launcher-panels], [data-panel-borders], [data-panel-shadow]) #trends.page .trends-layout > .trends-sidebar,
 #workshop > .ws-sidebar,

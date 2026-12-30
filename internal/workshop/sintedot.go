@@ -309,7 +309,6 @@ func (m *Manager) RunSintedotWithOptions(ctx context.Context, target Target, mod
 			if mode == "update" {
 				continue
 			}
-			// An explicitly disabled mod is left disabled unless another mod needs it.
 			if _, e := os.Stat(filepath.Join(stage, "mods", record.Filename+disabledSuffix)); e == nil {
 				continue
 			}
@@ -721,7 +720,7 @@ func inspectMod(path string) (scannedMod, error) {
 				result.ids = modIDs(path)
 			}
 			if fabric {
-				result.loader = "" // This archive declares both Fabric and Forge metadata.
+				result.loader = ""
 			} else {
 				raw, err := zipBytes(&jar.Reader, entry.Name, 256<<10)
 				if err != nil {

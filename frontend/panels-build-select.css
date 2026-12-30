@@ -1,4 +1,3 @@
-/* Create Build dropdowns use a matte menu surface, never a modal overlay. */
 #ws-create-build-dialog > .s-select-menu[data-form="ws-create-build-form"] {
   --create-menu-top: #202020;
   --create-menu-bottom: #141414;
@@ -41,7 +40,6 @@ html[data-panel-borders] #ws-create-build-dialog > .s-select-menu[data-form="ws-
   --create-menu-line: transparent;
 }
 
-/* This detached Workshop picker uses the version popup's dark surface. */
 .s-select-menu.ws-target-menu {
   background-color: var(--desk-base, #171717);
   outline: 1px solid #ffffff12;

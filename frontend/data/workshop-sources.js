@@ -74,7 +74,6 @@ export function mergeWorkshopResults(sources,sort,displayed=[]){
    groups.push(created);
   }
  }
- // Keep the positions of cards already shown. A new source can still join an existing card.
  const displayedPositions=new Map();
  displayed.forEach((card,index)=>{
   for(const item of projectSources(card))displayedPositions.set(item.provider+'/'+item.id,index);

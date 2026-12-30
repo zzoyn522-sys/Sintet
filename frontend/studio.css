@@ -1,4 +1,3 @@
-/* Desktop shell – the same controls and WebView drag regions in both rail sizes. */
 :root {
   --desk-base:#171717;
   --desk-control:#1d1d1d;
@@ -84,7 +83,6 @@ html body .launcher-chrome .top-navigation button#settings-nav {margin-top:auto}
 .rail-builds {min-height:0; margin:14px 0; padding-top:15px; border-top:1px solid color-mix(in srgb,var(--nav-auto-ink,#ddd) 10%,transparent); display:flex; flex-direction:column}
 .rail-builds[hidden] {display:none}
 .rail-builds h2 {margin:0 11px 9px; font-size:12px; line-height:1.5; color:var(--nav-text,var(--desk-dim)); font-weight:500}
-/* Move the scrollbar toward the rail edge without widening build rows. */
 #rail-list {overflow:auto; margin-inline-end:-5px; padding-inline-end:5px; scrollbar-width:thin; scrollbar-color:#ffffff24 transparent}
 @supports selector(::-webkit-scrollbar) {
   @media (forced-colors: none) {
@@ -135,7 +133,6 @@ body > footer.app-footer {margin-left:var(--desk-rail);width:auto;padding:0 22px
 @keyframes boot-exit {to{opacity:0;visibility:hidden}}
 
 
-/* Home */
 html body #home {
   height:100%;width:100%;max-width:none;position:relative;display:grid;place-items:center;
   margin:0;padding:0; --launch-width:min(562px,86%); --launch-center:44%;
@@ -209,7 +206,6 @@ html[data-launcher-panels] #home .play-pill {
   position:relative;isolation:isolate;background:transparent;color:var(--launcher-accent-text,#101010);
   transition:scale .18s ease!important;
 }
-/* Only the painted surface grows: the icon and text stay at native scale. */
 #home #play::after {
   content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
   background:var(--launcher-accent,#ededed);transition:scale .18s ease,filter .18s ease;
@@ -218,7 +214,6 @@ html[data-launcher-panels] #home .play-pill {
   display:flex;align-items:center;justify-content:center;gap:inherit;min-width:0;
   transform:scale(1);transform-origin:center;transition:transform .18s ease;
 }
-/* Keep the icon and label on one stable layer throughout the hover transition. */
 @media(prefers-reduced-motion:no-preference) {
   #home #play:enabled .play-visual {will-change:transform}
 }
@@ -247,7 +242,6 @@ html[data-button-radius] #home :is(#version,#play) {border-radius:var(--button-r
 #home .parameter-line {display:flex;align-items:center;gap:6px;margin:0;padding:0;font-size:12px;color:inherit;font-weight:450}
 #home .parameter-line .badge {padding:0;background:transparent;font-size:12px;font-weight:450;color:inherit}
 #home #home-ram {font-size:12px;font-weight:500;color:var(--desk-ink)}
-/* The passive launch settings share this row with the clickable profile tools. */
 #home #play-workspace > .launch-settings {pointer-events:none}
 #home #play-workspace > .launch-settings :is(#nickname-source,input,button,select,textarea,a[href],label[for]) {pointer-events:auto}
 
@@ -338,11 +332,6 @@ html[data-launcher-panels] body .launcher-chrome .titlebar {background:color-mix
   }
 }
 
-/* Secondary pages use the same compact navigation column, card rhythm and controls. */
-/* Lay out the dense settings form at its final width once. The rail-facing
-   margin keeps moving in sync with the rail; the viewport clips the far edge
-   during the slide. The browser still reserves the actual scrollbar gutter. */
-/* Do not let scrollIntoView pan the window into the transient overflow. */
 html:has(body > main > #settings:not(.hidden)) {overflow:hidden}
 body:has(> main > #settings:not(.hidden)) {overflow:clip}
 html body > main:has(> #settings:not(.hidden)) {
@@ -418,7 +407,6 @@ html:not([data-launcher-panels]) #trends {--trends-base:var(--desk-panel)}
 html:not([data-launcher-panels]) :is(dialog.ws-dialog,dialog.logs-dialog,dialog#shots-detail,#friends-panel,#notification-center,#skin-wardrobe:popover-open,#versions-dialog) {
   background-color:var(--desk-base);border:1px solid #ffffff12;box-shadow:0 18px 62px #0006;
 }
-/* Neutral defaults. Custom palette, transparency and status colours stay independent. */
 html:not([data-custom-nav]) .launcher-chrome .titlebar :is(#friends-toggle,#wardrobe-toggle) {
   background:transparent;color:var(--desk-dim)
 }
@@ -451,7 +439,6 @@ html:not([data-launcher-panels],[data-custom-profile]) #skin-wardrobe .wardrobe-
 }
 #skin-wardrobe[data-expanded] :is(.wardrobe-stage,.wardrobe-tabs) {border:1px solid var(--wardrobe-line)}
 
-/* Profile – the switcher can still take the full row when expanded. */
 #account-dialog {
   --profile-line:color-mix(in srgb,currentColor 10%,transparent);
   --account-card-radius:16px;
@@ -539,7 +526,6 @@ html:not([data-launcher-panels]) :is(.ws-dialog,.logs-dialog,#skin-wardrobe,#fri
   .studio-light,html body .launcher-chrome .top-navigation > button,#home #play,#home #play::after,#home #play .play-visual {transition:none!important}
 }
 
-/* PIX lives outside the version picker so the launcher action stays centred. */
 #home:has(#pix-quick:not([hidden])) {--launch-width:min(562px,calc(100% - 142px))}
 #home .play-pill {position:relative}
 #home #pix-quick:not([hidden]) {
@@ -558,7 +544,6 @@ html:not([data-launcher-panels]) :is(.ws-dialog,.logs-dialog,#skin-wardrobe,#fri
   #home #pix-quick:not([hidden]) {position:static;translate:none;flex:none;width:36px;height:36px;padding:4px;background:none}
 }
 
-/* Rich Presence shares the page layout with the library. Only the feed scrolls. */
 html body main:has(> #rich-presence:not(.hidden)) {overflow:hidden}
 html body main > #rich-presence.page:not(.hidden) {
   display:flex;flex-direction:column;min-height:0;height:100%;width:100%;max-width:1120px;
@@ -632,7 +617,6 @@ html body main > #rich-presence.page:not(.hidden) {
   #rich-presence .presence-filters button {padding:0 10px}
 }
 
-/* Navigation docking */
 html[data-menu-layout=right] body .launcher-chrome .top-navigation {
  inset:0 0 auto auto;border-right:0;border-left:1px solid var(--desk-line)
 }
@@ -650,13 +634,11 @@ html[data-menu-layout=right] #skin-wardrobe:not([data-expanded]) {right:calc(var
  html[data-menu-layout=right] .titlebar .window-actions {transition:right var(--rail-slide)}
 }
 html[data-docking] body > :is(main,footer.app-footer),html[data-docking] .launcher-chrome :is(.titlebar,.window-actions,.top-navigation) {transition:none!important}
-/* Cancel an in-progress shell transition too if the OS preference changes. */
 @media(prefers-reduced-motion:reduce) {
  html body > :is(main,footer.app-footer),
  html body > .launcher-chrome :is(.titlebar,.window-actions,.top-navigation,.brand,.rail-builds),
  .top-navigation > button span {transition:none}
 }
-/* Transfer details */
 .app-footer .transfer-toggle:not([hidden]),#ws-download .transfer-toggle {
  display:inline-flex;align-items:center;gap:6px;flex:none;padding:0 9px;height:24px;
  background:#ffffff0c;color:var(--desk-ink);border-radius:8px;--wails-draggable:no-drag;font-size:11px
@@ -693,7 +675,6 @@ html[data-docking] body > :is(main,footer.app-footer),html[data-docking] .launch
  @keyframes transfer-in {from{translate:0 9px;opacity:0}}
 }
 
-/* Window controls and wide layouts */
 .window-actions #maximize {display:grid;place-items:center;padding:0}
 #maximize svg {pointer-events:none}
 #maximize path,html[data-window-expanded] #maximize rect {display:none}
@@ -720,7 +701,6 @@ html[data-window-expanded],html[data-window-expanded] body {border-radius:0}
  #home .news-collapsed #news-toggle {bottom:4vh}
 }
 
-/* Motion stays on individual controls so glass can still sample the background. */
 @media(prefers-reduced-motion:no-preference){
  html:not([data-studio-still]) .launcher-chrome .top-navigation > button:is(.active,[aria-pressed=true],[aria-expanded=true]) svg {
   animation:desk-select .28s cubic-bezier(.2,.75,.25,1)
@@ -764,7 +744,6 @@ html[data-window-expanded],html[data-window-expanded] body {border-radius:0}
  #rail-builds-toggle {transition:color .15s,background-color .15s}
 }
 
-/* Keep hover and selection inside rounded translucent navigation panels. */
 html[data-launcher-panels] #settings :is(.launcher-settings-nav,.appearance-editor-tabs) {
   padding:6px;
   box-sizing:border-box;

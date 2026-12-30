@@ -56,7 +56,6 @@ func ServiceRetryAt(err error) time.Time {
 	return time.Time{}
 }
 
-// Keep request tokens and query parameters out of diagnostic files.
 func ServiceDiagnostic(err error) string {
 	var service *serviceError
 	if !errors.As(err, &service) {

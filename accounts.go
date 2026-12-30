@@ -170,7 +170,6 @@ func (r *profileRoster) saveIndex(active string, slots []*profileSlot, hideDefau
 	if err = accountfiles.Write(r.indexPath(), data); err != nil {
 		return err
 	}
-	// The primary index is already committed. A backup failure must not roll back a successful change.
 	_ = accountfiles.Write(r.backupPath(), data)
 	r.active, r.slots, r.hideDefault = active, slots, hideDefault
 	return nil
@@ -573,7 +572,7 @@ func (a *App) handleDeletedAccount(slot *profileSlot, err error) {
 	r.deletionNotices = append(r.deletionNotices, accountDeletionNotice{Key: slot.Key, Username: account.Username, Reason: deleted.Reason})
 	if saveErr := r.saveIndex(next, remaining, hidden); saveErr != nil {
 		r.deletionNotices = previous
-		return // Retain the credential to retry the notice on the next check.
+		return
 	}
 	_ = slot.sintet.ForgetDeleted()
 }

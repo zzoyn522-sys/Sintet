@@ -2,7 +2,6 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {addWakeClips} from './wake-clips.mjs';
 
-// Export the PIX Blockbench mesh, texture atlas and supported animation tracks.
 const [source, destination] = process.argv.slice(2);
 if (!source || !destination) throw new Error('Usage: node pix/tools/export-pix.mjs model.bbmodel pix/web/assets');
 const model = JSON.parse(readFileSync(source, 'utf8'));
@@ -11,7 +10,6 @@ const elements = new Map(model.elements.map(element => [element.uuid, element]))
 const nodes = [];
 const poses = new Map();
 const nodesByName=new Map();
-// Analytic contact emitters follow the existing animated joint transforms.
 const contactRadii = new Map([
  ['Pill eye.L',.70],['Pill eye.R',.70],['Darting iris.L',.47],['Darting iris.R',.47],
  ['Memory foam cushion.L',1.40],['Memory foam cushion.R',1.40],
@@ -31,7 +29,6 @@ function renderSurface(element) {
   return (Math.min(...values)+Math.max(...values))*.5;
  }):null;
  if (name.startsWith('Pill eye.') && center) center[2]+=.14;
- // Put the band emitter on the crown of the curved mesh, not in its empty center.
  if (name==='Headband piping' && center) center[1]=Math.max(...points.map(v=>v[1]))-.13;
  return {...(material ? {material} : {}),...(center ? {contact:[...center.map(rounded),radius]} : {})};
 }
@@ -80,7 +77,6 @@ function visit(entry, parent = -1, parentOrigin = [0,0,0]) {
   const index = nodes.length;
   poses.set(group.uuid,index);
   nodesByName.set(group.name,index);
-  // Optional face/FX groups are visible only in the corresponding animation.
   const state = /^Lag /.test(group.name) ? 'Загружаюсь / Лагаю' :
    group.name==='Minecraft Grass Block' ? 'intro_grass_block' : /^Shy /.test(group.name) ? 'Застеснялся' : /^Loading dot /.test(group.name) ? 'Loading' : undefined;
   if (state) stateProps.set(index,state);
@@ -126,8 +122,6 @@ for (const animation of model.animations.filter(clip=>!clip.name.startsWith('tra
  clips[animation.name] = {length:animation.length,loop:animation.loop,tracks};
 }
 if (!clips.Idle || Object.keys(clips).length < 2) throw new Error('Expected an Idle clip and click reactions');
-// A small groove, not the main Dance: two soft bounces and a relaxed head tilt.
-// Runtime keeps it as a named loop so the normal Idle mixer owns transitions.
 const head=nodesByName.get('PIX · Head only');
 if (head===undefined) throw new Error('Missing PIX head animation node');
 const grooveLength=2.8, grooveTracks=clips.Idle.tracks.filter(t=>t.node!==head);

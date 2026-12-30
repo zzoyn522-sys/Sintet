@@ -58,7 +58,6 @@ func refreshLauncherInstallation() {
 		notifyShortcutItemChanged(executable)
 	}
 
-	// Setup-created shortcuts point to Sintet.ico beside the installed EXE.
 	dir := filepath.Dir(executable)
 	if !strings.EqualFold(filepath.Base(executable), "Sintet-launcher.exe") {
 		return

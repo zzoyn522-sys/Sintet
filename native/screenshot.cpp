@@ -241,7 +241,7 @@ DWORD WINAPI run(void*){
   }
   if(!frame.pixels.empty()){
    const size_t stride=frame.width*4;
-   // OpenGL starts at the bottom-left. Both PNG and a top-down DIB use the top row first.
+
    for(UINT y=0;y<frame.height/2;++y){
     auto first=frame.pixels.begin()+y*stride;
     std::swap_ranges(first,first+stride,frame.pixels.begin()+(frame.height-1-y)*stride);

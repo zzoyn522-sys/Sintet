@@ -4,7 +4,6 @@ const WIDTH=110, HEIGHT=59, PERIOD=3.15;
 const clamp=v=>Math.max(0,Math.min(1,v));
 const ease=v=>{const t=clamp(v);return t*t*(3-2*t);};
 
-// Rounded, extruded meshes with actual front, bevel and side surfaces.
 function solid(points){
  const count=points.length;
  const center=points.reduce(([x,y],[px,py])=>[x+px/count,y+py/count],[0,0]);

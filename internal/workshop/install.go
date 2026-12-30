@@ -538,7 +538,6 @@ func (m *Manager) install(ctx context.Context, plan Plan) error {
 		plan.optimizationReport.Installed = len(additions)
 		return commitOptimization(plan, stage, records, additions)
 	}
-	// Prevent duplicate Fabric/Forge IDs, including mods manually copied by the player.
 	replacing := map[string]bool{}
 	for i := range files {
 		file := &files[i]
@@ -584,7 +583,6 @@ func (m *Manager) install(ctx context.Context, plan Plan) error {
 			ids[id] = file.entry.Version.Filename
 		}
 	}
-	// Stage every file before touching the live mods directory. Roll back the complete batch on error.
 	type moved struct{ from, to string }
 	backups := []moved{}
 	created := []string{}
@@ -814,8 +812,6 @@ func (m *Manager) downloadOnce(ctx context.Context, v Version, path string, prog
 		total = response.ContentLength
 	}
 	writer := &progressWriter{w: io.MultiWriter(f, expected, digest), total: total, progress: progress}
-	// Pack manifests can contain stale fileSize values. Read the whole bounded
-	// response and verify its digest; never truncate a valid JAR to that estimate.
 	stream := transfer.Track(response, v.Filename, "Мастерская", total)
 	defer func() { stream.Finish(verified) }()
 	n, err := io.Copy(writer, io.LimitReader(stream, limit+1))

@@ -39,7 +39,6 @@
    modList: q('backup-mod-list').value === 'list',
   };
  }
- // Coalesce background refreshes and hold their DOM writes during page motion.
  function refreshJob(fetch, render) {
   let inFlight=null, generation=0, pending=false, deferred=null, refreshedAt=-Infinity;
   function refresh(force=false) {

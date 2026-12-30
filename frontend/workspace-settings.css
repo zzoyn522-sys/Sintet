@@ -1,4 +1,3 @@
-/* Shared hierarchy for launch settings, game content and workshop editors. */
 :root {
   --editor-edge:20px;
   --editor-border:color-mix(in srgb,var(--desk-ink) 9%,transparent);

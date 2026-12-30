@@ -100,7 +100,7 @@ void paint(double now){
 }
 
 void blendPix(const ImDrawList*,const ImDrawCmd*){
- // The color and opacity were filtered together across the transparent edge.
+
  glBlendFunc(GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
 }
 

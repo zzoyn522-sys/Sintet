@@ -171,7 +171,7 @@ func (m *socialManager) pollWorldTransfer(room *socialRoom, client *identity.Cli
 	w = &m.worldHandoff
 	w.serviceRoom, w.available = room.Code, err == nil
 	if err != nil {
-		return // Short service failures must not reset a transfer in progress.
+		return
 	}
 	if row != nil && row.Phase == "cancelled" && w.cancel != nil && w.current != nil && w.current.ID == row.ID {
 		w.cancel()
@@ -406,8 +406,6 @@ func (m *socialManager) prepareWorldRecipient(ctx context.Context, client *ident
 		return err
 	}
 	if !m.app.service.Installed(profile) {
-		// The recipient confirmed the restart before this job started. Keep the
-		// game open during downloads and close it only when installation needs it.
 		if m.app.service.State().Running {
 			m.worldStage("Закрываем Minecraft для установки сборки")
 			if err := m.closeLobbyGame(ctx); err != nil {
@@ -730,7 +728,6 @@ func (m *socialManager) launchWorldCopy(room *socialRoom, local transferredWorld
 
 func (m *socialManager) resumeAfterHostChanged(room *socialRoom, account string) {
 	if room.Host == account {
-		// The receiver installs the world before committing the handoff.
 		m.mu.Lock()
 		received := m.worldHandoff.local
 		m.mu.Unlock()
@@ -756,7 +753,6 @@ func (m *socialManager) resumeAfterHostChanged(room *socialRoom, account string)
 	}()
 }
 
-// The authenticated game bridge may expose only the exact received world.
 func (m *socialManager) openTransferredWorld(header http.Header) bool {
 	if header.Get("X-Sintet-Activity") != "singleplayer" {
 		return false

@@ -545,7 +545,6 @@ func addMinecraftImports(dir, kind string, add func(launcherImportSource), manua
 		if profileFolders[folder] {
 			profile.VersionOnly = true
 		} else {
-			// Keep the first profile's old folder-based ID for existing imports.
 			profileFolders[folder] = true
 			profile.profileKey = ""
 		}

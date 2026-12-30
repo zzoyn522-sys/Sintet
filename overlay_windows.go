@@ -347,7 +347,6 @@ func (a *App) prepareJavaBridge() (string, error) {
 	return path, nil
 }
 
-// Use the launcher's selected font when ImGui can read its format.
 func (a *App) overlayFontPath(enabled bool) string {
 	if !enabled {
 		return ""

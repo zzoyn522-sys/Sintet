@@ -1,4 +1,3 @@
-/* Keep the reader dark and reserve emphasis for the active view. */
 html:not([data-launcher-panels]) dialog#logs-dialog.logs-dialog {
   background:#121212;color:var(--desk-ink);
 }

@@ -353,8 +353,6 @@ func (s *Service) plan(ctx context.Context, p Profile, base string) (Receipt, er
 			continue
 		}
 		artifact := lib.Downloads.Artifact
-		// Older Minecraft manifests list some libraries only as native classifiers.
-		// Loader metadata without structured downloads still uses Maven coordinates.
 		if artifact.Path == "" && (artifact != (File{}) || len(lib.Downloads.Classifiers) == 0) {
 			path, e := mavenPath(lib.Name)
 			if e != nil {
@@ -498,7 +496,6 @@ func (s *Service) installForge(ctx context.Context, base, kind, version, java st
 		group = "https://maven.neoforged.net/releases/net/neoforged/neoforge/"
 		artifact = "neoforge"
 	} else if !strings.HasPrefix(version, base+"-") {
-		// Imported builds can store the loader version without the Minecraft prefix.
 		version = base + "-" + version
 	}
 	url := group + version + "/" + artifact + "-" + version + "-installer.jar"

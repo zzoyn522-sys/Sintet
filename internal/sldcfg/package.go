@@ -62,7 +62,6 @@ const (
 	MaxFile             = headerSize + maxPlain + (64 << 10)
 )
 
-// This key is independent of the launcher update key.
 const publicKeyHex = "ee1c8f4702d3b997fbf889ea4d5b544ae657a5638f43b1a1e51fa8ffe633b979"
 
 var (
@@ -76,14 +75,12 @@ type Package struct {
 	CreatorVersion string
 	FormatVersion  int
 	Settings       Appearance
-	Mascot         []byte // PNG or animated GIF
-	Background     []byte // PNG
-	Font           []byte // TrueType
-	Icon           []byte // PNG
+	Mascot         []byte
+	Background     []byte
+	Font           []byte
+	Icon           []byte
 }
 
-// A draft is private review input. It is uncompressed and cannot be opened
-// by any signed theme importer.
 func MarshalDraft(p Package) ([]byte, error) {
 	version := packageVersion(p)
 	plain, err := encode(p, version)
@@ -261,7 +258,6 @@ func Seal(p Package, key ed25519.PrivateKey) ([]byte, error) {
 	return data, nil
 }
 
-// The order and types of these fields are frozen for version 1.
 func tokens(p *Appearance) []*string {
 	return []*string{&p.Theme, &p.Font, &p.Accent, &p.Shadow, &p.GradientStyle, &p.GradientShape,
 		&p.GradientStart, &p.GradientMiddle, &p.GradientEnd, &p.BarColor, &p.MutedColor,
@@ -853,7 +849,7 @@ func validPNG(data []byte, side, maximum int) bool {
 			_, err = png.Decode(bytes.NewReader(data))
 			return err == nil
 		default:
-			return false // No metadata, external references or animation chunks.
+			return false
 		}
 	}
 	return false
@@ -921,8 +917,6 @@ func normalizePNG(data []byte, side, maximum int, resize bool) ([]byte, error) {
 	}
 }
 
-// Only standalone TrueType outlines, with a bounded, non-overlapping table
-// directory. Reject embedded SVG/bitmaps and all unrecognized tables.
 func validTrueType(data []byte) bool {
 	if len(data) < 12 || len(data) > MaxFont || binary.BigEndian.Uint32(data[:4]) != 0x00010000 {
 		return false

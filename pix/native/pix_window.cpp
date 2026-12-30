@@ -179,7 +179,7 @@ public:
  }
 
  void paint(int size,double seconds,bool reduced) {
-  // Exact 2x samples in premultiplied BGRA. Avoid a fractional box filter at high DPI.
+
   const int supersampled=size*2;
   glViewport(0,0,supersampled,supersampled);
   glClearColor(0,0,0,0);
@@ -231,8 +231,8 @@ public:
    if (deformation) {renderer.deform(xx/10000.f,xy/10000.f,yy/10000.f);dirty=true;}
    if (!state.empty()) dirty=renderer.play(state.c_str(),seconds,current.reduced)||dirty;
    if (dx || dy) {renderer.rotate(static_cast<float>(dx),static_cast<float>(dy));dirty=true;}
-   // Leave one decoded frame between visual poses, but preserve the click order
-   // if multiple input events were queued during the same native frame.
+
+
    for (unsigned n=0;n<reactions;++n) {renderer.react(seconds);dirty=true;}
    if (!show) {
     hide();

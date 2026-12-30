@@ -112,7 +112,6 @@ func (m *socialManager) resizeLobby(ctx context.Context, value string, disconnec
 
 func (m *socialManager) prepareLobbyHost(ctx context.Context, profile string) (lobbyHostSelection, error) {
 	if profile == manualLobbyProfile {
-		// The room service preserves the version string and validates the loader on changes.
 		return lobbyHostSelection{profile: profile, version: manualLobbyProfile, loader: "vanilla"}, nil
 	}
 	info, err := m.app.service.ProfileIdentity(profile)
@@ -149,7 +148,6 @@ func (m *socialManager) applyLobbyHostLocked(selection lobbyHostSelection) {
 	}
 }
 
-// The automatic choice must publish a running named build with its files.
 func lobbyCreationProfile(requested string, game launcher.State) string {
 	if requested == manualLobbyProfile && game.Running && strings.HasPrefix(game.Profile, "build-") {
 		return game.Profile
@@ -177,7 +175,6 @@ func (m *socialManager) lobbyHostProfile(requested string) (string, error) {
 	return "", errors.New("сначала установи выбранную версию или сборку Minecraft")
 }
 
-// Room membership and the encrypted file channel outlive the Minecraft socket.
 func (m *socialManager) updateHostedWorld(port int) {
 	game := m.app.service.State()
 	m.mu.Lock()
@@ -239,7 +236,6 @@ func (m *socialManager) updateHostedWorld(port int) {
 	}
 }
 
-// Changing a pack updates the existing room and retains its peer channels.
 func (m *socialManager) changeLobbyPack(ctx context.Context, profile string) error {
 	m.mu.Lock()
 	room, account, epoch := m.state.Room, m.account, m.epoch
@@ -443,7 +439,6 @@ func (m *socialManager) exchangeLobby(ctx context.Context, peer *p2p.Peer, epoch
 	}
 	defer response.Body.Close()
 	var result lobbyExchange
-	// Older hosts only share a manifest and already require an open LAN world.
 	if response.StatusCode == http.StatusNotFound {
 		result.WorldReady = true
 	} else if response.StatusCode != http.StatusOK {
@@ -505,7 +500,6 @@ func (m *socialManager) exchangeLobby(ctx context.Context, peer *p2p.Peer, epoch
 		m.gameJoinUntil = time.Time{}
 		m.state.Status = lobbyWorldWaitMessage(m.state.worldIssue)
 	case m.gameCommandEpoch == epoch && m.gameCommandPort != 0 && m.gameCommandPort == m.state.LocalPort && now.Before(m.gameCommandUntil):
-		// Preserve the menu/handoff stage while the Java bridge is still waiting.
 	case m.gameCommandEpoch == epoch && m.state.LocalPort != 0 && now.Before(m.gameJoinUntil):
 		m.state.Status = "Minecraft подключается к миру"
 	default:
@@ -572,7 +566,6 @@ func (m *socialManager) watchGuestLobby(ctx context.Context, peer *p2p.Peer, epo
 	}
 }
 
-// A relay-only offer contains at least one candidate and no direct candidates.
 func offerUsesRelay(offer *webrtc.SessionDescription) bool {
 	if offer == nil {
 		return false
@@ -761,7 +754,6 @@ func (m *socialManager) tryAutoLobbyConnect(ctx context.Context, epoch uint64) {
 	ready := m.autoLobbyReadyLocked(epoch, now)
 	if ready && game.Running && m.guestPack != nil && game.Profile == m.guestPack.profile &&
 		now.Sub(m.bridgeSeen) > 3*time.Second && game.GameStarted > 0 && now.Sub(time.Unix(game.GameStarted, 0)) < 2*time.Minute {
-		// Give a still-loading game time to start reporting through the bridge.
 		ready = false
 	}
 	if ready {

@@ -167,7 +167,6 @@ func (a *App) SharedBuildRollback(id string, version int) error {
 	return s.request(m.ctx, "rollback", id, map[string]any{"version": version}, nil)
 }
 
-// Revision zero prepares and publishes the draft; positive revisions are immutable.
 func (a *App) runSharedBuild(id string, version, revision int, launch bool, name, address string) error {
 	m := a.sharedBuilds
 	s, err := m.session()
@@ -222,7 +221,6 @@ func (a *App) runSharedBuild(id string, version, revision int, launch bool, name
 		return errors.New("аккаунт изменился")
 	}
 	if revision > 0 {
-		// Check access again before writing a completed transfer to the instance.
 		if _, err := m.build(s, "revision", id, map[string]any{"revision": revision}); err != nil {
 			return err
 		}
@@ -272,8 +270,6 @@ func (m *sharedBuildManager) downloadSharedFiles(parent context.Context, s share
 	defer cancel()
 	m.setProgress(build.ID, SharedBuildProgress{Stage: "Сверка файлов сборки"})
 	defer m.setProgress(build.ID, SharedBuildProgress{})
-	// Catalogue URLs describe provenance. Only authenticated peers send
-	// shared mod bytes between participants.
 	for i := range manifest.Files {
 		manifest.Files[i].Sources = nil
 	}
@@ -347,7 +343,6 @@ func (m *sharedBuildManager) install(s sharedBuildSession, build SharedBuild, mo
 	found := false
 	for i := range store.Builds {
 		if store.Builds[i].ID == id {
-			// Local Java, resolution and icon settings belong to this instance.
 			store.Builds[i].Name = info.Name
 			store.Builds[i].SharedRevision = revision
 			info, found = store.Builds[i], true
@@ -364,8 +359,6 @@ func (m *sharedBuildManager) install(s sharedBuildSession, build SharedBuild, mo
 }
 
 func replaceSharedMods(ctx context.Context, cache, directory string, manifest packsync.Manifest, preserveLocal bool) error {
-	// The live mods directory moves only after all new JARs have been verified.
-	// Other folders, including saves and runtime configs, stay in place.
 	stage, err := os.MkdirTemp(directory, ".sintet-shared-")
 	if err != nil {
 		return err
@@ -396,7 +389,6 @@ func replaceSharedMods(ctx context.Context, cache, directory string, manifest pa
 				return err
 			}
 		} else {
-			// Recover the last completed replacement after an interrupted run.
 			if err := os.Rename(previous, filepath.Join(stage, "previous")); err != nil {
 				return err
 			}

@@ -44,7 +44,6 @@ func (m *socialManager) mixedPeerLocked(peer socialPeer) bool {
 			return lobbyProvider(member.Provider) != lobbyProvider(m.state.LobbyProvider)
 		}
 	}
-	// A missing directory entry cannot establish that native login is compatible.
 	return true
 }
 

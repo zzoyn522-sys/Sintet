@@ -115,7 +115,6 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 @media(max-width:760px) {.trends-server-grid {grid-template-columns:1fr 1fr}.trends-project-card {grid-template-columns:minmax(0,.95fr) minmax(0,1fr)}}
 @media(max-width:580px) {.trends-page {gap:10px}.trends-heading h1 {font-size:18px}.trends-heading p {font-size:10px}.trends-flame {width:34px;height:34px;border-radius:8px}.trends-section-heading {align-items:flex-start;flex-direction:column}.trends-source-picker {align-self:flex-start}.trends-cards,.trends-server-grid,.trends-news-grid {grid-template-columns:1fr}.trends-project-card {grid-template-columns:1fr}.trends-project-visual,.trends-project-preview {height:170px;min-height:170px}.trends-project-body {min-height:208px}.trends-server-card {min-height:180px}}
 
-/* Keep Discover typography and spacing in line with the Workshop. */
 .trends-page {gap:19px}
 .trends-heading h1 {font-size:calc(21px * var(--text-scale,1))}
 .trends-heading p {font-size:12px}
@@ -136,7 +135,6 @@ body>main:has(>#trends:not(.hidden)) {overflow:hidden}
 .trends-news-grid {gap:16px}
 @media(max-width:580px) {.trends-page {gap:12px}.trends-heading h1 {font-size:19px}.trends-heading p {font-size:11px}.trends-section-heading {align-items:flex-start;flex-direction:column}#trends-server-updated {align-self:flex-start}.trends-cards,.trends-server-grid,.trends-news-grid {grid-template-columns:1fr}.trends-project-card h3 {font-size:16px}.trends-server-card {min-height:184px}}
 
-/* Overview follows the Workshop layout, with artwork above the project rows. */
 .trends-layout {display:grid;grid-template-columns:185px minmax(0,1fr);gap:20px;flex:1;min-height:0}
 .trends-sidebar {gap:14px}
 .trends-tab svg {flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}

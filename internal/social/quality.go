@@ -74,8 +74,6 @@ func (p *Peer) attachQuality(dc *webrtc.DataChannel) {
 	})
 }
 
-// Both sides send one datagram and echo each other's probes. Unreliable, unordered
-// delivery exposes missed round trips that Minecraft's reliable streams would hide.
 func (p *Peer) runProbes(raw datachannel.ReadWriteCloserDeadliner) {
 	defer raw.Close()
 	const request, reply = 1, 2
@@ -158,7 +156,6 @@ func (p *Peer) Quality() LinkQuality {
 	}
 	p.quality.mu.Unlock()
 	if count == 0 {
-		// Older launchers can still join. ICE exposes RTT, but no probe loss.
 		if pair, ok := p.pc.SCTP().Transport().ICETransport().GetSelectedCandidatePairStats(); ok && pair.CurrentRoundTripTime > 0 {
 			rtt = time.Duration(pair.CurrentRoundTripTime * float64(time.Second))
 		}

@@ -76,7 +76,6 @@ func (p OverlayAppearance) RendererSettings(launcherAccent string) string {
 		p.ControlOpacity, welcomeHidden, p.MiniPlayer)
 }
 
-// The ordinal values are frozen in SLD19. Append new presets rather than reordering.
 var homeMascots = [...]string{"ascii", "hidden", "steve", "alex", "creeper", "enderman", "pig", "custom"}
 var mascotFile = regexp.MustCompile(`^[0-9a-f]{32}\.(png|gif)$`)
 var mascotAnimations = [...]string{"idle", "braindance", "spin", "walk", "hop", "float", "look", "stretch"}
@@ -166,8 +165,8 @@ type Appearance struct {
 	ProfileWaveOff       bool              `json:"profileWaveOff"`
 	ProfileWaveColor     string            `json:"profileWaveColor"`
 	ProfileWaveOpacity   int               `json:"profileWaveOpacity"`
-	ProfileWaveAlpha     int               `json:"profileWaveAlpha"` // 0 uses default, otherwise percent + 1.
-	ProfileWaveTrail     int               `json:"profileWaveTrail"` // 0 follows the background, otherwise percent + 1.
+	ProfileWaveAlpha     int               `json:"profileWaveAlpha"`
+	ProfileWaveTrail     int               `json:"profileWaveTrail"`
 	ProfileWaveHeight    int               `json:"profileWaveHeight"`
 	Theme                string            `json:"theme"`
 	Font                 string            `json:"font"`
@@ -190,7 +189,7 @@ type Appearance struct {
 	TextWeight           int               `json:"textWeight"`
 	ButtonRadius         int               `json:"buttonRadius"`
 	BackgroundBlur       int               `json:"backgroundBlur"`
-	BackgroundEdgeBlur   int               `json:"videoEdgeBlur"` // Preserve settings from the video-only editor.
+	BackgroundEdgeBlur   int               `json:"videoEdgeBlur"`
 	BackgroundSaturation int               `json:"backgroundSaturation"`
 	BackgroundZoom       int               `json:"backgroundZoom"`
 	BackgroundBrightness int               `json:"backgroundBrightness"`

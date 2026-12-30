@@ -323,8 +323,6 @@ func validateOptimizationJarsWithReplacements(ctx context.Context, target Target
 		}
 		metadata, err := rangeMetadata(filepath.Join(stage, file), target.Loader)
 		if err != nil || len(metadata.primary) == 0 {
-			// Quilt also ships native quilt.mod.json, while this parser only reads
-			// Fabric metadata. Keep Quilt's catalog and checksum checks in that case.
 			if err == nil && target.Loader == "quilt" {
 				continue
 			}

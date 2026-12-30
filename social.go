@@ -300,7 +300,6 @@ func (m *socialManager) snapshot() socialState {
 			member.VoiceEnabled, member.VoiceMic = state.VoiceEnabled, state.VoiceEnabled && m.voice.mic
 		}
 	}
-	// UI and overlay snapshots need membership IDs only. SDP stays in signaling.
 	state.Peers = make([]socialPeer, 0, len(m.state.Peers))
 	for _, peer := range m.state.Peers {
 		state.Peers = append(state.Peers, socialPeer{ID: peer.ID, Guest: peer.Guest})
@@ -790,7 +789,6 @@ func (m *socialManager) socialPollDelay() time.Duration {
 	return max(delay, time.Until(m.socialRetryAt))
 }
 
-// Signaling and state reads run independently of presence uploads.
 func (m *socialManager) pollSocial() {
 	timer := time.NewTimer(0)
 	defer timer.Stop()
@@ -936,7 +934,6 @@ func (m *socialManager) refreshSocial(forceFull bool) {
 		}
 	}
 	m.state.socialRemote = remote
-	// The service can still hold our seat after the launcher has restarted.
 	if m.guest == "" && remote.Room != nil && remote.Room.Host != account {
 		for _, peer := range remote.Peers {
 			if peer.Guest == account && peer.ID != "" {
@@ -1089,7 +1086,6 @@ func (m *socialManager) answer(remote socialPeer, port int, epoch uint64) {
 		peer.Close()
 		m.mu.Lock()
 		if m.epoch == epoch && m.peers[remote.ID] == peer {
-			// A guest retry gets a new ID. Do not answer an expired attempt again.
 			m.peers[remote.ID] = nil
 		}
 		m.mu.Unlock()
@@ -1331,7 +1327,6 @@ func (m *socialManager) joinOnce(ctx context.Context, code, resumePeer string, r
 				peer.Close()
 			}
 			if registered {
-				// Retain membership for an explicit retry or leave.
 				m.finishGuest(epoch, result.Peer.ID, peer)
 			}
 		}
@@ -1372,7 +1367,6 @@ func (m *socialManager) joinOnce(ctx context.Context, code, resumePeer string, r
 		defer cancelExpanded()
 		answerPoll = time.Second
 	}
-	// room-join already replaces the guest's previous peer in the same room.
 	if previousGuest != "" && previousGuest != result.Peer.ID && (previousRoom == nil || previousRoom.Code != result.Room.Code) {
 		leave, cancelLeave := context.WithTimeout(connect, 2*time.Second)
 		_ = m.post(leave, map[string]any{"action": "peer-leave", "peer": previousGuest}, nil)
@@ -1542,8 +1536,6 @@ func (m *socialManager) joinOnce(ctx context.Context, code, resumePeer string, r
 	return m.prepareGuestPack(ctx, peer, epoch, result.Host, fromInvite)
 }
 
-// A previous session may finish after a new join. Only its own generation may
-// release the advertised endpoint or change the currently visible room status.
 func (m *socialManager) finishGuest(epoch uint64, id string, peer *p2p.Peer) (guestLobbyRecovery, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -2033,7 +2025,6 @@ func (m *socialManager) startIPC() error {
 	return nil
 }
 
-// Only the currently established local P2P tunnel can become a game command.
 func (m *socialManager) connectGame() error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

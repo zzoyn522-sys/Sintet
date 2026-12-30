@@ -408,7 +408,6 @@ func (a *App) commitLauncherImport(ctx context.Context, root string, source laun
 		return build, err
 	}
 	if _, err := os.Lstat(final); err == nil {
-		// The previous run may have closed between publishing files and registering the build.
 		var staged WorkshopBuild
 		if !readImportJSON(filepath.Join(final, ".sintet-import.json"), &staged) ||
 			staged.ID != build.ID || staged.ImportedFrom != source.ID {

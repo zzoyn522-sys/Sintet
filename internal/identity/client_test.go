@@ -95,7 +95,6 @@ func TestBrowserLoginPKCEPersistenceAndRevocation(t *testing.T) {
 	if e != nil || strings.Contains(string(stored), sessionToken) || strings.Contains(string(stored), profile.Username) {
 		t.Fatal("plaintext credential persisted", e)
 	}
-	// A replay cannot issue another token, even during listener shutdown.
 	replay, e := http.Get(callback.String())
 	if e == nil {
 		replay.Body.Close()

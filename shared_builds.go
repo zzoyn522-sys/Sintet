@@ -250,8 +250,6 @@ func (a *App) SharedBuildDetail(id string) (SharedBuild, error) {
 	for i := range build.Mods {
 		mod := &build.Mods[i]
 		mod.AuthorAvatar = m.avatar(mod.Author, mod.AuthorDigest)
-		// Opening the window reads cached file metadata. Hashes are checked when
-		// downloading, approving and materializing a revision.
 		if !sharedDigest.MatchString(mod.File.SHA256) {
 			continue
 		}
@@ -460,7 +458,6 @@ func (a *App) DeleteSharedWorkshopBuild(id string) error {
 	if build.Role != "owner" || build.OwnerID != s.account {
 		return errors.New("удалить общую сборку может только лидер")
 	}
-	// The server owns the membership. Do not remove local files if it refuses deletion.
 	removed := false
 	removeShared := func() error {
 		err := s.request(m.ctx, "delete", id, nil, nil)

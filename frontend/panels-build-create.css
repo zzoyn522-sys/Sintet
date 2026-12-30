@@ -1,4 +1,3 @@
-/* Create Build shares the Studio form rhythm without touching other Workshop forms. */
 #ws-create-build-dialog.ws-build-dialog {
   --build-create-field: var(--build-control);
   --build-create-outline: var(--build-line);

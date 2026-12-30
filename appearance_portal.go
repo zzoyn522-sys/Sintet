@@ -226,7 +226,6 @@ func (a *App) appearanceDraft(index int, current *Appearance) (int, AppearanceSl
 	if err != nil {
 		return index, slot, nil, err
 	}
-	// Keep the request under the signing endpoint's body limit, including the font and icon.
 	const maxHostedDraft = 4 << 20
 	remaining := maxHostedDraft - len(data)
 	if remaining <= 0 {

@@ -72,8 +72,6 @@ func ReadSettings(path string, defaults Settings) (Settings, error) {
 	if e := readJSON(path, &settings); e != nil {
 		return settings, e
 	}
-	// A removed custom Java must not discard the directory and other preferences.
-	// Its existence and version are checked when saving or launching instead.
 	validation := settings
 	validation.JavaPath = ""
 	validation.JVMArguments = ""

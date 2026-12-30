@@ -87,8 +87,6 @@ func OpenLobbySession(ctx context.Context, base, service, devicePath, provider, 
 		if !lobbyChallenge.MatchString(response.Challenge) {
 			return nil, errors.New("сервис вернул некорректное подтверждение для лобби")
 		}
-		// Use the existing HTTP implementation with redirect protection, but do
-		// not send any provider credential to the Sintet service.
 		proofClient := New(join, "")
 		proofClient.HTTP = httpClient
 		if err := proofClient.requestOnce(ctx, http.MethodPost, "", "", map[string]string{

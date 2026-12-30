@@ -10,8 +10,8 @@ import (
 const voiceChannel = "sintet-voice-v2"
 const VoiceSamples = 320
 const VoiceSampleRate = 16000
-const VoiceHeader = 37      // one state byte and a 36-byte lobby profile ID
-const VoiceMaxPayload = 194 // 2-byte sequence, 32-byte position, and up to 160 Opus bytes
+const VoiceHeader = 37
+const VoiceMaxPayload = 194
 
 type voiceLink struct {
 	mu      sync.Mutex

@@ -30,7 +30,6 @@
 #sintedot-conflicts li { white-space: pre-line; }
 .sintedot-backup { font-size: 11px; color: var(--build-muted); overflow-wrap: anywhere; }
 
-/* Match Workshop card edges without painting a background on the tab group. */
 #sintedot-dialog {
   --sintedot-edge: rgb(255 255 255 / .11);
   --sintedot-edge-width: 1px;

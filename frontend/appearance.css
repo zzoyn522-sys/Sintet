@@ -36,7 +36,6 @@ html {background: #0d0d0d}
 #appearance-background::after {content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / var(--background-dim,.45))}
 html[data-launcher-font] {font-family: var(--launcher-font)}
 html[data-launcher-font] dialog {font-family: inherit}
-/* Primary system dialogs retain the original Sintet typography. */
 html[data-launcher-font] dialog.sintet-primary-modal {font-family: Inter, 'Segoe UI', sans-serif}
 html[data-launcher-accent] .primary {
   background: var(--launcher-accent);
@@ -221,7 +220,6 @@ html[data-panel-shadow] :is(.minecraft-panel,.launch-settings,.rich-presence,.la
 
 html[data-panel-shadow] #play-workspace {overflow-clip-margin: 24px}
 
-/* Match the portal's plain surfaces and readable controls in the appearance editor. */
 #appearance-form .preference-card {padding: 22px}
 #appearance-form .preference-card h2 {font-size: 17px; font-weight: 650}
 #appearance-form :is(.preference-card label:not(.check-label),.appearance-range),
@@ -464,7 +462,6 @@ html[data-custom-profile] #account-dialog .account-stack:not(.expanded) .account
   box-shadow:0 0 0 2px var(--profile-base);
 }
 
-/* The journal shares the launcher's panel and control settings. */
 html[data-launcher-panels] #logs-dialog {
   --journal-surface:var(--launcher-surface,#171717);
   --journal-ink:var(--custom-text,#ededed);

@@ -29,7 +29,7 @@ try {
  for (const [key, value] of stored.slice(-5000)) {
   if (typeof key === 'string' && typeof value === 'string') translated.set(key, value);
  }
-} catch { /* The editor can run without persistent storage. */ }
+} catch {   }
 
 const translationKey = (language, text) => language + '\n' + text;
 const isTranslatable = (language, text) => text.length >= 2 && text.length <= 1500 &&
@@ -72,7 +72,7 @@ async function prepareTranslations(session, schema, progress) {
  };
  const persist = () => {
   while (translated.size > 5000) translated.delete(translated.keys().next().value);
-  try { localStorage.setItem(cacheKey, JSON.stringify([...translated])); } catch { /* Storage can be full. */ }
+  try { localStorage.setItem(cacheKey, JSON.stringify([...translated])); } catch {   }
  };
  const encoder = new TextEncoder();
  function nextBatch() {

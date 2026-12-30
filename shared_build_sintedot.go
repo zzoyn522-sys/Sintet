@@ -97,7 +97,6 @@ func (a *App) runSharedSintedot(targetID, id, mode string, options workshop.Sint
 	})
 }
 
-// Older servers require a separate version-checked write for each toggle.
 func applySharedSintedotPatch(ctx context.Context, s sharedBuildSession, build SharedBuild, mods []sharedBuildMod, disabled []string) error {
 	if build.SintedotAvailable {
 		return writeSharedSintedotPatch(ctx, s, build, "sintedot-apply", map[string]any{"mods": mods, "disable": disabled}, mods, disabled)
@@ -154,7 +153,6 @@ func writeSharedSintedotPatch(ctx context.Context, s sharedBuildSession, build S
 	if err == nil || (!identity.TemporaryServiceError(err) && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded)) {
 		return err
 	}
-	// The server may have saved the draft before the connection dropped.
 	var current SharedBuild
 	if readErr := s.request(context.WithoutCancel(ctx), "detail", build.ID, nil, &current); readErr == nil &&
 		current.DraftVersion > build.DraftVersion && sharedSintedotPatchPresent(current.Mods, mods, disabled) {

@@ -100,7 +100,7 @@ int main() {
    idle.draw(3.,false,after);
    same(before,after);
   }
-  // Real OpenGL draw against the DLL's packaged geometry and both atlas resources.
+
   const auto com=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
   HWND hwnd=CreateWindowExW(0,L"STATIC",L"PIX OpenGL test",WS_POPUP,0,0,200,200,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
   require(hwnd!=nullptr,"Cannot create test surface");

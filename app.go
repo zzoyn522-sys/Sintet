@@ -68,10 +68,8 @@ type App struct {
 	launcherTourMarker string
 }
 
-// Installer builds override this public URL; local development keeps localhost.
 var defaultIdentityURL = "https://sintet.xyz"
 
-// Preview builds use a separate data directory to keep real profiles intact.
 var previewDataDirectory string
 
 func NewApp() *App {
@@ -423,7 +421,7 @@ func (a *App) launchSharedInstance(id, name string, destination launchDestinatio
 	service := a.service
 	settings := a.settings
 	options := settings.LaunchOptions(systemMemoryMB())
-	options.WorldBackupInterval = 0 // Instance backups run separately while Minecraft is closed.
+	options.WorldBackupInterval = 0
 	options.LauncherVersion = currentReleaseNumber()
 	options.QuickPlayPort = quickPlayPort
 	options.QuickPlayWorld = destination.world
@@ -638,8 +636,6 @@ func (a *App) SaveSettings(settings launcher.Settings, moveFiles bool) (launcher
 			return a.configuration(), e
 		}
 	}
-	// Persist before switching the in-memory service. On a rare save failure, keep
-	// the usable new path in this process and surface the persistence error.
 	err := launcher.WriteSettings(a.settingsPath, settings)
 	autostartCommitted = err == nil
 	if err != nil && autostartChanged {

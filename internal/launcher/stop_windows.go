@@ -12,8 +12,6 @@ import (
 
 var errGameWindowNotReady = errors.New("окно Minecraft ещё не готово; закройте его вручную")
 
-// Ask only this launcher's tracked game window to close. GLFW handles WM_CLOSE
-// through Minecraft's normal shutdown path; no process is forcibly terminated.
 func (s *Service) RequestGameClose() error {
 	state := s.State()
 	if !state.Running {

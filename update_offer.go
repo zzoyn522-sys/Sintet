@@ -154,8 +154,6 @@ func (a *App) SetUpdateChannel(channel string) error {
 	return nil
 }
 
-// Invoked by the visible prelaunch updater. Only a signed public manifest leaves
-// this process; DPAPI credentials never enter arguments, files or the WPF UI.
 func writeScopedUpdateOffer(destination string) error {
 	roster := updateRoster()
 	slot := roster.find(roster.active)

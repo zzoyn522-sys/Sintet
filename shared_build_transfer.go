@@ -65,8 +65,6 @@ func (m *sharedBuildManager) sharedTransferWork(s sharedBuildSession) (hosting, 
 	var builds []SharedBuild
 	data, err := os.ReadFile(filepath.Join(m.buildRoot(s), "builds.json"))
 	if err != nil || json.Unmarshal(data, &builds) != nil {
-		// Previously downloaded objects can still be shared when the list has not
-		// been loaded on this device yet. The transfer API checks access.
 		dirs, _ := os.ReadDir(m.buildRoot(s))
 		return false, slices.ContainsFunc(dirs, func(dir os.DirEntry) bool {
 			return dir.IsDir() && sharedUUID(dir.Name()) && hasObjects(dir.Name())
@@ -130,7 +128,6 @@ func (m *sharedBuildManager) updateHostLease(session sharedBuildSession, hosting
 		m.hostPollLegacy = true
 	}
 	if err := session.request(ctx, "host-online", "", fields, nil); err == nil {
-		// The server's lease lasts 24 seconds. Renew on every second normal tick.
 		m.hostNext = time.Now().Add(12 * time.Second)
 	}
 	return nil, false

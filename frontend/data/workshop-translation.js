@@ -291,7 +291,6 @@ export function showCatalogDescription(paragraph, original) {
   status.textContent = 'Переводим описание…';
   controls.append(status);
   const isCurrent = () => revision === detailRevision && target === language() && paragraph.closest('dialog')?.open;
-  // The caller opens the dialog in the same frame as setting its first description.
   queueMicrotask(async () => {
     try {
       const result = await translate(original, target, isCurrent);

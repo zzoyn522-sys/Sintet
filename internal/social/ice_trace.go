@@ -292,7 +292,7 @@ func (t *ICETrace) packet(event string, local, remote net.Addr, packet []byte) {
 	}
 	kind := int(binary.BigEndian.Uint16(packet[:2]))
 	switch kind {
-	case 0x0001, 0x0101, 0x0111: // Binding request, success, error.
+	case 0x0001, 0x0101, 0x0111:
 	default:
 		return
 	}
@@ -305,13 +305,13 @@ func (t *ICETrace) packet(event string, local, remote net.Addr, packet []byte) {
 			}
 			switch attr {
 			case 0x0006:
-				kind |= 0x1000 // ICE username present.
+				kind |= 0x1000
 			case 0x0025:
-				kind |= 0x2000 // USE-CANDIDATE.
+				kind |= 0x2000
 			case 0x8029:
-				kind |= 0x4000 // ICE-CONTROLLED.
+				kind |= 0x4000
 			case 0x802a:
-				kind |= 0x8000 // ICE-CONTROLLING.
+				kind |= 0x8000
 			}
 			data = data[size:]
 		}

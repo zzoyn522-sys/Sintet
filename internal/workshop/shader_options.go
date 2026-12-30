@@ -59,8 +59,6 @@ func shaderProperties(data []byte, encoding properties.Encoding) (*properties.Pr
 	return loader.LoadBytes(data)
 }
 
-// Join logical property lines before parsing. Several packs start screen lists
-// on the next line with a bare continuation immediately after the separator.
 func joinShaderPropertyLines(data []byte) []byte {
 	var joined strings.Builder
 	continuing := false

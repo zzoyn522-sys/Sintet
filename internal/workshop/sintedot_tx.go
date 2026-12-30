@@ -105,8 +105,6 @@ func writeSintedotTx(root string, tx *sintedotTx) error {
 	return accountfiles.Write(txPath(root), data)
 }
 
-// A backup entry exists exactly when the original was moved. Recovery can therefore
-// resume after interruption without moving a restored original a second time.
 func restoreSintedotTx(root string, tx *sintedotTx) error {
 	backup, err := checkedTxPath(root, tx.Backup)
 	if err != nil {

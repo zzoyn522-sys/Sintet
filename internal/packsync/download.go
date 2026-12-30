@@ -174,9 +174,6 @@ func Populate(ctx context.Context, m Manifest, cache, directory string) error {
 	return nil
 }
 
-// Only for a fresh, unpublished instance owned by the calling operation.
-// Remove explicit allowed files and empty directories, never recurse or touch
-// unrelated content if another process added something to this directory.
 func RemoveUnpublished(directory string, m Manifest) {
 	if Validate(m) != nil {
 		return

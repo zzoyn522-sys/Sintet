@@ -32,7 +32,6 @@ func (c *Client) CurseForgeRequest(original *http.Request) (*http.Response, erro
 	}
 	request.Header.Set("Authorization", "Bearer "+token)
 	client := *c.HTTP
-	// The originating catalog/download request sets its own deadline.
 	client.Timeout = 0
 	return client.Do(request)
 }

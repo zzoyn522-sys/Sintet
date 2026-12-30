@@ -15,7 +15,6 @@ func TestWorkshopWorldEditTrashAndRestore(t *testing.T) {
 	if err := os.MkdirAll(folder, 0700); err != nil {
 		t.Fatal(err)
 	}
-	// Root/Data includes a mod-owned compound that should survive the edit.
 	fixture, err := hex.DecodeString("0a00000a000444617461" +
 		"0800094c6576656c4e616d6500034f6c64" +
 		"01000a446966666963756c747902" +

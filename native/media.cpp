@@ -199,7 +199,7 @@ void update(const Manager& manager,Session& previous,std::uint64_t& generation,U
     std::lock_guard<std::mutex> lock(mutex);
     track.cover=std::move(cover);
    }
-  }catch(const hresult_error&){/* An unavailable cover leaves the music icon in place. */}
+  }catch(const hresult_error&){ }
  }
 }
 

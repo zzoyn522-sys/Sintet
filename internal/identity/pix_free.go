@@ -44,8 +44,6 @@ func (c *Client) pixFreeReservation(ctx context.Context, accountID, method strin
 	token, generation := c.credential.Token, c.generation
 	c.mu.Unlock()
 
-	// Require an explicit reservation state and false access grant. GET may confirm
-	// no reservation, but POST must confirm that the user's reservation exists.
 	var response struct {
 		Reserved      *bool      `json:"reserved"`
 		StartsAt      *time.Time `json:"startsAt"`

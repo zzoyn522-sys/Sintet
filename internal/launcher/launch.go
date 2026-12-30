@@ -191,7 +191,6 @@ func (s *Service) buildLaunch(r Receipt, name string, options LaunchOptions) (la
 			if err := validateSkinServer(api); err != nil {
 				return spec, err
 			}
-			// Use bounded IPv4 connections for Sintet's dual-stack session server.
 			args = append(args, "-Djava.net.preferIPv4Stack=true",
 				"-Dsun.net.client.defaultConnectTimeout=8000",
 				"-Dsun.net.client.defaultReadTimeout=12000")
@@ -521,7 +520,6 @@ func (s *Service) launch(ctx context.Context, cancel context.CancelFunc, r Recei
 	if options.ObserveLog != nil {
 		logOutput = &observedGameLog{target: log, observe: options.ObserveLog}
 	}
-	// Apply the same streaming redaction to both the Minecraft token and the local IPC credential.
 	ipcRedactor := &tokenRedactor{target: logOutput, secret: options.OverlayIPCSecret}
 	redacted := &tokenRedactor{target: ipcRedactor, secret: options.AccessToken}
 	cmd.Stdout = redacted
@@ -674,7 +672,6 @@ func overlayIdentity(name string, options LaunchOptions) string {
 	return offlineUUID(name)
 }
 
-// Observe only redacted output, with the same ordering as the on-disk log.
 type observedGameLog struct {
 	target  io.Writer
 	observe func([]byte)

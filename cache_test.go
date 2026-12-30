@@ -35,12 +35,10 @@ func TestCacheCleanupPreservesAccountsWorldsRecentLogsAndActiveFiles(t *testing.
 		write(p, p != "P2P/Temp/recent.tmp" && p != "Minecraft/.sintet/logs/recent.log")
 	}
 	app := &App{profiles: &profileRoster{root: root}, settings: launcher.DefaultSettings(game), service: launcher.New(game)}
-	// Preserve the last game journal even if it is older than the retention period.
 	files, report, err := cacheInventory(root, game, filepath.Join(game, ".sintet/logs/current.log"), now)
 	if err != nil || len(files) != 5 || report.Files != 5 {
 		t.Fatal(len(files), report, err)
 	}
-	// Freshen it before invoking the public cleanup method (the service has no game).
 	current := filepath.Join(game, ".sintet/logs/current.log")
 	os.Chtimes(current, now, now)
 	result, err := app.ClearCache()

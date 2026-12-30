@@ -76,8 +76,6 @@ func newPeer(hostPort int, stun bool, relay []webrtc.ICEServer, trace *ICETrace)
 	settings.EnableDataChannelBlockWrite(true)
 	settings.SetIncludeLoopbackCandidate(!stun)
 	settings.SetICETimeouts(20*time.Second, 10*time.Second, 2*time.Second)
-	// At Pion's 200 ms check cadence, keep each direct candidate pair
-	// active for about four seconds while both networks open the UDP path.
 	settings.SetICEMaxBindingRequests(20)
 	if trace != nil {
 		trace.configure(&settings)
@@ -212,8 +210,6 @@ func (p *Peer) attachChannel(dc *webrtc.DataChannel, host, pack bool) {
 	})
 }
 
-// SCTP data channels preserve messages; yamux expects a byte stream. Cache each
-// complete message so small header reads cannot truncate Minecraft payloads.
 type messageStream struct {
 	raw        io.ReadWriteCloser
 	pending    []byte
@@ -364,8 +360,6 @@ func (p *Peer) RecordICETraceStatus(trace *ICETrace) {
 
 func (p *Peer) Closed() <-chan struct{} { return p.closed }
 
-// Only guest Minecraft TCP streams are counted; pack transfers use a separate
-// DataChannel/session and must never be mistaken for joining the world.
 func (p *Peer) GameConnections() int { return int(p.gameStreams.Load()) }
 func (p *Peer) Connected() bool {
 	select {
@@ -381,8 +375,6 @@ func (p *Peer) Connected() bool {
 	}
 }
 
-// A negative initial port creates a lobby host before a Minecraft world exists.
-// Switching the LAN endpoint closes old game streams and retains the pack channel.
 func (p *Peer) SetHostPort(port int) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -494,8 +486,6 @@ func (p *Peer) listen(ctx context.Context, address string) (int, error) {
 			}
 			go func() {
 				defer conn.Close()
-				// LAN discovery uses the sender's interface IP. Accept only this PC,
-				// including its own interface address, never other machines on the LAN.
 				remote := conn.RemoteAddr().(*net.TCPAddr).IP
 				local := conn.LocalAddr().(*net.TCPAddr).IP
 				if !remote.IsLoopback() && !remote.Equal(local) {

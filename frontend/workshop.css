@@ -11,7 +11,6 @@
 .ws-download{position:fixed;z-index:10;bottom:0;left:0;right:0;min-height:30px;background:#141414dd;backdrop-filter:blur(12px);padding:6px 20px 8px;display:flex;align-items:center;gap:12px;color:#999;font-size:10px}.ws-download>span:first-child{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ws-download button{font-size:10px;color:#bbb}.ws-download progress{position:absolute;bottom:0;left:0;width:100%;height:3px;appearance:none;border:0;background:#272727}.ws-download progress::-webkit-progress-bar{background:#272727}.ws-download progress::-webkit-progress-value{background:var(--accent-color,#dedede);transition:width .2s}.ws-download[hidden],.ws-deps-option[hidden],.ws-more[hidden],#ws-open-folder[hidden]{display:none}
 @keyframes ws-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.ws-dialog[open]{animation:none}.ws-download progress::-webkit-progress-value{transition:none}}
 
-/* Provider accents stay confined to the source badges and selector. */
 .ws-source{display:inline-flex;align-items:center;align-self:flex-start;justify-content:center;width:max-content;max-width:100%;padding:4px 8px;border:1px solid #ffffff20;border-radius:7px;line-height:1.25;font-size:10px;font-weight:650;background:#ffffff05}
 .ws-source[data-provider=curseforge]{color:#f2a16c;border-color:#ed8a4566;background:#ed8a450c}
 .ws-source[data-provider=modrinth]{color:#75dbaa;border-color:#45c98d66;background:#45c98d0c}
@@ -104,7 +103,6 @@ html[data-panel-shadow] #workshop {
   overflow: clip;
   overflow-clip-margin: 56px;
 }
-/* The scrollport clips shadows. Keep space for the blur inside its edges. */
 html[data-panel-shadow] #workshop .ws-main {
   min-height: 0;
   overflow-x: hidden;
@@ -170,7 +168,6 @@ html[data-panel-shadow] #trends .ws-sidebar {
 
 .ws-download-count{display:inline-flex;align-items:center;gap:5px;color:#8c938e;font-size:11px;font-weight:550}.ws-resource-body>.ws-download-count{margin-top:12px}.ws-mod-info #ws-mod-downloads{font-size:15px;font-weight:650;color:#ddd;font-variant-numeric:tabular-nums}.ws-dialog-pack #ws-mod-size{font-size:12px}.ws-install-destination[hidden],#ws-requirements[hidden],.ws-mod-controls>label[hidden]{display:none!important}
 
-/* Each side scrolls independently; the action area stays outside both panes. */
 .ws-dialog{padding:0}
 .ws-dialog .ws-mod-header{padding:24px 60px 22px 24px;margin:0}
 .ws-dialog .ws-mod-columns{height:min(440px,calc(100dvh - 248px));flex-shrink:1;min-height:0;overflow:hidden;align-items:stretch;padding:0 24px;gap:20px}
@@ -187,7 +184,6 @@ html[data-panel-shadow] #trends .ws-sidebar {
 
 .ws-mod-info .ws-resource-preview:not(.ws-cover-logo){height:auto;aspect-ratio:16/5;flex-shrink:0}.ws-mod-info .ws-resource-preview img{display:block}
 
-/* Local modpack builder */
 .ws-create-build{display:inline-flex;align-items:center;gap:8px;padding:11px 15px;border-radius:9px;background:#e9e9e9;color:#141414;font-size:12px;font-weight:700;white-space:nowrap}.ws-create-build:hover{background:#fff}.ws-create-build[hidden]{display:none}
 #workshop .ws-sidebar-bottom[hidden]{display:none}
 .ws-build-card{display:flex;align-items:center;gap:15px;min-height:92px;padding:15px;background:#171717;border-radius:12px;transition:background .16s ease}.ws-build-card:hover{background:#1c1c1c}.ws-build-icon{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:12px;background:#292929;color:#e5e5e5;font-size:19px;font-weight:750}.ws-build-card-info{min-width:0;flex:1}.ws-build-card-info h3{margin:0 0 6px;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ws-build-card-info p{margin:0;color:#858585;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ws-build-state{flex:none;border-radius:7px;padding:6px 9px;background:#252525;color:#aaa;font-size:10px;font-weight:650}.ws-build-state[data-state=ready]{background:#1e2821;color:#99c7a5}.ws-build-state[data-state=busy]{background:#27251f;color:#c9b888}.ws-build-card-actions{display:flex;align-items:center;gap:8px}.ws-build-card-actions .ws-action{min-width:100px}.ws-build-progress{font-size:11px;color:#999;white-space:nowrap}
@@ -717,7 +713,6 @@ html[data-launcher-panels] .ws-theme-gallery>footer,html[data-launcher-panels] .
 .ws-theme-badge{display:inline-flex;padding:3px 7px;border-radius:5px;background:#242424;color:#a0a0a0;font-size:11px;font-weight:600}
 .ws-theme-badge.active{color:#b1d9ba;background:#233128}
 
-/* Workshop selection and cross-catalog sources */
 #workshop .ws-toolbar[data-bulk] > :is(#ws-my-mod-actions,#ws-build-file-actions,#ws-theme-toolbar,.mods-search) { display:none; }
 .ws-bulk-toolbar:not([hidden]) { display:flex; align-items:center; gap:7px; flex-wrap:wrap; justify-content:flex-end; }
 #ws-bulk-hint { margin-top:3px; color:#9b9b9b; font-size:10px; line-height:1.3; }
@@ -1027,7 +1022,6 @@ html[data-launcher-panels] .ws-theme-gallery>footer,html[data-launcher-panels] .
   }
 }
 
-/* Shared builds keep the live list compact while actions stay aligned. */
 .shared-build-dialog .shared-build-mod {
   display: grid;
   grid-template-columns: 46px minmax(0, 1fr) auto;
@@ -1125,7 +1119,6 @@ html[data-launcher-panels] .ws-build-card-actions .ws-share-build {
  .shared-build-dialog .shared-catalog-columns { grid-template-columns: 1fr; }
 }
 
-/* Build dialogs inherit one palette, including controls mounted in their footer or top layer. */
 .ws-dialog:is(.ws-build-dialog,.ws-build-delete-dialog) {
   --build-surface: #191919;
   --build-bar: #141414;
@@ -1363,7 +1356,6 @@ html[data-compact-layout] .ws-build-manage :is(.ws-build-control-card,.shared-bu
  .ws-utility-dialog .ws-build-header { padding-inline-start: 15px; }
 }
 
-/* Catalog placeholders follow the geometry of the lists they stand in for. */
 .ws-skeleton-group{display:contents}
 .ws-skeleton {
   --ws-skeleton-surface:var(--build-surface,var(--launcher-surface,#171717));

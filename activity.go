@@ -63,7 +63,6 @@ func openActivity(root string) (*activityTracker, error) {
 	return tracker, nil
 }
 
-// Advance both clocks before changing either owner. The two timers can overlap.
 func (t *activityTracker) advance(now time.Time) {
 	elapsed := now.Sub(t.last).Milliseconds()
 	if elapsed <= 0 {

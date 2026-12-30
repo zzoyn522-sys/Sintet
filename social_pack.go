@@ -558,7 +558,6 @@ func (m *socialManager) installLobbyProfile(ctx context.Context, plan *guestPack
 	}
 	plan.profile = profile
 	m.mu.Unlock()
-	// Preparation never closes a running world. Restart only on a join action.
 	if service.State().Running && !service.Installed(profile) {
 		if plan.versionOnly {
 			return errors.New("закрой текущую игру, чтобы установить версию из лобби")

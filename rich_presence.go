@@ -54,7 +54,6 @@ type friendActivityTotals struct {
 	MinecraftMs int64 `json:"minecraftMs"`
 }
 
-// The service expires online status after 35 seconds. Leave room for a slow tick or retry.
 const presenceHeartbeatInterval = 20 * time.Second
 
 type presenceSnapshot struct {
@@ -234,8 +233,6 @@ func serverHost(address string) string {
 	return strings.ToLower(strings.Trim(strings.TrimSpace(address), "[]."))
 }
 
-// A server's name or public hostname can be shared with friends. Addresses of
-// LAN servers, loopback tunnels and numeric IPs stay local.
 func publicServerLabel(name, address string) string {
 	host := serverHost(address)
 	if !serverHostname.MatchString(host) {
@@ -317,8 +314,6 @@ var presenceLogPrefix = regexp.MustCompile(`^(?:\[\d\d:\d\d:\d\d\] )?\[[^\]\r\n]
 var connectingMessage = regexp.MustCompile(`^Connecting to ([^,\r\n]+), \d{1,5}$`)
 var loadedAdvancements = regexp.MustCompile(`^Loaded \d+ advancements?$`)
 
-// Kept under gameMu. The normal game journal supplies a fallback on runtimes
-// where the agent cannot inspect the client. Chat lines are ignored.
 func (m *socialManager) observeRemoteGameLines(lines string) {
 	for _, line := range strings.Split(lines, "\n") {
 		line = strings.TrimSpace(line)

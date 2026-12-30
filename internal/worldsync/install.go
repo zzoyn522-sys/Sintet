@@ -86,8 +86,6 @@ func Install(ctx context.Context, m Manifest, expectedPack, cache, saves string,
 			return "", err
 		}
 	}
-	// The random suffix is inherited from the staging directory. Each installation
-	// gets its own folder, so a retry cannot replace a world that has since been played.
 	destination := filepath.Join(saves, "Sintet-"+m.Digest[:12]+filepath.Base(stage)[len(".sintet-world"):])
 	if _, err := os.Lstat(destination); !errors.Is(err, os.ErrNotExist) {
 		return "", errors.New("папка полученного мира уже существует")

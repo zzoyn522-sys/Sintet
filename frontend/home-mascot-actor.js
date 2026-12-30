@@ -99,7 +99,6 @@ export function poseFor(character, preset, time) {
   const pose = {preset, yaw:base, lean:0, nod:0, twist:0, swing:0, wave:0, jump:0, offset:0};
   if (time === null) return pose;
   if (preset === 'hop') {
-    // Anticipation, a short ballistic arc, then a soft landing.
     const cycle = time % 1.75;
     const flight = Math.max(0, Math.min(1, (cycle - .25) / .62));
     const air = 4 * flight * (1 - flight);
@@ -201,8 +200,6 @@ export function normalizeMascotSpeed(value) {
   return Number.isFinite(numeric) ? Math.round(Math.min(200, Math.max(50, numeric))) : 100;
 }
 
-// A shared clock feeds joints and movement. The old rate applies up to the
-// speed change; only the slope changes, not the phase or the current pose.
 export function createMascotClock(initialSpeed = 100) {
   let phase = 0, last = null, speed = normalizeMascotSpeed(initialSpeed);
   function advance(now) {
@@ -245,8 +242,6 @@ function observeTitle(home, host, element) {
     range.setEnd(word, text.trimEnd().length);
     const label = range.getBoundingClientRect();
     if (!label.width) return;
-    // The heading's flex box includes the version chip. Match only the text
-    // the user sees as the Minecraft title and move the artwork, not its hitbox.
     const offset = label.left + label.width / 2 - stage.left - stage.width / 2;
     const aligned = Math.round(offset * 16) / 16;
     if (aligned === horizontal) return;
@@ -307,8 +302,6 @@ export async function createHomeActor({character, animation, speed, host, home, 
     anchorW = backingW;
     anchorH = backingH;
     inkOffset = 0;
-    // Calibrate once per texture and backing size, never frame by frame.
-    // Shadow pixels are translucent and not counted in the opaque silhouette.
     drawActor(ctx, image, character, width/2, height-9, unit, poseFor(character,preset,null));
     try {
       const alpha = ctx.getImageData(0, 0, backingW, backingH).data;
@@ -321,7 +314,6 @@ export async function createHomeActor({character, animation, speed, host, home, 
       }
       if (right >= left) inkOffset = width/2 - ((left+right+1)/2) * width/backingW;
     } catch {
-      // A browser that blocks canvas readback still aligns the model's origin.
     }
     ctx.clearRect(0, 0, width, height);
   }

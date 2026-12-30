@@ -1,6 +1,5 @@
 (() => {
  const day = 86400000;
- // Each consecutive group of four mixes different kinds of gameplay.
  const themes = [
   {title:'Стимпанк',projects:['steam-punk','steampunk']},
   {title:'Дирижабли и полёты',projects:['aeroscapes','create-aeronautics-expanded']},

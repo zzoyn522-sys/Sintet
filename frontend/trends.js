@@ -319,7 +319,7 @@ import {catalogDescription,catalogText} from './data/workshop-translation.js';
     try {
      const project = await api().ModDetails('modrinth',theme.projects[(index+i)%theme.projects.length]);
      if (project?.id && project.kind === 'modpacks') return themeCard(theme,project);
-    } catch { /* Try the other curated modpack for this theme. */ }
+    } catch {   }
    }
    return null;
   })).then(results=>{
@@ -386,7 +386,7 @@ import {catalogDescription,catalogText} from './data/workshop-translation.js';
     try {
      const project = await api().ModDetails(provider,mod[provider]);
      if (project?.id) return {date:update.date,card:majorCard(project,update)};
-    } catch { /* Try the same project's other catalog entry. */ }
+    } catch {   }
    }
    return null;
   })).then(results=>{
@@ -631,7 +631,6 @@ import {catalogDescription,catalogText} from './data/workshop-translation.js';
    scroll.scrollTop = 0;
    viewMotion?.cancel();
    if (!reducedMotion.matches) {
-    // Keep the scroll area opaque as a group so card filters can sample the launcher wallpaper.
     viewMotion = scroll.animate([
      {translate:'8px 0'},
      {translate:'none'}
@@ -752,7 +751,7 @@ import {catalogDescription,catalogText} from './data/workshop-translation.js';
      return button;
     }));
     cache.set(key,true);
-   } catch { /* Keep the category links and any projects already shown. */ }
+   } catch {   }
   })().finally(()=>pending.delete(key));
   pending.set(key,task);
   return task;

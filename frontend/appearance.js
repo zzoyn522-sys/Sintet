@@ -261,7 +261,6 @@
  let previewVisible=false,previewRunning=false,previewTimer,previewSignature,previewFrame='0',previewReader=false;
  let previewLanguage='',previewMotionUntil=0;
  const wakePreview=()=>{previewMotionUntil=performance.now()+500};
- // The image is flipped in CSS. ImGui accepts top-down coordinates.
  let pendingPointer=null,moveFrame=0;
  function sendPointer(kind,event){
   if(!previewRunning||!api?.OverlayPreviewInput)return;
@@ -627,7 +626,6 @@
   style.setProperty('--media-hue',settings.backgroundHue+'deg');
   style.setProperty('--media-grayscale',settings.backgroundGrayscale/100);
   style.setProperty('--media-sepia',settings.backgroundSepia/100);
-  // Studio uses the existing theme gradient intensity. 45% matches the original artwork.
   const glow = settings.gradientOpacity ?? 45;
   style.setProperty('--home-glow', Math.min(1,glow / 45));
   style.setProperty('--home-boost', glow > 45 ? 'brightness('+ (1+(glow-45)/85) +')' : 'none');

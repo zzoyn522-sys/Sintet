@@ -136,7 +136,6 @@ summary.about-partner-heading::-webkit-details-marker {display: none}
   .about-partners {border-top: 1px solid #ffffff14; border-left: 0; padding: 14px 0 0}
 }
 
-/* One frame, with the release and partnerships shared by both columns. */
 #about-dialog {
   --about-line:color-mix(in srgb,currentColor 9%,transparent);
   --about-fill:color-mix(in srgb,currentColor 5%,transparent);

@@ -11,7 +11,6 @@ import (
 	"testing"
 )
 
-// Opt-in local integration harness. Never part of the production executable.
 func TestDevelopmentBridge(t *testing.T) {
 	if os.Getenv("SINTET_TEST_SERVER") != "1" {
 		t.Skip("opt-in local UI integration")

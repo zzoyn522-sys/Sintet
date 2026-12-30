@@ -38,7 +38,6 @@
  }
  function handleSectionScroll(){
   if(destination===null){updateSection();return}
-  // Keep the selected link while the viewport passes the intervening sections.
   if(Math.abs(settingsScroll.scrollTop-destination)<2){finishSectionScroll();return}
   clearTimeout(scrollEndTimer);
   scrollEndTimer=setTimeout(finishSectionScroll,160);
@@ -64,7 +63,6 @@
   clearTimeout(scrollEndTimer);
   destination=null;
   settingsEntering=detail.page==='settings';
-  // page() already reset the scroll position. No geometry read on entry.
   if(settingsEntering)selectSection(sections[0]?.section);
  });
  window.addEventListener('sintet:page-settled',({detail})=>{

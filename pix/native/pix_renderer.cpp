@@ -217,7 +217,7 @@ void main() {
  gl_Position=ftransform();
 }
 )GLSL";
-// Preset exposure and AgX transform used by the previous PIX scene.
+
 constexpr char fragmentShader[]=R"GLSL(#version 120
 uniform sampler2D atlas;
 uniform int straightAlpha;
@@ -422,7 +422,7 @@ struct Renderer::State {
    const auto& source=asset.nodes[index];
    Vec point=source.contact;
    float size=source.contactRadius;
-   // Same scale and ZYX Euler order as the OpenGL model transform.
+
    for (int n=static_cast<int>(index);n>=0;n=asset.nodes[n].parent) {
     const auto& key=pose[n];
     point={point.x*key.scale.x,point.y*key.scale.y,point.z*key.scale.z};

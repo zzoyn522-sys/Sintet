@@ -1,4 +1,3 @@
-/* Silent header art for the Sintet update information dialog. */
 const byDialog = new WeakMap()
 const asset = name => new URL('./assets/' + name, import.meta.url).href
 const clamp = t => Math.min(1, Math.max(0, t))
@@ -34,8 +33,6 @@ export function startUpdateCutscene(dialog,{variant='legacy',onFinish=()=>{}}={}
   cv.setAttribute('aria-label',legacy?'Пикс и ASCII-маскот Sintet':'ASCII-маскот Sintet')
   host.append(cv)
   const c=cv.getContext('2d')
-  // The atmosphere is drawn separately from the figures. Feather its canvas
-  // boundary in both axes so neither bloom nor grid ends in a visible box.
   const edge = (length, vertical, start, finish) => {
     const gradient = c.createLinearGradient(0, 0, vertical ? 0 : length, vertical ? length : 0)
     for (let i=0;i<=8;i++) {

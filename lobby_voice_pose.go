@@ -157,7 +157,6 @@ func voiceGains(listener, speaker voicePosition, radius int, flat bool) (left, r
 	pan := 0.0
 	if horizontal > .25 {
 		angle := listener.yaw * math.Pi / 180
-		// At yaw zero the camera faces +Z and its right side is -X.
 		pan = -(dx*math.Cos(angle) + dz*math.Sin(angle)) / horizontal
 	}
 	pan = max(-1, min(1, pan)) * .85

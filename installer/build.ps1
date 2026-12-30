@@ -15,8 +15,6 @@ $resources = Join-Path $PSScriptRoot 'resources'
 $release = Join-Path $root 'Release'
 New-Item -ItemType Directory -Path $resources,$release -Force | Out-Null
 
-# The installer uses native WPF so it can install WebView2 before the launcher UI
-# starts. Windows 10/11 includes the required .NET Framework desktop runtime.
 $bootstrapper = Join-Path $resources 'MicrosoftEdgeWebview2Setup.exe'
 if (-not (Test-Path -LiteralPath $bootstrapper)) {
     Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrapper

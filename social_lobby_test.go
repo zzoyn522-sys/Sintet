@@ -270,7 +270,6 @@ func TestPreparedGuestWaitsForHostInsteadOfLaunchingGame(t *testing.T) {
 	if err != nil || !version.versionOnly || version.pack == nil || len(version.pack.Manifest.Files) != 0 {
 		t.Fatalf("regular Minecraft should only advertise its version: %+v, %v", version, err)
 	}
-	// A host can advertise its running version without changing the signaling room.
 	version.profile = manualLobbyProfile
 	hostManager.mu.Lock()
 	hostManager.applyLobbyHostLocked(version)

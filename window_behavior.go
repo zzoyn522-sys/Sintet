@@ -90,7 +90,6 @@ func (a *App) watchWindowMinimize(ctx context.Context) {
 					runtime.EventsEmit(a.ctx, "sintet:pix-window", true, float64(minimizedAt.UnixMilli()))
 				}
 			} else if !minimizedAt.IsZero() {
-				// Include the elapsed time even if WebView timers were suspended.
 				runtime.EventsEmit(a.ctx, "sintet:pix-window", false, float64(now.Sub(minimizedAt).Milliseconds()))
 				minimizedAt = time.Time{}
 			}

@@ -177,9 +177,7 @@ function play(variant, onPresented) {
   }
   try {
     scene.showModal();
-    // The release is consumed when its dialog becomes visible, even if closed mid-animation.
     if (variant !== 'legacy') onPresented?.();
-    // The information and dismissal remain available if the renderer fails.
     run.timer = setTimeout(finishEntrance, 1800);
     run.dispose = startUpdateCutscene(scene, { variant, onFinish: finishEntrance });
   } catch (error) {
@@ -205,7 +203,6 @@ async function startOfficialCampaign() {
       retryOffer();
       return;
     }
-    // Resolve the season at presentation time, not when startup begins.
     const variant = await app.UpdateCinemaVariant();
     if (!['legacy', 'holiday', 'standard'].includes(variant)) return;
     if (campaignBlocked()) {

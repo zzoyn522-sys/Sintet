@@ -1,4 +1,3 @@
-/* World settings follow Build Management, but size to the selected tab. */
 #ws-world-dialog.ws-dialog {
   --world-edge: 22px;
   --world-line: rgb(255 255 255 / .11);

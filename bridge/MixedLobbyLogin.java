@@ -90,7 +90,7 @@ public final class MixedLobbyLogin {
  }
 
  private static void invokeBridge(MethodVisitor code) {
-  // The game can use a module or a mod loader that hides the agent's classes.
+
   code.visitMethodInsn(Opcodes.INVOKESTATIC,"java/lang/ClassLoader","getSystemClassLoader","()Ljava/lang/ClassLoader;",false);
   code.visitLdcInsn(MixedLobbyLogin.class.getName());
   code.visitMethodInsn(Opcodes.INVOKEVIRTUAL,"java/lang/ClassLoader","loadClass","(Ljava/lang/String;)Ljava/lang/Class;",false);
@@ -222,7 +222,7 @@ public final class MixedLobbyLogin {
     profileField = field(listener,names.legacyProfile);
     for(Object candidate : state.getType().getEnumConstants()) {
      String stateName=((Enum<?>)candidate).name();
-     // Older Forge negotiates mod channels before it enters READY_TO_ACCEPT.
+
      if (names == FORGE_LEGACY && "NEGOTIATING".equals(stateName)) { ready=candidate; break; }
      if ("READY_TO_ACCEPT".equals(stateName)) ready=candidate;
     }
