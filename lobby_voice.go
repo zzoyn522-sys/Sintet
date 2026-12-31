@@ -361,7 +361,10 @@ func (m *socialManager) runVoice(ctx context.Context, run *voiceRun) {
 		}
 		now := time.Now()
 		if m.app != nil && !now.Before(nextGameState) {
-			gameRunning = m.app.State().Running
+			// If there is no attached agent, stay in explicit-mic room mode.
+			// With a live agent, missing/stale in-game pose must never send room-wide voice.
+			state := m.app.State()
+			gameRunning = state.Running && state.GameBridgeRun != ""
 			nextGameState = now.Add(100 * time.Millisecond)
 		}
 		m.mu.Lock()
@@ -371,6 +374,14 @@ func (m *socialManager) runVoice(ctx context.Context, run *voiceRun) {
 		m.mu.Unlock()
 		if !active {
 			return
+		}
+		if mic != nil && !mic.alive() {
+			mic.close()
+			mic, captureErr = nil, errors.New("audio capture stopped")
+			retryMic = now.Add(3 * time.Second)
+		}
+		if playback != nil && playErr == nil && !playback.alive() {
+			playErr = errors.New("audio playback stopped")
 		}
 		if wantsMic && mic == nil && now.After(retryMic) {
 			mic, captureErr = openVoiceAudio(true)

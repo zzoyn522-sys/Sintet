@@ -72,6 +72,10 @@ bool MixedProfileLobby(const State&);
 std::string AvatarPixels(const Person&);
 std::string MusicCoverPixels(const Friend&);
 const char* InviteNotice();
+#ifdef __linux__
+// PNG bytes of web album art, fetched by the launcher. Empty until ready.
+std::string RemoteCover(const std::string& url);
+#endif
 std::wstring LobbySearchKey(const std::string&);
 void Action(const std::string&,const std::string& target="");
 }

@@ -146,16 +146,16 @@ func newLauncherTray(run func(string)) (*launcherTray, error) {
 				return 0
 			}
 			switch msg {
-			case 0x2c:
+			case 0x2c: // WM_MEASUREITEM
 				if menu.tracking && w == 0 && l != 0 && menu.measure((*trayMeasureItem)(unsafe.Pointer(l))) {
 					return 1
 				}
-			case 0x2b:
+			case 0x2b: // WM_DRAWITEM
 				if menu.tracking && w == 0 && l != 0 && menu.paint((*trayDrawItem)(unsafe.Pointer(l))) {
 					return 1
 				}
-			case 0x121:
-				if menu.tracking && w == 2 {
+			case 0x121: // WM_ENTERIDLE
+				if menu.tracking && w == 2 { // MSGF_MENU
 					menu.styleWindow(hwnd, l)
 					return 0
 				}
@@ -165,13 +165,14 @@ func newLauncherTray(run func(string)) (*launcherTray, error) {
 				}
 				event := uint16(l)
 				switch event {
-				case 0x400, 0x401, 0x405, 0x203:
+				case 0x400, 0x401, 0x405, 0x203: // Includes NIN_BALLOONUSERCLICK.
 					go run("open")
 				case 0x202:
 					if !version4 {
 						go run("open")
 					}
 				case 0x7b, 0x205:
+					// Explorer can send both WM_RBUTTONUP and WM_CONTEXTMENU for one click.
 					if version4 && event == 0x205 {
 						return 0
 					}
@@ -182,7 +183,7 @@ func newLauncherTray(run func(string)) (*launcherTray, error) {
 					if action := menu.show(hwnd, point); action != "" {
 						go run(action)
 					} else if t.available() {
-						notify(3)
+						notify(3) // NIM_SETFOCUS
 					}
 				}
 				return 0

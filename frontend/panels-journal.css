@@ -1,3 +1,4 @@
+/* Keep the reader dark and reserve emphasis for the active view. */
 html:not([data-launcher-panels]) dialog#logs-dialog.logs-dialog {
   background:#121212;color:var(--desk-ink);
 }
@@ -12,6 +13,9 @@ html:not([data-launcher-panels]) #logs-dialog :is(#logs-close,.journal-actions b
 #logs-dialog :is(.journal-finding p,.journal-message) {color:var(--custom-muted,#aaa)}
 #logs-dialog :is(.journal-tabs button,.journal-evidence,.journal-actions button,#logs-close):focus-visible {outline:none;box-shadow:none;background-color:color-mix(in srgb,currentColor 8%,transparent)}
 #logs-dialog :is(.journal-actions button,#logs-close):enabled:hover {filter:brightness(1.22)}
+html[data-platform="linux"] #logs-dialog :is(.journal-actions button,#logs-close):enabled:hover {
+  filter:none;background-color:var(--journal-control-hover,#272727)
+}
 html[data-panel-borders] #logs-dialog :is(.journal-finding,.journal-message,#game-log) {
   outline:var(--border-width,1px) solid rgb(255 255 255 / var(--border-opacity,.11));
   outline-offset:calc(-1 * var(--border-width,1px))

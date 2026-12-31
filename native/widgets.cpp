@@ -1,8 +1,12 @@
 #include "language.h"
+#ifdef __linux__
+#include "linux/platform.h"
+#else
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
 #include <psapi.h>
+#endif
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -46,15 +50,24 @@ bool loadPin(const wchar_t* key,std::wstring& path){
  const auto length=GetEnvironmentVariableW(key,path.data(),size);
  if(!length||length>=size){path.clear();return false;}
  path.resize(length);
+#ifdef __linux__
+ return std::filesystem::is_regular_file(utf8(path));
+#else
  const auto attributes=GetFileAttributesW(path.c_str());
  return attributes!=INVALID_FILE_ATTRIBUTES&&!(attributes&FILE_ATTRIBUTE_DIRECTORY);
+#endif
 }
 
 void savePin(const std::wstring& path,bool enabled){
  if(path.empty()||SintetOverlayStyle::preview)return;
+#ifdef __linux__
+ const auto file=utf8(path);
+ if(enabled)std::ofstream(file).put(49);else std::remove(file.c_str());
+#else
  if(!enabled){DeleteFileW(path.c_str());return;}
  const auto file=CreateFileW(path.c_str(),GENERIC_WRITE,FILE_SHARE_READ,nullptr,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
  if(file!=INVALID_HANDLE_VALUE)CloseHandle(file);
+#endif
 }
 
 std::array<SintetAudio::Volume,3> volumes(){
@@ -188,6 +201,12 @@ struct Clock {
   const auto now=GetTickCount64();
   if(now<next)return;
   next=now+700;
+#ifdef __linux__
+ auto ts=std::time(nullptr);std::tm value{};localtime_r(&ts,&value);
+ local.wHour=value.tm_hour;local.wMinute=value.tm_min;
+ std::ifstream("/sys/class/power_supply/BAT0/capacity")>>battery;
+ std::string status;std::ifstream("/sys/class/power_supply/BAT0/status")>>status;powered=status=="Charging";
+#else
   GetLocalTime(&local);
   SYSTEM_POWER_STATUS power{};
   battery=-1;
@@ -195,6 +214,7 @@ struct Clock {
    battery=power.BatteryLifePercent;
    powered=power.ACLineStatus==1;
   }
+#endif
  }
 };
 Clock clock;
@@ -503,7 +523,12 @@ void drawSound(ImVec2 position,float width,float scale,float alpha,float delta,b
   draw->AddText(heading,20*scale,ImVec2(left+45*scale,center.y-10*scale),
    ImGui::GetColorU32(ImGuiCol_Text),OverlayText("Звук"));
   const auto current=volumes();
-  volumeRow(SintetAudio::Target::Windows,current[0],"Windows",ImVec2(left,position.y+60*scale),width-28*scale,scale,delta);
+#ifdef __linux__
+  constexpr auto systemLabel="Linux";
+#else
+  constexpr auto systemLabel="Windows";
+#endif
+  volumeRow(SintetAudio::Target::Windows,current[0],systemLabel,ImVec2(left,position.y+60*scale),width-28*scale,scale,delta);
   volumeRow(SintetAudio::Target::Minecraft,current[1],"Minecraft",ImVec2(left,position.y+118*scale),width-28*scale,scale,delta);
   const auto voice=SintetOverlayStyle::preview?previewVolumes[3]:SintetAudio::Volume{social.voiceMixerAvailable,social.voiceMuted,std::clamp(social.voiceVolume/100.f,0.f,1.f)};
   volumeRow(SintetAudio::Target::Voice,voice,OverlayText("Голосовой чат"),ImVec2(left,position.y+176*scale),width-28*scale,scale,delta);
@@ -520,7 +545,7 @@ struct Performance {
  int frames=0;
  ULONGLONG readAt=0,lastSample=0,lastCPU=0;
  double cpu=-1;
- SIZE_T memory=0;
+ size_t memory=0;
  ULONGLONG availableMemory=0;
 
  void recordFrame(float delta){
@@ -553,6 +578,14 @@ struct Performance {
   const auto now=GetTickCount64();
   if(now<readAt)return;
   readAt=now+1000;
+#ifdef __linux__
+ const auto ticks=static_cast<ULONGLONG>(std::clock());
+ if(lastSample && now>lastSample)cpu=100000.0*(ticks-lastCPU)/CLOCKS_PER_SEC/(now-lastSample)/std::max(1u,std::thread::hardware_concurrency());
+ lastSample=now;lastCPU=ticks;
+ size_t total=0,pages=0;std::ifstream("/proc/self/statm")>>total>>pages;memory=pages*sysconf(_SC_PAGESIZE);
+ std::ifstream ram("/proc/meminfo");std::string row;
+ while(std::getline(ram,row))if(row.find("MemAvailable:")==0){availableMemory=std::strtoull(row.c_str()+13,nullptr,10)*1024;break;}
+#else
   const auto proc=GetCurrentProcess();
   FILETIME created,exited,kernel,user;
   if(GetProcessTimes(proc,&created,&exited,&kernel,&user)){
@@ -568,6 +601,7 @@ struct Performance {
   memory=K32GetProcessMemoryInfo(proc,&counters,sizeof(counters))?counters.WorkingSetSize:0;
   MEMORYSTATUSEX system{};system.dwLength=sizeof(system);
   availableMemory=GlobalMemoryStatusEx(&system)?system.ullAvailPhys:0;
+#endif
  }
 };
 Performance metrics;
@@ -646,6 +680,10 @@ void LoadPreferences(){
  miniPlayerPinned=loadPin(L"SINTET_OVERLAY_MINI_PLAYER_PIN_FILE",miniPlayerPinFile);
  pillEnabled=loadPin(L"SINTET_OVERLAY_PILL_FILE",pillFile);
  if(loadPin(L"SINTET_OVERLAY_PILL_PING_FILE",pillPingFile)){
+#ifdef __linux__
+ char value;
+ if(std::ifstream(utf8(pillPingFile)).get(value)&&value>='0'&&value<='2')pillPingSource=static_cast<PingSource>(value-'0');
+#else
   HANDLE file=CreateFileW(pillPingFile.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
   if(file!=INVALID_HANDLE_VALUE){
    char value;
@@ -654,6 +692,7 @@ void LoadPreferences(){
     pillPingSource=static_cast<PingSource>(value-'0');
    CloseHandle(file);
   }
+#endif
  }
 }
 
@@ -674,12 +713,16 @@ void SetPillPingSource(PingSource source){
  pillPingSource=source;
  if(SintetOverlayStyle::preview||pillPingFile.empty())return;
  const char value=static_cast<char>('0'+static_cast<int>(source));
+#ifdef __linux__
+ std::ofstream(utf8(pillPingFile)).put(value);
+#else
  HANDLE file=CreateFileW(pillPingFile.c_str(),GENERIC_WRITE,FILE_SHARE_READ,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
  if(file!=INVALID_HANDLE_VALUE){
   DWORD written=0;
   WriteFile(file,&value,1,&written,nullptr);
   CloseHandle(file);
  }
+#endif
 }
 float PillClearance(float scale,float panelRight){
  const float screenWidth=ImGui::GetIO().DisplaySize.x;

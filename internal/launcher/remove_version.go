@@ -85,6 +85,7 @@ func (s *Service) otherVersionFiles(root *os.Root, receiptDir, id string) (map[s
 		}
 		other, err := s.readReceipt(strings.TrimSuffix(entry.Name(), filepath.Ext(entry.Name())))
 		if err != nil {
+			// An unreadable receipt may still refer to shared downloads.
 			return nil, nil
 		}
 		for _, file := range other.Files {

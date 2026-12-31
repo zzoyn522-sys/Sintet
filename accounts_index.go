@@ -36,6 +36,7 @@ func newProfileRoster(root, base string) *profileRoster {
 	index, primary, err := readProfileIndex(r.indexPath())
 	if err == nil {
 		r.restoreIndex(index)
+		// A shutdown between the two writes can leave a valid but older backup.
 		if _, backup, backupErr := readProfileIndex(r.backupPath()); backupErr != nil || !bytes.Equal(primary, backup) {
 			_ = accountfiles.Write(r.backupPath(), primary)
 		}

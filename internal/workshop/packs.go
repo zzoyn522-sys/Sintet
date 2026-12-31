@@ -83,6 +83,9 @@ func safePackPath(value string) bool {
 			return false
 		}
 	}
+	// Overrides are relative to the game directory, not just config/ and mods/.
+	// Packs also ship root configs, licence documents and mod-specific folders.
+	// Keep instance identity and launcher-managed binaries outside that namespace.
 	switch parts[0] {
 	case "instance.json", "settings.json", "accounts.json", "accounts.json.bak", "versions", "libraries", "assets", "runtime", "runtimes", "java", "bin", "saves":
 		return false
@@ -414,6 +417,8 @@ func (m *Manager) parsePack(ctx context.Context, archive string, plan *PackPlan)
 		plan.entries = append(plan.entries, entry)
 		plan.Bytes += entry.File.Size
 	}
+	// Windows merges case variants of directory names. Reject ambiguous file /
+	// directory layouts before downloading, rather than racing worker Mkdir calls.
 	directories := map[string]string{}
 	for _, entry := range plan.entries {
 		parts := strings.Split(entry.Path, "/")
@@ -504,6 +509,8 @@ func (c *Client) cursePackFiles(ctx context.Context, refs []cursePackReference) 
 	return files, nil
 }
 
+// An author's public Modrinth upload is an independent, permitted source. Never
+// construct a disabled CurseForge CDN URL or substitute a different mod version.
 func (c *Client) modrinthEquivalent(ctx context.Context, v Version) (Version, bool, error) {
 	if v.Algorithm != "sha1" {
 		return v, false, nil
@@ -514,6 +521,8 @@ func (c *Client) modrinthEquivalent(ctx context.Context, v Version) (Version, bo
 	}
 	var row mrVersion
 	if err := c.get(ctx, "modrinth", "/version_file/"+strings.ToLower(v.Hash)+"?algorithm=sha1", &row); err != nil {
+		// A missing mirror is expected for CurseForge-only files. Cancellation and
+		// temporary outages must remain distinguishable from a catalog miss.
 		var temporary *transferError
 		if ctx.Err() != nil || errors.As(err, &temporary) {
 			return v, false, err
@@ -554,6 +563,8 @@ func (c *Client) cursePackPath(ctx context.Context, v Version) (string, error) {
 	return "", fmt.Errorf("неподдерживаемый тип файла CurseForge: %s", v.Filename)
 }
 
+// Reuse only byte-for-byte verified files. A size estimate from a manifest is
+// deliberately not used as an identity check (some real packs are off by a byte).
 func copyVerifiedPackFile(ctx context.Context, file Version, root, dest string) (bool, int64, error) {
 	if file.Hash == "" || !safePackPath(file.Filename) {
 		return false, 0, nil

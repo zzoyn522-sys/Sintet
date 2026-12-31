@@ -235,6 +235,7 @@ func (a *App) CopyVersionToWorkshopBuild(id string) (WorkshopBuild, error) {
 			_ = os.RemoveAll(destination)
 		}
 	}()
+	// Shared folder mode points at the game root. Copy only game content, never the installation cache.
 	for _, folder := range []string{"mods", "config", "defaultconfigs", "saves", "resourcepacks", "shaderpacks", "screenshots", "kubejs", "scripts"} {
 		from := filepath.Join(source, folder)
 		info, err := os.Lstat(from)
@@ -396,9 +397,9 @@ func (a *App) SaveWorkshopBuildSettings(id string, settings WorkshopBuildSetting
 	settings.JavaPath = strings.TrimSpace(settings.JavaPath)
 	if settings.JavaPath != "" {
 		if !filepath.IsAbs(settings.JavaPath) {
-			return errors.New("укажи полный путь к javaw.exe")
+			return errors.New("укажи полный путь к Java")
 		}
-		if info, statErr := os.Stat(settings.JavaPath); statErr != nil || info.IsDir() || !strings.EqualFold(filepath.Ext(settings.JavaPath), ".exe") {
+		if info, statErr := os.Stat(settings.JavaPath); statErr != nil || info.IsDir() || !validJavaFile(settings.JavaPath, info) {
 			return errors.New("файл Java не найден")
 		}
 	}
@@ -732,7 +733,7 @@ func (a *App) OpenWorkshopBuildFolder(id string) error {
 	if err != nil {
 		return err
 	}
-	return exec.Command("explorer.exe", target.Directory).Start()
+	return exec.Command(folderOpener, target.Directory).Start()
 }
 
 func (a *App) buildNameMap() map[string]string {
@@ -792,7 +793,7 @@ func (a *App) WorkshopJavaRuntimes() []WorkshopJavaRuntime {
 			if err != nil {
 				return nil
 			}
-			if !entry.IsDir() && (strings.EqualFold(entry.Name(), "javaw.exe") || strings.EqualFold(entry.Name(), "java.exe")) {
+			if !entry.IsDir() && (strings.EqualFold(entry.Name(), "javaw.exe") || strings.EqualFold(entry.Name(), launcher.JavaExecutable())) {
 				add(path)
 				return filepath.SkipDir
 			}
@@ -802,7 +803,7 @@ func (a *App) WorkshopJavaRuntimes() []WorkshopJavaRuntime {
 	if path, err := exec.LookPath("javaw.exe"); err == nil {
 		add(path)
 	}
-	if path, err := exec.LookPath("java.exe"); err == nil {
+	if path, err := exec.LookPath(launcher.JavaExecutable()); err == nil {
 		add(path)
 	}
 	result := []WorkshopJavaRuntime{}
@@ -815,4 +816,11 @@ func (a *App) WorkshopJavaRuntimes() []WorkshopJavaRuntime {
 		result = append(result, WorkshopJavaRuntime{Path: path, Major: info.Major, Version: info.Version, Label: label})
 	}
 	return result
+}
+
+func validJavaFile(path string, info os.FileInfo) bool {
+	if launcher.JavaExecutable() == "java" {
+		return info.Mode().IsRegular() && info.Mode().Perm()&0111 != 0
+	}
+	return strings.EqualFold(filepath.Ext(path), ".exe")
 }

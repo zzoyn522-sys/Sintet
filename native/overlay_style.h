@@ -4,7 +4,11 @@
 #include <cmath>
 #include <sstream>
 #include <string>
+#ifdef __linux__
+#include "linux/platform.h"
+#else
 #include <windows.h>
+#endif
 #include "vendor/imgui/imgui.h"
 
 namespace SintetOverlayStyle {
@@ -36,7 +40,7 @@ inline ImVec4 Blend(ImVec4 a,ImVec4 b,float amount){
 inline ImVec4 Surface(float amount){return Blend(style.surface,style.text,amount);}
 inline ImVec4 Accent(float amount){return Blend(style.surface,style.accent,amount);}
 
-
+// Inner controls let their panel's already blurred surface show through.
 inline ImVec4 ControlFill(ImVec4 color,float opacity=.76f){
  if(style.opacity<1.f||style.controlOpacity!=.76f){
   float strength=std::clamp(style.controlOpacity+(opacity-.76f),0.f,1.f);
@@ -47,7 +51,7 @@ inline ImVec4 ControlFill(ImVec4 color,float opacity=.76f){
  return color;
 }
 
-
+// The last item ID scopes feedback to this control and its window.
 inline float Hover(){
  auto* storage=ImGui::GetStateStorage();
  const ImGuiID key=ImGui::GetItemID();

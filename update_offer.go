@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"time"
 
 	"sintet/internal/accountfiles"
@@ -91,6 +92,9 @@ func (a *App) SetOfficialUpdates(official bool) error {
 }
 
 func (a *App) SetUpdateChannel(channel string) error {
+	if runtime.GOOS == "linux" {
+		return a.setLinuxUpdateChannel(channel)
+	}
 	if a.updates != nil {
 		a.updates.selectionMu.Lock()
 		defer a.updates.selectionMu.Unlock()
@@ -154,6 +158,8 @@ func (a *App) SetUpdateChannel(channel string) error {
 	return nil
 }
 
+// Invoked by the visible prelaunch updater. Only a signed public manifest leaves
+// this process; DPAPI credentials never enter arguments, files or the WPF UI.
 func writeScopedUpdateOffer(destination string) error {
 	roster := updateRoster()
 	slot := roster.find(roster.active)

@@ -1,8 +1,12 @@
 #include "language.h"
+#ifdef __linux__
+#include "linux/frame.h"
+#else
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
 #include <gl/GL.h>
+#endif
 #include <atomic>
 #include <algorithm>
 #include <array>
@@ -27,21 +31,32 @@
 #include "screenshot.h"
 #include "widgets.h"
 #include "overlay_style.h"
+#ifndef __linux__
 #include "../pix/native/pix_game.h"
+#endif
 #include "overlay_mods.h"
+#ifndef __linux__
 #include "preview_scene.h"
+#endif
 #include "acrylic.h"
 #include "layout.h"
+#ifndef __linux__
 #include "brand.h"
+#endif
 #include "provider_mark.h"
 #include "badge_marks.h"
+#ifndef __linux__
 #include "vendor/imgui/backends/imgui_impl_win32.h"
+#endif
 #include "vendor/imgui/backends/imgui_impl_opengl3.h"
+#ifndef __linux__
 #include "vendor/minhook/include/MinHook.h"
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND,UINT,WPARAM,LPARAM);
 extern "C" unsigned int WINAPI SintetProfileSpectrum(unsigned int*,unsigned int);
+#endif
 namespace {
 using SintetOverlayStyle::ControlFill;
+#ifndef __linux__
 struct GLFWwindow;
 using Swap = void (*)(GLFWwindow*);
 using WindowHandle = HWND (*)(GLFWwindow*);
@@ -63,12 +78,17 @@ GlfwGetCursorPos getCursorPos;
 GlfwSetCursorPos setCursorPos;
 void* target;
 HANDLE loaderThread;
+#endif
 std::atomic<bool> stopping{false};
 std::recursive_mutex renderMutex;
 HWND window;
+#ifndef __linux__
 std::atomic<WNDPROC> originalProc{nullptr};
+#endif
 ImGuiContext* context;
+#ifndef __linux__
 HGLRC overlayGL;
+#endif
 float interfaceScale=1.0f;
 constexpr float scrollInset=7.f;
 constexpr float lobbyPanelWidth=714.f;
@@ -79,7 +99,11 @@ ImFont* headingFont;
 GLuint avatarTexture=0,buildIconTexture=0,brandTexture=0;
 SintetAcrylic::Backdrop acrylic,settingsAcrylic,mediaAcrylic,dockAcrylic,welcomeAcrylic;
 SintetSocial::State previewSocial;
+#ifdef __linux__
+int previewWidth=704,previewHeight=396; // Isolated preview process only.
+#else
 constexpr int previewWidth=704,previewHeight=396;
+#endif
 bool previewEmbedded=false;
 ULONGLONG previewLastFrame=0,previewAnimateUntil=0;
 struct PreviewEvent {int kind,x,y,value;};
@@ -156,6 +180,10 @@ constexpr int CursorDisabled=0x34003;
 double savedGameCursorX=0,savedGameCursorY=0;
 bool savedGameCursorValid=false;
 
+#ifdef __linux__
+void closePanel();
+void openPanel();
+#else
 struct MouseButton {
  UINT down,doubleClick,up;
  int key;
@@ -205,15 +233,15 @@ void closePanel(){
  acceptWheel=false;pendingWheelX=0;pendingWheelY=0;
  carriedMouseButtons.fetch_or(physicalMouseButtons());
  resetOverlayMouse();
-
+ // Discard queued motion while the game restores its cursor, but pass button releases.
  mouseResumeAfter=GetTickCount64()+80;
  visible=false;
  if(usingGLFWCursor){
   inputMode(game,CursorMode,oldCursor);
-
-
-
-
+  // GLFW seeds the disabled cursor's virtual position from the visible OS
+  // cursor when the mode changes. Restore the position Minecraft had before
+  // opening the overlay, or the first mouse delta is measured from the UI
+  // cursor's location and turns the camera by that offset.
   if(savedGameCursorValid&&oldCursor==CursorDisabled)setCursorPos(game,savedGameCursorX,savedGameCursorY);
   savedGameCursorValid=false;
  }
@@ -298,6 +326,7 @@ LRESULT CALLBACK input(HWND hwnd,UINT message,WPARAM w,LPARAM l){
  }
  return previous?CallWindowProcW(previous,hwnd,message,w,l):DefWindowProcW(hwnd,message,w,l);
 }
+#endif
 float easeOut(float value) {
  value=std::clamp(value,0.0f,1.0f);
  return 1.0f-std::pow(1.0f-value,3.0f);
@@ -325,7 +354,7 @@ void drawWelcome() {
  welcomeScale=scale;
  welcomeWidth=width;
  welcomeElapsed=elapsed<0.f?0.f:elapsed+((elapsed<.55f||elapsed>=5.4f)?std::min(delta,1.f/30.f):std::min(delta,5.4f-elapsed));
-
+ // Text and artwork use the same pixel-aligned origin during the entire slide.
  const ImVec2 top(std::round(margin-(1-slide)*(width+margin+8*scale)),std::round(margin));
  const auto at=[&](float x,float y){return ImVec2(top.x+x*scale,top.y+y*scale);};
  auto* draw=ImGui::GetForegroundDrawList();
@@ -379,6 +408,9 @@ GLuint loadIcon(const char* variable) {
 }
 
 std::string environmentText(const wchar_t* variable) {
+#ifdef __linux__
+ return linuxEnv(variable);
+#else
  wchar_t value[256]={0};
  const DWORD length=GetEnvironmentVariableW(variable,value,256);
  if(length==0||length>=256)return {};
@@ -387,6 +419,7 @@ std::string environmentText(const wchar_t* variable) {
  std::string result(bytes,'\0');
  WideCharToMultiByte(CP_UTF8,0,value,length,result.data(),bytes,nullptr,nullptr);
  return result;
+#endif
 }
 
 void loadGameProfile() {
@@ -685,7 +718,7 @@ void drawAvatar(ImDrawList* draw,ImVec2 p,float scale,bool showStatus=true) {
  const ImVec2 end(p.x+36*scale,p.y+36*scale);
  if(avatarTexture)draw->AddImageRounded((ImTextureID)(intptr_t)avatarTexture,p,end,ImVec2(0,0),ImVec2(1,1),ImGui::GetColorU32(ImVec4(1,1,1,1)),7*scale);
  else {
-
+  // A local profile still gets a recognizable default skin head.
   const unsigned int colors[]={0x33251c,0x453020,0xb78662,0xcc9a73,0xeeeeee,0x5551a0,0x53392b};
   const char* face[]={"00000000","01111110","12222221","23333332","24433442","25533552","23366332","22622622"};
   for(int y=0;y<8;y++)for(int x=0;x<8;x++){
@@ -703,7 +736,7 @@ enum OverlayGlyph { FriendsGlyph, LobbyGlyph, SettingsGlyph, NetworkGlyph, Music
  ScreenshotsGlyph, SoundGlyph, DisplayGlyph, MicrophoneGlyph, PerformanceGlyph, ProfileGlyph,
  TransferGlyph, LeaveGlyph, InviteGlyph };
 
-
+// Icons are drawn as curves at the current DPI, rather than font symbols.
 void icon(ImDrawList* d, ImVec2 p, int kind, float s, ImU32 color) {
  auto v=[&](float x,float y){return ImVec2(p.x+x*s,p.y+y*s);};
  const float line=1.7f*s;
@@ -776,6 +809,9 @@ void icon(ImDrawList* d, ImVec2 p, int kind, float s, ImU32 color) {
   d->AddLine(v(14,13),v(22,13),color,line);
  }
 }
+#ifdef __linux__
+GLuint uploadBrandMark(){return SintetPreviewScene::Load(0,103).texture;}
+#else
 GLuint uploadBrandMark() {
  constexpr int samples=4;
  constexpr int rasterWidth=SintetMarkWidth*samples, rasterHeight=SintetMarkHeight*samples;
@@ -829,6 +865,7 @@ GLuint uploadBrandMark() {
  glBindTexture(GL_TEXTURE_2D,0);
  return texture;
 }
+#endif
 void logo(ImDrawList* d, ImVec2 p, float s, ImU32 color) {
  if(!brandTexture)brandTexture=uploadBrandMark();
  if(!brandTexture)return;
@@ -1226,9 +1263,9 @@ int settingsSegments(const char* id,const std::array<const char*,Count>& labels,
  return selected;
 }
 
-
-
-
+// A shared sliding selection for the workspace dock and the settings strip.
+// Keep motion in logical coordinates, local to the strip, so resizing and
+// moving the parent window do not leave the highlight behind.
 template<size_t N>
 int drawTabStrip(const char* id,const std::array<const char*,N>& names,
                  const std::array<OverlayGlyph,N>& glyphs,const std::array<float,N>& widths,
@@ -2277,7 +2314,7 @@ bool drawNetworkHUD(const SintetSocial::State& state){
  const auto display=ImGui::GetIO().DisplaySize;
  char loss[32],rate[40];
  if(quality.loss>=0)sprintf_s(loss,"%.0f%%",quality.loss);
- else strcpy_s(loss,"–");
+ else sprintf_s(loss,"%s","–");
  sprintf_s(rate,OverlayText("%.1f КБ/с"),quality.kbPerSec);
  const std::string label=pingText(quality)+"   ·   "+loss+"   ·   "+rate;
  const float textSize=SintetOverlayStyle::secondaryTextSize*scale;
@@ -3115,8 +3152,8 @@ float drawWorkspace(const SintetSocial::State& state,float alpha,float seconds,b
    ImVec2((io.DisplaySize.x-bodyWidth)*.5f,io.DisplaySize.y-margin-dockHeight-14*scale-size.y+
           ((1-alpha)*21+(1-workspaceMotion.opacity())*11)*scale):
    ImVec2(margin-(1-alpha)*33*scale+slide*19*scale,panelY);
-
-
+  // Hold the larger blur target while the visible panel interpolates.
+  // Reallocating the framebuffer at each intermediate height stalls the GPU.
   float captureHeight=0;
   if(content==Settings){
    static float captureBase=0;
@@ -3230,6 +3267,7 @@ void drawPanel(const SintetSocial::State& state) {
 
 }
 
+#ifndef __linux__
 // An independent GL context keeps Minecraft's upload and rendering state isolated.
 class OverlayContextScope {
  HDC previousDC;
@@ -3244,6 +3282,7 @@ public:
  bool ready() const{return active;}
 };
 
+#endif
 void applyStyle(){
   auto& style=ImGui::GetStyle();
   style=ImGuiStyle();
@@ -3289,6 +3328,9 @@ float overlayScale(ImVec2 viewport){
  return fit*SintetOverlayStyle::style.scale;
 }
 
+#ifdef __linux__
+#include "linux/init.inc"
+#else
 bool initializeRenderer(const wchar_t* fontPath,bool preview){
  context=ImGui::CreateContext();
   ImGuiIO& io=ImGui::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;
@@ -3362,11 +3404,15 @@ bool initializeRenderer(const wchar_t* fontPath,bool preview){
   }
   return true;
 }
+#endif
 
 void drawOverlayFrame(){
  ImGui::SetCurrentContext(context);
  ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
  ImGui_ImplOpenGL3_NewFrame();
+#ifdef __linux__
+ linuxNewFrame();
+#else
  if(SintetOverlayStyle::preview&&previewEmbedded){
   auto& io=ImGui::GetIO();
   io.DisplaySize=ImVec2(previewWidth,previewHeight);
@@ -3391,6 +3437,7 @@ void drawOverlayFrame(){
    }
   }
  }else ImGui_ImplWin32_NewFrame();
+#endif
  if(ImGui::GetIO().DisplaySize.x<=0||ImGui::GetIO().DisplaySize.y<=0)return;
  const float renderScale=overlayScale(ImGui::GetIO().DisplaySize);
  if(SintetOverlayStyle::preview||std::abs(renderScale-interfaceScale)>.0001f){
@@ -3411,12 +3458,14 @@ void drawOverlayFrame(){
   badgeTextures.clear();
   badgeCatalog=state.badgeCatalog;
  }
+#ifndef __linux__
  if(pixChatOnly){
   SintetPixGame::Draw(false);
   ImGui::Render();
   ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
   return;
  }
+#endif
  if(openLobbyOnStart&&state.localPort>0&&!state.room.empty()){
   openLobbyOnStart=false;
   selectSection(Lobby);
@@ -3434,12 +3483,18 @@ void drawOverlayFrame(){
  // ImGui has only recorded vertices so far. The back buffer still contains just Minecraft.
  if(!SintetOverlayStyle::preview){
   SintetScreenshot::Capture(window);drawOverlayNotice();
+#ifndef __linux__
   SintetPixGame::Draw(visible);
+#endif
  }
  ImGui::Render();
  ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 }
 
+#ifdef __linux__
+#include "linux/frame.inc"
+}
+#else
 void renderFrame(GLFWwindow* current) {
  if(stopping||!wglGetCurrentContext()||(game&&current!=game))return;
  HWND currentWindow=nativeWindow&&current?nativeWindow(current):WindowFromDC(wglGetCurrentDC());
@@ -3479,7 +3534,7 @@ void renderFrame(GLFWwindow* current) {
  }
  previousToggle=toggle;previousEscape=escape;previousPixToggle=pixToggle;
  if(!foreground)return;
-
+ // Keep a lightweight frame for invitation notifications even while the drawer is closed.
  if(context&&currentWindow!=window)return;
  if(!context){
   const auto* renderer=glGetString(GL_RENDERER);
@@ -3745,6 +3800,7 @@ DWORD WINAPI loadRenderer(void*){
  fputs("Sintet Overlay: cannot connect Windows OpenGL renderer\n",stderr);return 1;
 }
 }
+#endif
 
 float SintetBadgeMark::DrawName(ImDrawList* draw,ImFont* font,float fontSize,ImVec2 top,float available,
                                ImU32 color,const std::string& name,float iconSize,SintetSocial::AccountProvider provider,
@@ -3792,6 +3848,7 @@ float SintetBadgeMark::DrawName(ImDrawList* draw,ImFont* font,float fontSize,ImV
  return offset;
 }
 
+#ifndef __linux__
 extern "C" __declspec(dllexport) unsigned int WINAPI SintetOverlayPreview(const char* appearance,const char* language,const wchar_t* font,unsigned int mode){
  if(!appearance||!language||!font||mode>3)return 0;
  PreviewConfig next;
@@ -3858,3 +3915,9 @@ extern "C" void SintetRenderStop(){
  if(window&&previous&&GetWindowLongPtrW(window,GWLP_WNDPROC)==(LONG_PTR)input)
   SetWindowLongPtrW(window,GWLP_WNDPROC,(LONG_PTR)previous);
 }
+#endif
+
+#ifdef __linux__
+#include "linux/exports.inc"
+#include "linux/preview.inc"
+#endif

@@ -25,7 +25,7 @@ func (a *App) PixAgent(accountID, message string, history []identity.PixTurn, st
 	return decision, err
 }
 
-// PixChat отправляет только одно сообщение пользователя и не вызывает мост агента.
+// PixChat sends only one user-submitted message. Never calls the agent bridge.
 func (a *App) PixChat(accountID, message string) (string, error) {
 	client := a.activeUpdateClient()
 	if client == nil {

@@ -1,3 +1,5 @@
+/* Default text actions match the modal pills. Explicit Appearance radii, navigation,
+   controls composing a group, and icon buttons keep their existing rules. */
 :root { --launcher-action-pill-radius: 999px; }
 
 html:not([data-button-radius]) button:is(
@@ -42,6 +44,7 @@ html:not([data-button-radius]) :is(
   border-radius: var(--launcher-action-pill-radius);
 }
 
+/* The same visible action shape while workshop items are still loading. */
 html:not([data-button-radius]) .ws-skeleton-action {
   border-radius: var(--launcher-action-pill-radius);
 }

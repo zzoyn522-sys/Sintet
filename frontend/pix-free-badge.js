@@ -93,6 +93,7 @@
   return node;
  }
  function render(target,receipt){
+  // Reservation information belongs only to the current account dialog.
   if(!target||target!==document.getElementById('account-title')||!dialog?.contains(target))return;
   const row=document.getElementById('account-handle-row');
   if(!row||!dialog.contains(row))return;
@@ -117,6 +118,7 @@
  window.addEventListener('resize',()=>{if(hintOpen())placeHint()});
  document.addEventListener('scroll',()=>{if(hintOpen())placeHint()},{capture:true,passive:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)close()});
+ // The standard translator and language selector update later in this event.
  window.addEventListener('sintet:settings',()=>queueMicrotask(()=>{
   updateCopy();
   if(hintOpen())placeHint();

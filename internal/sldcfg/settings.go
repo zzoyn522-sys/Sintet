@@ -76,6 +76,7 @@ func (p OverlayAppearance) RendererSettings(launcherAccent string) string {
 		p.ControlOpacity, welcomeHidden, p.MiniPlayer)
 }
 
+// The ordinal values are frozen in SLD19. Append new presets rather than reordering.
 var homeMascots = [...]string{"ascii", "hidden", "steve", "alex", "creeper", "enderman", "pig", "custom"}
 var mascotFile = regexp.MustCompile(`^[0-9a-f]{32}\.(png|gif)$`)
 var mascotAnimations = [...]string{"idle", "braindance", "spin", "walk", "hop", "float", "look", "stretch"}
@@ -89,8 +90,8 @@ func presetIndex(presets []string, value string) int {
 	return -1
 }
 
-// MascotAnimationSpeeds хранит проценты каждой анимации отдельно.
-// в v20 порядок Idle, Braindance, Spin, Walk. в v21 добавили Hop, Float, Look, Stretch.
+// MascotAnimationSpeeds stores independent percentage preferences, ordered as
+// Idle, Braindance, Spin, Walk in v20, followed by Hop, Float, Look, Stretch in v21.
 type MascotAnimationSpeeds struct {
 	Idle       int `json:"idle"`
 	Braindance int `json:"braindance"`
@@ -165,8 +166,8 @@ type Appearance struct {
 	ProfileWaveOff       bool              `json:"profileWaveOff"`
 	ProfileWaveColor     string            `json:"profileWaveColor"`
 	ProfileWaveOpacity   int               `json:"profileWaveOpacity"`
-	ProfileWaveAlpha     int               `json:"profileWaveAlpha"`
-	ProfileWaveTrail     int               `json:"profileWaveTrail"`
+	ProfileWaveAlpha     int               `json:"profileWaveAlpha"` // 0 uses default, otherwise percent + 1.
+	ProfileWaveTrail     int               `json:"profileWaveTrail"` // 0 follows the background, otherwise percent + 1.
 	ProfileWaveHeight    int               `json:"profileWaveHeight"`
 	Theme                string            `json:"theme"`
 	Font                 string            `json:"font"`
@@ -189,7 +190,7 @@ type Appearance struct {
 	TextWeight           int               `json:"textWeight"`
 	ButtonRadius         int               `json:"buttonRadius"`
 	BackgroundBlur       int               `json:"backgroundBlur"`
-	BackgroundEdgeBlur   int               `json:"videoEdgeBlur"`
+	BackgroundEdgeBlur   int               `json:"videoEdgeBlur"` // Preserve settings from the video-only editor.
 	BackgroundSaturation int               `json:"backgroundSaturation"`
 	BackgroundZoom       int               `json:"backgroundZoom"`
 	BackgroundBrightness int               `json:"backgroundBrightness"`
@@ -242,7 +243,7 @@ func Default() Appearance {
 		ParticleSpeedX: -18, ParticleSpeedY: 0, ParticleDepth: 70, ParticleColor: "#e1ebff"}
 }
 
-// WithSupportedFont отправляет старый шрифт TEST на пенсию и ставит шрифт по умолчанию.
+// WithSupportedFont maps the retired TEST font to the default font.
 func (p Appearance) WithSupportedFont() Appearance {
 	if p.Font == "pixelify" {
 		p.Font = Default().Font
@@ -250,8 +251,8 @@ func (p Appearance) WithSupportedFont() Appearance {
 	return p
 }
 
-// WithSupportedHomeMascot чинит только локальные настройки маскота.
-// импортированные темы должны пройти точную проверку пресета, без исправлений.
+// WithSupportedHomeMascot repairs only local mascot preferences.
+// Imported packages must pass exact preset validation without repair.
 func (p Appearance) WithSupportedHomeMascot() Appearance {
 	if p.HomeMascot != "custom" || !mascotFile.MatchString(p.MascotFile) {
 		p.MascotFile = ""

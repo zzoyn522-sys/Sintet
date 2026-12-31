@@ -7,6 +7,8 @@ import (
 	"time"
 )
 
+// Mojang's older vanilla JARs retain obfuscated class names. The bridge
+// reads just its own class names from the publisher's verified mapping file.
 func (s *Service) bridgeMappings(ctx context.Context, r Receipt) (string, error) {
 	if r.Loader != "" && r.Loader != "vanilla" {
 		return "", nil

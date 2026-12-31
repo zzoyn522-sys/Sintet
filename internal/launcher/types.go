@@ -274,7 +274,7 @@ func allowed(rules []Rule, features map[string]bool) bool {
 	result := false
 	for _, r := range rules {
 		match := true
-		if r.OS.Name != "" && r.OS.Name != "windows" {
+		if r.OS.Name != "" && r.OS.Name != runtime.GOOS {
 			match = false
 		}
 		if r.OS.Arch != "" {
@@ -287,7 +287,7 @@ func allowed(rules []Rule, features map[string]bool) bool {
 			}
 		}
 		if r.OS.Version != "" {
-			ok, _ := regexp.MatchString(r.OS.Version, "10.0")
+			ok, _ := regexp.MatchString(r.OS.Version, platformVersion)
 			match = match && ok
 		}
 		for k, v := range r.Features {

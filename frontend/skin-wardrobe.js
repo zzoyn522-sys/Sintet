@@ -168,7 +168,7 @@
     const fallback=await image(account,defaultSkin);
     if(!valid())return;
     create.loadSkin(fallback,{model:'default'});
-   }catch{ }
+   }catch{/* Keep the texture error visible. */}
   }
   if(nextSkin.status==='fulfilled'&&nextSkin.value){
    create.loadSkin(nextSkin.value,{model:skinModel});

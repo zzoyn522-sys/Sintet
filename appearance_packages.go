@@ -23,6 +23,7 @@ func (a *App) packagePath(id string) string {
 	return filepath.Join(filepath.Dir(a.appearancePath), "ThemePackages", id+sldcfg.Extension)
 }
 
+// Requires appearanceMu.
 func (a *App) removeUnusedThemePackage(id string) {
 	if !themePackageID.MatchString(id) {
 		return

@@ -8,34 +8,52 @@
  const rollbackOpen=q('#beta-rollback-open'),rollbackCancel=q('#beta-rollback-cancel');
  const rollbackConfirm=q('#beta-rollback-confirm'),rollbackTarget=q('#beta-rollback-target');
  let betaRunning=false,rollbackBusy=false,rollbackOffer=null;
- const publicChannels=['stable','beta'],testerChannels=['test','dev'];
+ const windowsPublic=['stable','beta'],windowsTester=['test','dev'];
+ const linuxPublic=['stable'],linuxTester=['test'];
+ const linuxPlatform=state=>state?.channel==='alpha'||!!state?.linuxStatus||document.documentElement.dataset.platform==='linux'||/Linux/i.test(navigator.userAgent);
+ const allowedChannels=state=>[...(linuxPlatform(state)?linuxPublic:windowsPublic),...(state?.tester?(linuxPlatform(state)?linuxTester:windowsTester):[])];
+ const officialChannel=()=> 'stable';
+ const linuxCheck=q('#linux-update-check'),linuxRollback=q('#linux-update-rollback'),linuxStatus=q('#linux-update-status');
+ const channelSummary=q('#update-channel-summary'),confirmTitle=q('#update-channel-confirm-title'),confirmBody=q('#update-channel-confirm-body');
  let channelBusy=false,checkAgain=false,settingsEpoch=0;
  function selectedChannel(state) {
   const name=String(state?.channel||'');
-  return publicChannels.includes(name)||state?.tester&&testerChannels.includes(name)?name:'stable';
+  return allowedChannels(state).includes(name)?name:officialChannel(state);
  }
  function renderChannel(state) {
   if(!testerSettings||!channel)return;
-  const current=selectedChannel(state);
-  const tester=!!state.tester;
-  for(const name of testerChannels) {
-   const existing=Array.from(channel.options).find(option=>option.value===name);
-   if(tester&&!existing)channel.add(new Option(name.toUpperCase(),name));
-   else if(!tester&&existing)existing.remove();
+  const linux=linuxPlatform(state),current=selectedChannel(state),tester=!!state.tester;
+  const allowed=allowedChannels(state);
+  const existing=Array.from(channel.options).map(option=>option.value);
+  if(existing.join('|')!==allowed.join('|')){
+   const labels={stable:linux?'Alpha':'Стабильный',beta:'BETA',test:'TEST',dev:'DEV'};
+   channel.replaceChildren(...allowed.map(name=>new Option(labels[name],name)));
   }
   testerSettings.hidden=false;
   channel.value=current;
-  channel.disabled=channelBusy||!!state.downloading;
-  returnOfficial.hidden=current!=='stable'||!state.canReturn;
-  openDev.hidden=!tester||!state.devInstalled;
+  channel.disabled=channelBusy||!!state.downloading||(linux&&(!!state.checking||rollbackBusy));
+  if(channelSummary&&linux)channelSummary.textContent='Alpha: официальный канал Sintet для Linux.';
+  returnOfficial.hidden=current!==officialChannel(state)||!state.canReturn;
+  if(linux){
+   returnOfficial.textContent='Установить официальную версию Alpha';
+   if(confirmTitle)confirmTitle.textContent='Установить официальную версию Alpha?';
+   if(confirmBody)confirmBody.textContent='Лаунчер установит официальную версию Alpha. Потребуется перезапуск.';
+  }
+  openDev.hidden=linux||!tester||!state.devInstalled;
   testerNote.hidden=!tester;
   openDev.disabled=channel.disabled;
   returnOfficial.disabled=channel.disabled;
-  rollbackOpen.hidden=!betaRunning||current!=='beta'||!!state.rollback;
-  rollbackCancel.hidden=!betaRunning||current!=='beta'||!state.rollback;
+  rollbackOpen.hidden=linux||!betaRunning||current!=='beta'||!!state.rollback;
+  rollbackCancel.hidden=linux||!betaRunning||current!=='beta'||!state.rollback;
   rollbackOpen.disabled=channel.disabled||rollbackBusy;
   rollbackCancel.disabled=channel.disabled||rollbackBusy;
-  if(rollbackConfirm.open&&(!betaRunning||current!=='beta'||state.downloading))rollbackConfirm.close('cancel');
+  if(linuxStatus){
+   linuxStatus.hidden=!linux;
+   if(linux)linuxStatus.textContent=(state.linuxStatus||'Проверка подписанных обновлений')+(state.error?' '+state.error:'');
+  }
+  if(linuxCheck){linuxCheck.hidden=!linux;linuxCheck.disabled=channel.disabled||checking||rollbackBusy;}
+  if(linuxRollback){linuxRollback.hidden=!linux||!state.linuxRollback;linuxRollback.disabled=channel.disabled||rollbackBusy||checking;}
+  if(rollbackConfirm.open&&(linux||!betaRunning||current!=='beta'||state.downloading))rollbackConfirm.close('cancel');
   if(confirmReturn.open&&(returnOfficial.hidden||state.downloading))confirmReturn.close('cancel');
   window.SintetUI?.select.refresh(channel);
  }
@@ -87,6 +105,8 @@
   const phase=!state.downloading?'ready':stage==='Ждём завершения Minecraft'?'waiting'
    :stage==='Установка обновления'?'install'
    :stage==='Подготовка обновления'||(!stage&&!total&&rawPercent===0)?'prepare':'download';
+  // Only promote to 100 once the reported bytes, or an explicit later
+  // backend stage, confirm the transfer has finished.
   const percent=phase==='waiting'||phase==='install'?100
    :Math.floor(total>0&&downloaded<total?Math.min(99,rawPercent):rawPercent);
   button.hidden=!active;
@@ -121,12 +141,13 @@
   if(!api||lastState?.downloading||channelBusy)return;
   if(checking){checkAgain=true;return}
   checking=true;
+  if(lastState&&linuxPlatform(lastState))renderChannel(lastState);
   const epoch=settingsEpoch;
   try{
    const state=await api.CheckForUpdates();
    if(epoch===settingsEpoch)render(state);
   }catch(error){console.info('Sintet update check failed:',String(error))}
-  finally{checking=false;if(checkAgain){checkAgain=false;void check()}}
+  finally{checking=false;if(lastState&&linuxPlatform(lastState))renderChannel(lastState);if(checkAgain){checkAgain=false;void check()}}
  }
  button.addEventListener('click',async()=>{
   if(!api||channelBusy||rollbackBusy||!lastState?.available||lastState.downloading)return;
@@ -168,8 +189,8 @@
  channel?.addEventListener('change',async()=>{
   const requested=channel.value;
   const current=selectedChannel(lastState);
-  if(!api?.SetUpdateChannel||!lastState||channelBusy||lastState.downloading||requested===current||
-   !(publicChannels.includes(requested)||lastState.tester&&testerChannels.includes(requested))){
+  if(!api?.SetUpdateChannel||!lastState||channelBusy||lastState.downloading||(linuxPlatform(lastState)&&rollbackBusy)||requested===current||
+   !allowedChannels(lastState).includes(requested)){
    if(lastState)renderChannel(lastState);
    return;
   }
@@ -197,20 +218,29 @@
   try{await api?.OpenDevLauncher?.()}
   catch(error){window.toast?.(window.SintetText.translate(String(error?.message||error)))}
  });
- const canInstallStable=()=>api?.ReturnToOfficialVersion&&lastState?.canReturn&&selectedChannel(lastState)==='stable'&&!channelBusy&&!lastState.downloading;
+ const canInstallOfficial=()=>api?.ReturnToOfficialVersion&&lastState?.canReturn&&selectedChannel(lastState)===officialChannel(lastState)&&!channelBusy&&!lastState.downloading&&(!linuxPlatform(lastState)||(!rollbackBusy&&!lastState.checking));
  returnOfficial?.addEventListener('click',()=>{
-  if(!canInstallStable()||document.querySelector('dialog[open]'))return;
+  if(!canInstallOfficial()||document.querySelector('dialog[open]'))return;
   confirmReturn.returnValue='';
   confirmReturn.showModal();
  });
  confirmReturn?.addEventListener('close',async()=>{
-  if(confirmReturn.returnValue!=='install'||!canInstallStable())return;
+  if(confirmReturn.returnValue!=='install'||!canInstallOfficial())return;
   ++settingsEpoch;
   channelBusy=true;
   render(lastState);
   try{await api.ReturnToOfficialVersion();await sync()}
   catch(error){window.toast?.(window.SintetText.translate(String(error?.message||error)))}
   finally{channelBusy=false;if(lastState)render(lastState);void check()}
+ });
+ linuxCheck?.addEventListener('click',()=>void check());
+ linuxRollback?.addEventListener('click',async()=>{
+  if(!api?.RollbackLinuxUpdate||!lastState?.linuxRollback||!linuxPlatform(lastState)||lastState.downloading||lastState.checking||checking||channelBusy||rollbackBusy)return;
+  if(!confirm(window.SintetText.translate('Вернуть предыдущую установленную версию Sintet Linux?')))return;
+  rollbackBusy=true;if(lastState)render(lastState);
+  try{await api.RollbackLinuxUpdate();await sync()}
+  catch(error){window.toast?.(window.SintetText.translate(String(error?.message||error)))}
+  finally{rollbackBusy=false;if(lastState)render(lastState)}
  });
  window.addEventListener('sintet:lobby-profile',()=>{
   ++settingsEpoch;

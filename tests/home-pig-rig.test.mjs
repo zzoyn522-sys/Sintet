@@ -18,7 +18,6 @@ assert.deepEqual(bounds(pose[1]),[[-4,4],[-15,-7],[5,13]],'head at front and abo
 assert.deepEqual(bounds(pose[2]),[[-2,2],[-11,-8],[13,14]],'centered snout protrudes past the eyes');
 assert.deepEqual(pose.slice(0,3).map(p=>p.slice(7,9)),[[28,8],[0,0],[16,16]],'distinct torso, head and muzzle tiles');
 for(const p of pose.slice(3))assert.deepEqual(bounds(p)[1],[-6,0],'all four neutral hooves planted');
-// иззоп
 for(let swing=-1;swing<=1;swing+=.025){
   const poseDuringMotion=pigRig({swing,nod:.4,twist:.7,lean:.23});
   assert.deepEqual(poseDuringMotion.slice(0,3),pose.slice(0,3),'head and snout remain joined and the proper UV stays fixed');

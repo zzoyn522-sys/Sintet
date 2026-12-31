@@ -1,3 +1,4 @@
+/* Set the responsive layout once; JavaScript moves only the composited panes. */
 #account-dialog,
 #account-dialog #account-profile-card,
 #account-dialog #account-details,
@@ -5,16 +6,51 @@
 #account-dialog #account-details-card {
   transition: none;
 }
+/* The outer top-layer box only positions the painted cards. Its generic
+   dialog acrylic and shadow would leave a wide empty shell during motion. */
 #account-dialog { background: transparent; box-shadow: none; backdrop-filter: none; }
 #account-dialog #account-details-card { transform: none; }
 #account-dialog:not([data-details-open]) #account-details { display: none; }
 #account-dialog[data-details-moving] { overflow-anchor: none; }
 #account-dialog[data-details-moving] #account-profile-card { z-index: 1; }
 
+/* The Linux backdrop must not fade with its top-layer ancestor. Drive the
+   ink from the same reversible animation instead of starting a second one. */
+@property --sintet-profile-ink {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
 @keyframes account-profile-motion-in {
-  from { opacity: 0; transform: translateY(12px) scale(.975); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { --sintet-profile-ink: 0; opacity: 0; transform: translateY(12px) scale(.975); }
+  to { --sintet-profile-ink: 1; opacity: 1; transform: translateY(0) scale(1); }
 }
 @media (prefers-reduced-motion: no-preference) {
   #account-dialog[open] { animation: account-profile-motion-in .22s cubic-bezier(.22,.74,.24,1) both; }
+}
+
+/* WebKitGTK isolates a fading ancestor from the backdrop of its children.
+   Keep the surface opaque in the compositor, preserving the theme alpha
+   on its background and the original reversible transform animation. */
+html[data-platform="linux"] :is(#account-dialog,#account-add-dialog,.account-dialog,.ws-dialog,.presence-dialog,.logs-dialog,.versions-dialog,.install-error-dialog)[open] {
+  opacity:1 !important;
+}
+html[data-platform="linux"] dialog:modal::backdrop {
+  transition:none;
+}
+html[data-platform="linux"] #account-dialog[open] :is(#account-profile-card,#account-details-card) {
+  -webkit-backdrop-filter:blur(var(--launcher-blur,0px));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-platform="linux"] #account-dialog[open] :is(#account-dialog-content,.account-close) {
+    opacity: var(--sintet-profile-ink,1);
+  }
+}
+
+/* Keep the full custom stroke inside the clipped card, including the ends
+   of its rounded corners. Preserve the normal hairline when borders are off. */
+html[data-platform="linux"][data-panel-borders] #account-dialog[open] :is(#account-profile-card,#account-details #account-details-card) {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--border-width,1px) rgb(255 255 255 / var(--border-opacity,.1));
 }

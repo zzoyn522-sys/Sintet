@@ -1,3 +1,4 @@
+// A shared catalog descriptor; each section can later receive records from its own adapter.
 export const workshopCategories=[
  {id:'mods',name:'Моды',title:'Каталог модов',search:'Поиск модов',icon:'<path d="M8 4H4v4h3a2 2 0 1 1 0 4H4v8h8v-3a2 2 0 1 1 4 0v3h4v-8h-3a2 2 0 1 1 0-4h3V4h-8V2a2 2 0 1 0-4 0Z"/>'},
  {id:'themes',name:'Оформления',title:'Оформления',search:'Поиск оформлений',icon:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 9v11M6 6.5h.01M9 6.5h.01"/>'},

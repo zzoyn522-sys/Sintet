@@ -125,6 +125,7 @@ func TestHolidayUpdateCinemaOnceAcrossVariantsAndLegacy(t *testing.T) {
 		for _, shownAt := range []time.Time{holiday, standard} {
 			root := t.TempDir()
 			if upgraded {
+				// Previous beta acknowledgment cannot consume the new stable update.
 				legacy := &App{updateCinema: selectUpdateCinemaCampaign(root, launcherRevolutionBetaBuild, holidayUpdateStableBuild, launcherRevolutionBetaBuild, "beta", false)}
 				if got := legacy.UpdateCinemaVariant(); got != "legacy" || !legacy.AcknowledgeUpdateCinema() {
 					t.Fatalf("legacy campaign changed: %q", got)
@@ -137,6 +138,7 @@ func TestHolidayUpdateCinemaOnceAcrossVariantsAndLegacy(t *testing.T) {
 			if !first.UpdateCinemaPending() {
 				t.Fatal("new holiday campaign must be pending")
 			}
+			// Opening the application or querying the variant alone must not consume it.
 			want := "holiday"
 			if shownAt.Equal(standard) {
 				want = "standard"

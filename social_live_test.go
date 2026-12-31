@@ -19,6 +19,8 @@ import (
 	"sintet/internal/identity"
 )
 
+// Invoked by the portal's live-test script while its two disposable accounts exist.
+// No real player's credentials, saved profiles, or game installation are involved.
 func TestLiveSocialWorkerToWebRTCTunnel(t *testing.T) {
 	var fixtures []struct {
 		ID    string `json:"id"`
@@ -134,40 +136,22 @@ func TestLiveSocialWorkerToWebRTCTunnel(t *testing.T) {
 	host.state.Room = &created.Room
 	host.state.LANPort = target.Addr().(*net.TCPAddr).Port
 	host.mu.Unlock()
+	// A passive launcher must not answer the room until the user restores it.
+	if !host.snapshot().HostNeedsPack {
+		t.Fatal("unrestored host did not require explicit recovery")
+	}
+	if err = host.host(ctx, "1.21.1"); err != nil {
+		t.Fatal(err)
+	}
+	host.mu.Lock()
+	host.state.WorldReady = true
+	host.state.LANPort = target.Addr().(*net.TCPAddr).Port
+	host.mu.Unlock()
 	go host.pollSocial()
 	for attempt := 0; attempt < 2; attempt++ {
 		start := time.Now()
-		if err = guest.joinRoom(ctx, created.Room.Code, attempt == 0); err != nil {
+		if err = guest.joinRoom(ctx, host.snapshot().Room.Code, attempt == 0); err != nil {
 			t.Fatal(err)
-		}
-		if attempt == 0 {
-			state := guest.snapshot()
-			if !host.snapshot().HostNeedsPack || !state.LobbyConnected || state.WorldReady || state.Pack == nil || state.Pack.Phase != "error" {
-				t.Fatal("missing host pack was not reported separately from tunnel connectivity")
-			}
-			if err = host.host(ctx, "1.21.1"); err != nil {
-				t.Fatal(err)
-			}
-			host.mu.Lock()
-			host.state.WorldReady = true
-			host.state.LANPort = target.Addr().(*net.TCPAddr).Port
-			for _, peer := range host.peers {
-				if peer != nil {
-					peer.SetHostPort(host.state.LANPort)
-				}
-			}
-			host.mu.Unlock()
-			waitUntil := time.Now().Add(10 * time.Second)
-			for time.Now().Before(waitUntil) {
-				state = guest.snapshot()
-				if state.WorldReady && state.Pack != nil && state.Pack.Phase == "ready" {
-					break
-				}
-				time.Sleep(100 * time.Millisecond)
-			}
-			if state.Pack == nil || state.Pack.Phase != "ready" {
-				t.Fatal("guest did not recover the pack over the same connection")
-			}
 		}
 		state := guest.snapshot()
 		if state.LocalPort == 0 || !state.LobbyConnected || !state.WorldReady {

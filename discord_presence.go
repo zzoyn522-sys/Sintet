@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"os"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -202,8 +203,13 @@ func (a *App) startDiscordPresence(ctx context.Context) {
 		defer close(a.discordDone)
 		var onJoin func(string)
 		if previewDataDirectory == "" {
-			if err := discordpresence.RegisterLaunch(appID); err != nil {
-				m.logError(err)
+			a.mu.RLock()
+			registerNow := runtime.GOOS != "linux" || a.settings.DiscordPresence
+			a.mu.RUnlock()
+			if registerNow {
+				if err := discordpresence.RegisterLaunch(appID); err != nil {
+					m.logError(err)
+				}
 			}
 			onJoin = func(secret string) {
 				if !validDiscordInvite(secret) || !joining.CompareAndSwap(false, true) {

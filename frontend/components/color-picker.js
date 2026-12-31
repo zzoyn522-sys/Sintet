@@ -147,8 +147,9 @@
  mode.addEventListener('change', renderFields);
  renderFields();
 
- const canPickColor = () => typeof window.go?.main?.App?.PickScreenColor === 'function' || typeof window.EyeDropper === 'function';
+ const canPickColor = () => (typeof window.go?.main?.App?.PickScreenColor === 'function' && (document.documentElement.dataset.platform !== 'linux' || window.sintetLinuxDesktop?.colorPicker)) || typeof window.EyeDropper === 'function';
  dropper.hidden = !canPickColor();
+ window.addEventListener('sintet:linux-desktop',()=>{dropper.hidden=!canPickColor()});
  dropper.addEventListener('click', async () => {
   const field = source;
   if (!field || !canPickColor()) return;
@@ -157,7 +158,7 @@
   pickPrompt.hidden = false;
   document.documentElement.classList.add('color-picker-sampling');
   try {
-   const nativePicker = window.go?.main?.App?.PickScreenColor;
+   const nativePicker = document.documentElement.dataset.platform === 'linux' && !window.sintetLinuxDesktop?.colorPicker ? null : window.go?.main?.App?.PickScreenColor;
    const sRGBHex = nativePicker ? await nativePicker() : (await new window.EyeDropper().open()).sRGBHex;
    if (field !== source) return;
    loadColor(sRGBHex);

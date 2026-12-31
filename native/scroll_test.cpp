@@ -11,7 +11,7 @@ static Metrics frame(int rows,float wheel=0){
  ImGui::Begin("drawer",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoScrollWithMouse);
  Metrics out;out.outerScroll=ImGui::GetScrollY();
  ImGui::BeginChild("card",ImVec2(0,70),ImGuiChildFlags_AlwaysUseWindowPadding,SintetLayout::FixedCard);
- ImGui::TextUnformatted("Player");ImGui::TextUnformatted("In game");out.cardScroll=ImGui::GetScrollY();ImGui::EndChild(); // ну и говно а не код
+ ImGui::TextUnformatted("Player");ImGui::TextUnformatted("In game");out.cardScroll=ImGui::GetScrollY();ImGui::EndChild();
  ImGui::BeginChild("content",ImVec2(0,350),ImGuiChildFlags_AlwaysUseWindowPadding,SintetLayout::ScrollableContent);
  for(int i=0;i<rows;i++){ImGui::Text("Friend %d",i);ImGui::Dummy(ImVec2(0,35));}
  out.listScroll=ImGui::GetScrollY();out.listMax=ImGui::GetScrollMaxY();

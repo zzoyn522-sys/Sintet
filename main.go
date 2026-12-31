@@ -6,6 +6,7 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/linux"
 	"github.com/wailsapp/wails/v2/pkg/options/windows"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"os"
@@ -69,6 +70,7 @@ func main() {
 			}
 		}},
 		StartHidden: startHidden, OnDomReady: func(ctx context.Context) {
+			app.windowReady.Store(true)
 			if backgroundMode != "" {
 				script := `document.documentElement.dataset.backgroundExperiment = "` + backgroundMode + `"`
 				if backgroundMode == "glow" {
@@ -77,7 +79,7 @@ func main() {
 				runtime.WindowExecJS(ctx, script)
 			}
 			if startHidden {
-				if app.tray != nil {
+				if app.tray != nil && app.tray.available() {
 					app.windowHidden.Store(true)
 				} else {
 					app.ShowLauncher()
@@ -89,6 +91,7 @@ func main() {
 		DragAndDrop:      &options.DragAndDrop{EnableFileDrop: true},
 		Frameless:        true,
 		BackgroundColour: background,
+		Linux:            &linux.Options{WebviewGpuPolicy: linux.WebviewGpuPolicyAlways},
 		AssetServer:      &assetserver.Options{Assets: assets, Middleware: app.serveLauncherAssets},
 		Windows:          &windows.Options{Theme: windows.Dark, WebviewUserDataPath: webviewPath, DisableFramelessWindowDecorations: !supportsRoundedWindow(), WebviewIsTransparent: nativeBackdrop, WindowIsTranslucent: nativeBackdrop, BackdropType: backdrop},
 	})

@@ -20,6 +20,7 @@ func RebasePath(path, oldRoot, newRoot string) string {
 	return filepath.Join(newRoot, rel)
 }
 
+// Rebase only stored local paths; download URLs and relative artifact paths stay intact.
 func RebaseReceipts(root, oldRoot string) error {
 	paths, e := filepath.Glob(filepath.Join(root, ".sintet", "installed", "*.json"))
 	if e != nil {
@@ -46,6 +47,8 @@ func nestedPath(parent, child string) bool {
 	return e == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(os.PathSeparator))
 }
 
+// Existing nonempty destinations are never overwritten. A cross-volume copy
+// verifies every copied file and leaves the original as a fallback.
 func MigrateRoot(oldRoot, newRoot string) error {
 	oldRoot = filepath.Clean(oldRoot)
 	newRoot = filepath.Clean(newRoot)

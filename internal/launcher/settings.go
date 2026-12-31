@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sintet/internal/accountfiles"
 	"strconv"
 	"strings"
@@ -65,13 +66,19 @@ type Configuration struct {
 }
 
 func DefaultSettings(root string) Settings {
-	return Settings{WorldBackupMinutes: 60, InstanceBackup: InstanceBackupSettings{Keep: 5, All: true, Items: []string{"worlds"}}, HolidayDecorations: true, HolidaySnowSpeed: 100, DiscordPresence: true, OverlayEnabled: true, ApplyOverlayFont: true, GameDirectory: root, InstanceMode: "profile", Width: 1280, Height: 720, MemoryMB: 4096, AutoMemory: true, GameStartAction: "tray", CloseAction: "quit", OverlayHotkey: "Shift + Tab"}
+	defaults := Settings{WorldBackupMinutes: 60, InstanceBackup: InstanceBackupSettings{Keep: 5, All: true, Items: []string{"worlds"}}, HolidayDecorations: true, HolidaySnowSpeed: 100, DiscordPresence: true, OverlayEnabled: true, ApplyOverlayFont: true, GameDirectory: root, InstanceMode: "profile", Width: 1280, Height: 720, MemoryMB: 4096, AutoMemory: true, GameStartAction: "tray", CloseAction: "quit", OverlayHotkey: "Shift + Tab"}
+	if runtime.GOOS == "linux" {
+		defaults.GameStartAction = "keep"
+	}
+	return defaults
 }
 func ReadSettings(path string, defaults Settings) (Settings, error) {
 	settings := defaults
 	if e := readJSON(path, &settings); e != nil {
 		return settings, e
 	}
+	// A removed custom Java must not discard the directory and other preferences.
+	// Its existence and version are checked when saving or launching instead.
 	validation := settings
 	validation.JavaPath = ""
 	validation.JVMArguments = ""
@@ -141,7 +148,7 @@ func ValidateSettings(s Settings) error {
 	}
 	if s.JavaPath != "" {
 		if !filepath.IsAbs(s.JavaPath) {
-			return fmt.Errorf("нужен полный путь к java.exe")
+			return fmt.Errorf("нужен полный путь к %s", JavaExecutable())
 		}
 		info, e := os.Stat(s.JavaPath)
 		if e != nil || info.IsDir() {
@@ -194,6 +201,7 @@ type LaunchOptions struct {
 	OverlayBuildName         string
 	OverlayBuildPreset       string
 	OverlayBuildIcon         string
+	EnableGLFW               bool
 	PrepareOverlay           func(javaPath string) (string, io.Closer, error)
 	IdentityProvider         string
 	AccessToken              string
@@ -285,8 +293,8 @@ func checkJavaForProfile(ctx context.Context, path string, major int) error {
 	return nil
 }
 
-// ProfileDirectory берёт тот же путь, что запуск игры, с текущими настройками profile/family/shared,
-// а не путь из receipt на момент установки.
+// ProfileDirectory resolves the same directory as launch, including the current
+// profile/family/shared preference, rather than the receipt's install-time path.
 func (s *Service) ProfileDirectory(id, mode string) (string, error) {
 	if mode != "profile" && mode != "family" && mode != "shared" {
 		return "", fmt.Errorf("неверный режим папок")

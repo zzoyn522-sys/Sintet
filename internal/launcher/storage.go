@@ -87,6 +87,8 @@ func (s *Service) checkDiskSpace(path string, bytes int64) error {
 	}
 	free, err := probe(existingDiskPath(path))
 	if err != nil {
+		// Network filesystems may not expose quota information. A failed probe is
+		// not itself evidence of a full disk; actual write errors are still handled.
 		return nil
 	}
 	required := uint64(bytes) + diskHeadroom

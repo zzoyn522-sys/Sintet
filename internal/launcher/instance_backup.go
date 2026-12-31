@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -59,7 +60,21 @@ func (s InstanceBackupSettings) Root(gameDirectory string) string {
 
 const instanceBackupStamp = "20060102T150405.000000000Z"
 
-var instanceBackupBucket = regexp.MustCompile(`^instance-[a-f0-9]{24}$`)
+var instanceBackupBucket = regexp.MustCompile(`^instance-(?:v2-)?[a-f0-9]{24}$`)
+
+func instanceBackupDirectoryName(source string) string {
+	source = filepath.Clean(source)
+	prefix := "instance-"
+	if runtime.GOOS == "windows" {
+		source = strings.ToLower(source)
+	} else {
+		// Keep possibly mixed historical Linux backups untouched. A new namespace
+		// prevents rotation from deleting snapshots of another case-sensitive path.
+		prefix += "v2-"
+	}
+	key := sha256.Sum256([]byte(source))
+	return fmt.Sprintf("%s%x", prefix, key[:12])
+}
 
 func instanceCopies(dir string) ([]string, error) {
 	rows, err := os.ReadDir(dir)
@@ -209,8 +224,8 @@ func backupPaths(items []string) []string {
 	return paths
 }
 
-// SaveInstanceBackup сохраняет архив атомарно. старые копии удаляет только из папки, которая принадлежит этому экземпляру.
-// если интервал 0, делает новую копию сразу.
+// SaveInstanceBackup writes an archive atomically and rotates only archives in
+// the directory owned by this instance. A zero interval forces a fresh copy.
 func SaveInstanceBackup(ctx context.Context, instance, backupRoot string, profile InstalledProfile, settings Settings, prefs InstanceBackupSettings, interval time.Duration, now time.Time) (bool, error) {
 	if err := prefs.Validate(true); err != nil {
 		return false, err
@@ -238,8 +253,7 @@ func SaveInstanceBackup(ctx context.Context, instance, backupRoot string, profil
 			return false, errors.New("Папка копий находится внутри копируемых файлов")
 		}
 	}
-	key := sha256.Sum256([]byte(strings.ToLower(source)))
-	dir := filepath.Join(managed, fmt.Sprintf("instance-%x", key[:12]))
+	dir := filepath.Join(managed, instanceBackupDirectoryName(source))
 	if err := os.Mkdir(dir, 0700); err != nil && !errors.Is(err, fs.ErrExist) {
 		return false, err
 	}
@@ -277,7 +291,7 @@ func SaveInstanceBackup(ctx context.Context, instance, backupRoot string, profil
 		err = b.writeJSON("mod-list.json", b.mods)
 	}
 	if err == nil && slices.Contains(prefs.Items, "launcher") {
-		// в экспорт идут только настройки игры. аккаунты и локальные пути отдельно.
+		// Export only game preferences. The account store and local paths are separate.
 		err = b.writeJSON("sintet-settings.json", struct {
 			MemoryMB, Width, Height int
 			AutoMemory, Fullscreen  bool

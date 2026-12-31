@@ -445,7 +445,7 @@
    render();
    showNextWarning();
    translateAnnouncements();
-  } catch {   }
+  } catch { /* Keep the current feed during temporary network failures. */ }
   finally { if (announcementRequest === request) announcementRequest = 0; }
  }
 

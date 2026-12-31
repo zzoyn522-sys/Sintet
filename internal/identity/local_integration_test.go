@@ -16,6 +16,7 @@ import (
 )
 
 // Opt-in: talks to the local Next.js server and the configured real database.
+// Creates a QA account, revokes its test sessions, never prints credentials.
 func TestLocalWebsiteHandoff(t *testing.T) {
 	if os.Getenv("SINTET_AUTH_INTEGRATION") != "1" {
 		t.Skip("requires configured local website")
@@ -132,6 +133,7 @@ func TestLocalWebsiteHandoff(t *testing.T) {
 	if response.StatusCode != 200 {
 		t.Fatal("launcher logout also ended browser session")
 	}
+	// Independently exercise wrong-verifier rejection and one-use redemption.
 	verifier, _ := randomString()
 	input["code_challenge"] = challenge(verifier)
 	response, data = call("POST", "/api/launcher/authorize", input, cookie, base)

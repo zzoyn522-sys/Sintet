@@ -5,7 +5,7 @@ import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.UUID;
 
-/** читает задержку локального игрока из активного соединения клиента. */
+/** Reads the local player's latency from the active client connection. */
 final class ServerLatency {
  static final String LISTENER="net.minecraft.client.multiplayer.ClientPacketListener";
  static final String PLAYER_INFO="net.minecraft.client.multiplayer.PlayerInfo";

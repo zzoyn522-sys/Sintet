@@ -113,7 +113,7 @@ func (s *Service) CheckJVMArguments(ctx context.Context, id, java, profile, text
 			return result, nil
 		}
 	} else if !filepath.IsAbs(java) {
-		return result, errors.New("укажите полный путь к java.exe")
+		return result, errors.New("укажите полный путь к " + JavaExecutable())
 	}
 	if strings.EqualFold(filepath.Base(java), "javaw.exe") {
 		java = filepath.Join(filepath.Dir(java), "java.exe")

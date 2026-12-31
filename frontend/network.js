@@ -14,7 +14,7 @@
   if(!api?.InternetAvailable||checking)return;
   checking=true;
   try{reachable=await api.InternetAvailable();update()}
-  catch{ }
+  catch{/* Keep the last network state if the local bridge is unavailable. */}
   finally{checking=false}
  }
  window.addEventListener('offline',update);

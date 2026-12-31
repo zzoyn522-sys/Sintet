@@ -15,7 +15,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sintet/internal/identity"
+	"sintet/internal/linuxupdate"
 	"sintet/internal/releaseversion"
 	"strconv"
 	"strings"
@@ -23,9 +25,12 @@ import (
 	"time"
 )
 
+// VERSION records the public release version.
+//
 //go:embed VERSION
 var defaultLauncherVersion string
 
+// Release builds can override the version with a linker flag.
 var launcherVersion string
 var launcherPublicVersion string
 var launcherDisplayVersion string
@@ -89,16 +94,26 @@ type updateView struct {
 	Rollback       bool     `json:"rollback"`
 	Channel        string   `json:"channel,omitempty"`
 	DevInstalled   bool     `json:"devInstalled"`
+	LinuxManaged   bool     `json:"linuxManaged,omitempty"`
+	LinuxRollback  bool     `json:"linuxRollback,omitempty"`
+	LinuxStatus    string   `json:"linuxStatus,omitempty"`
 }
 
 type updateManager struct {
-	selectionMu sync.Mutex
-	rollback    *betaRollbackSelection
-	mu          sync.RWMutex
-	state       updateView
-	payload     updatePayload
-	client      *http.Client
-	root        string
+	selectionMu    sync.Mutex
+	rollback       *betaRollbackSelection
+	mu             sync.RWMutex
+	state          updateView
+	payload        updatePayload
+	linuxPayload   linuxupdate.Release
+	linuxSelection linuxUpdateSelection
+	client         *http.Client
+	root           string
+}
+
+type linuxUpdateSelection struct {
+	account            *identity.Client
+	root, key, channel string
 }
 
 func newUpdateManager(root string) *updateManager {
@@ -106,6 +121,9 @@ func newUpdateManager(root string) *updateManager {
 }
 
 func (a *App) CheckForUpdates() updateView {
+	if runtime.GOOS == "linux" {
+		return a.checkLinuxUpdates()
+	}
 	if a.updates == nil {
 		return updateView{CurrentVersion: launcherVersion, Error: "Проверка обновлений недоступна"}
 	}
@@ -143,18 +161,24 @@ type launcherBuildInfo struct {
 }
 
 func (a *App) LauncherBuildInfo() launcherBuildInfo {
+	if runtime.GOOS == "linux" {
+		return launcherBuildInfo{Label: currentReleaseLabel(), Build: linuxPackageVersion(), Channel: linuxupdate.VersionChannel(linuxPackageVersion())}
+	}
 	release := currentRelease()
 	channel := release.releaseChannel()
 	if channel == "" {
 		channel = "stable"
 	}
-	return launcherBuildInfo{Label: release.displayLabel(), Build: release.Version, Channel: channel}
+	return launcherBuildInfo{Label: currentReleaseLabel(), Build: release.Version, Channel: channel}
 }
 
 func currentRelease() updatePayload {
 	return updatePayload{Version: launcherVersion, DisplayVersion: launcherDisplayVersion, ReleaseVersion: launcherPublicVersion, Channel: launcherChannel}
 }
 func currentReleaseLabel() string {
+	if runtime.GOOS == "linux" {
+		return linuxReleaseDisplayLabel()
+	}
 	return currentRelease().displayLabel()
 }
 func currentReleaseNumber() string {
@@ -200,6 +224,9 @@ func releaseVersionLabel(version, channel string) string {
 }
 
 func (a *App) UpdateState() updateView {
+	if runtime.GOOS == "linux" {
+		return a.linuxUpdateState()
+	}
 	if a.updates == nil {
 		return updateView{CurrentVersion: launcherVersion}
 	}
@@ -219,6 +246,9 @@ func canReturnToStable(payload updatePayload, current, activeChannel, selected s
 }
 
 func (a *App) InstallUpdate() error {
+	if runtime.GOOS == "linux" {
+		return a.installLinuxUpdate()
+	}
 	if a.updates == nil {
 		return errors.New("Обновления недоступны")
 	}
@@ -264,6 +294,9 @@ func (a *App) InstallUpdate() error {
 }
 
 func (a *App) ReturnToOfficialVersion() error {
+	if runtime.GOOS == "linux" {
+		return a.returnLinuxToOfficial()
+	}
 	if a.updates == nil {
 		return errors.New("Нет доступного обновления")
 	}
@@ -636,6 +669,7 @@ func (u *updateManager) downloadAndApply(app *App, p updatePayload, reauthorize 
 		}
 	}()
 
+	// Keep new game launches from racing the verified update handoff.
 	app.contentMu.Lock()
 	defer app.contentMu.Unlock()
 	app.mu.RLock()

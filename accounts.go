@@ -170,6 +170,7 @@ func (r *profileRoster) saveIndex(active string, slots []*profileSlot, hideDefau
 	if err = accountfiles.Write(r.indexPath(), data); err != nil {
 		return err
 	}
+	// The primary index is already committed. A backup failure must not roll back a successful change.
 	_ = accountfiles.Write(r.backupPath(), data)
 	r.active, r.slots, r.hideDefault = active, slots, hideDefault
 	return nil
@@ -477,7 +478,7 @@ func (a *App) LogoutAccount() error {
 	return a.removeAccount(a.profiles.active)
 }
 
-// LogoutExpiredSintetSession removes only the exact expired active account shown in the launcher.
+// LogoutExpiredSintetSession only removes the exact expired active account shown by the launcher.
 func (a *App) LogoutExpiredSintetSession(key string) error {
 	a.authMu.Lock()
 	defer a.authMu.Unlock()
@@ -556,7 +557,7 @@ func (r *profileRoster) withoutAccount(slot *profileSlot) (string, []*profileSlo
 	return next, remaining, hideDefault
 }
 
-// hold authMu. the saved notice stays even if the UI closes before showing it.
+// authMu must be held. The persisted notice survives a close before the UI can show it.
 func (a *App) handleDeletedAccount(slot *profileSlot, err error) {
 	var deleted *identity.AccountDeletedError
 	r := a.profiles
@@ -572,7 +573,7 @@ func (a *App) handleDeletedAccount(slot *profileSlot, err error) {
 	r.deletionNotices = append(r.deletionNotices, accountDeletionNotice{Key: slot.Key, Username: account.Username, Reason: deleted.Reason})
 	if saveErr := r.saveIndex(next, remaining, hidden); saveErr != nil {
 		r.deletionNotices = previous
-		return
+		return // Retain the credential to retry the notice on the next check.
 	}
 	_ = slot.sintet.ForgetDeleted()
 }

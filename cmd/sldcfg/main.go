@@ -1,5 +1,5 @@
-// Command sldcfg signs reviewed theme packages and checks signed ones.
-// for operators only. not bundled in the launcher or exposed on the site.
+// Command sldcfg signs reviewed theme packages and checks signed packages.
+// It is an operator tool; it is not bundled with the launcher or exposed by the site.
 package main
 
 import (

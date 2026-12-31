@@ -230,6 +230,8 @@ func (m *sharedBuildManager) commitWorkshopMods(s sharedBuildSession, ctx contex
 	return s.request(ctx, "add", build.ID, map[string]any{"version": build.DraftVersion, "mods": mods}, nil)
 }
 
+// Older launchers installed catalogue mods straight into the leader's directory.
+// Recover those verified local entries once, without replacing shared choices.
 func (m *sharedBuildManager) recoverWorkshopMods(s sharedBuildSession, build SharedBuild) (SharedBuild, error) {
 	if build.OwnerID != s.account || !shareableWorkshopProfile(build.OriginProfile) || build.UpdatedAt.IsZero() {
 		return build, nil

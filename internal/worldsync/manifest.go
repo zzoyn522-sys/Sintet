@@ -36,8 +36,8 @@ type Manifest struct {
 	Digest     string `json:"digest"`
 }
 
-// Scan читает один мир после того, как Minecraft его сохранил и закрыл.
-// блоки из кэша можно снова брать для следующих версий.
+// Scan reads a single world after Minecraft has finished saving and closed it.
+// Blocks saved in cache can be reused between subsequent revisions.
 func Scan(ctx context.Context, world, cache, packDigest string) (Manifest, error) {
 	if !validDigest(packDigest) {
 		return Manifest{}, errors.New("сначала подготовь сборку мира")
@@ -91,6 +91,7 @@ func Scan(ctx context.Context, world, cache, packDigest string) (Manifest, error
 	if err != nil {
 		return Manifest{}, err
 	}
+	// A directory walk is sorted by component, not necessarily by full path.
 	sortFiles(m.Files)
 	raw, err := m.unsigned()
 	if err != nil {
@@ -141,7 +142,7 @@ func scanFile(ctx context.Context, root *os.Root, name, cache string, buffer []b
 	return file, nil
 }
 
-// Blocks проверяет манифест и отдаёт уникальные блоки для загрузки и их размеры.
+// Blocks validates the manifest and returns the unique blocks to fetch and their sizes.
 func (m Manifest) Blocks() (map[string]int64, error) {
 	if m.Format != 1 || len(m.Files) > MaxFiles || !validDigest(m.PackDigest) || !validDigest(m.Digest) {
 		return nil, errors.New("некорректный манифест мира")

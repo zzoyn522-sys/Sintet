@@ -9,8 +9,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// PrepareWorldForHost переносит встроенное состояние прежнего владельца одиночного мира в данные игроков.
-// по UUID получателя загружается его уже существующее состояние.
+// PrepareWorldForHost converts the old singleplayer owner's embedded state into
+// per-player data. The recipient's UUID then loads its own existing state.
 func PrepareWorldForHost(world, priorHost string) error {
 	id, err := uuid.Parse(priorHost)
 	if err != nil {

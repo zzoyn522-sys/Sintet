@@ -11,7 +11,7 @@ const pixFreeReservationPath = "/api/launcher/free-reservation"
 
 var errPixFreeUnavailable = errors.New("pix_free_unavailable")
 
-// PixFreeReservation это только бронь, доступа к PIX она не даёт.
+// PixFreeReservation is a reservation only, never a PIX entitlement.
 type PixFreeReservation struct {
 	Reserved      bool       `json:"reserved"`
 	StartsAt      *time.Time `json:"startsAt"`
@@ -30,7 +30,7 @@ func (c *Client) ClaimPixFree(ctx context.Context, accountID string, ageConfirme
 	return c.pixFreeReservation(ctx, accountID, http.MethodPost, body)
 }
 
-// PixFreeStatus смотрит бронь текущего аккаунта, не оформляет её.
+// PixFreeStatus reads the current account's reservation without claiming it.
 func (c *Client) PixFreeStatus(ctx context.Context, accountID string) (PixFreeReservation, error) {
 	return c.pixFreeReservation(ctx, accountID, http.MethodGet, nil)
 }
@@ -44,6 +44,8 @@ func (c *Client) pixFreeReservation(ctx context.Context, accountID, method strin
 	token, generation := c.credential.Token, c.generation
 	c.mu.Unlock()
 
+	// Require an explicit reservation state and false access grant. GET may confirm
+	// no reservation, but POST must confirm that the user's reservation exists.
 	var response struct {
 		Reserved      *bool      `json:"reserved"`
 		StartsAt      *time.Time `json:"startsAt"`

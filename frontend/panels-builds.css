@@ -1,3 +1,5 @@
+/* Build manager and local build forms share the Studio panel geometry.
+   Leave opt-in theme colours and custom radius settings untouched. */
 html:not([data-launcher-panels]) :is(
   dialog#ws-create-build-dialog, dialog#ws-pack-import-dialog,
   dialog#ws-build-manage-dialog, dialog#ws-build-delete-dialog
@@ -45,6 +47,7 @@ html:not([data-button-radius]) :is(#ws-create-build-dialog,#ws-build-manage-dial
   outline-offset: 2px;
 }
 
+/* Build settings: a compact command surface above the working list. */
 #ws-build-manage-dialog .ws-build-header {
   padding-block: 14px;
   padding-inline-start: 22px;
@@ -184,6 +187,7 @@ html:not([data-launcher-panels],[data-launcher-accent]) #ws-build-manage-dialog 
   gap: 5px;
 }
 
+/* A single settings column: actions stay on the same matte shell. */
 #ws-build-manage-dialog #ws-build-panel-general {
   grid-template-columns: minmax(0,1fr);
   gap: 8px;

@@ -64,6 +64,8 @@ func fetchBetaRollbackSigned(ctx context.Context, endpoint, ua string) (updatePa
 	return p, nil
 }
 
+// A signed download alone is insufficient: the archive must still list it,
+// and its shipped native prelaunch updater must not immediately replace it.
 func authorizedBetaRollback(ctx context.Context, current, running, selected string) (updatePayload, error) {
 	if running != "beta" || selected != "beta" {
 		return updatePayload{}, errBetaRollbackUnavailable

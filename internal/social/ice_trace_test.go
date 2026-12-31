@@ -34,6 +34,8 @@ func TestICETraceCorrelatesSTUNAcrossPeers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Give the answer delivery enough delay to cross Pion's default
+	// per-pair check budget, while the host is already checking.
 	select {
 	case <-ctx.Done():
 		t.Fatal(ctx.Err())

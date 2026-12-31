@@ -1,4 +1,4 @@
-// launcher-icon собирает ресурс Windows, который вшивается в EXE лаунчера.
+// launcher-icon generates the Windows resource linked into the launcher EXE.
 package main
 
 import (
@@ -20,6 +20,7 @@ func main() {
 	}
 
 	var resources winres.ResourceSet
+	// Wails loads the application's icon from resource ID 3.
 	if err := resources.SetIcon(winres.ID(3), icon); err != nil {
 		log.Fatal(err)
 	}

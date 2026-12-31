@@ -1,3 +1,4 @@
+/* Shader settings use the same workshop shell, tabs, and control rhythm as Build Manager. */
 #ws-shader-options.ws-dialog {
   --shader-edge:22px;
   --shader-line:#ffffff10;
@@ -105,6 +106,7 @@ html:not([data-launcher-panels]) #ws-shader-options.ws-dialog {
 #ws-shader-options .ws-shader-option:not([hidden]) ~ .ws-shader-option:not([hidden]) {
   border-top:1px solid var(--shader-line);
 }
+/* Draw quiet edges on actual content, not on the whole navigation rail. */
 #ws-shader-options {
   --shader-card-line:rgb(255 255 255 / .11);
   --shader-card-line-width:1px;

@@ -40,8 +40,8 @@ func lobbyDeviceKey(path string) (string, error) {
 	return key, accountfiles.Write(path, sealed)
 }
 
-// OpenLobbySession makes a separate client with a credential for lobby routes only.
-// the Minecraft token goes straight to its own session provider.
+// OpenLobbySession creates a separate client whose credential is scoped to
+// lobby routes. The Minecraft token goes directly to its session provider.
 func OpenLobbySession(ctx context.Context, base, service, devicePath, provider, name string, microsoft *MicrosoftClient, ely *ElyClient) (*Client, error) {
 	ctx, cancel := context.WithTimeout(ctx, 55*time.Second)
 	defer cancel()
@@ -87,6 +87,8 @@ func OpenLobbySession(ctx context.Context, base, service, devicePath, provider, 
 		if !lobbyChallenge.MatchString(response.Challenge) {
 			return nil, errors.New("сервис вернул некорректное подтверждение для лобби")
 		}
+		// Use the existing HTTP implementation with redirect protection, but do
+		// not send any provider credential to the Sintet service.
 		proofClient := New(join, "")
 		proofClient.HTTP = httpClient
 		if err := proofClient.requestOnce(ctx, http.MethodPost, "", "", map[string]string{

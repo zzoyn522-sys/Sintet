@@ -1,3 +1,4 @@
+/* Studio treatment for the launcher lobby and its own settings. */
 #friends-panel {
   --lobby-surface: var(--appearance-panel,#151515);
   --lobby-row: color-mix(in srgb,var(--lobby-surface),var(--notification-muted,#a6a6a6) 5%);
@@ -21,6 +22,7 @@ html:not([data-launcher-panels],[data-custom-panel]) #friends-panel:is(:popover-
   padding-block: 12px 9px;
 }
 
+/* Match the Workshop Каталог / Моё switcher (workshop.css, Studio overrides). */
 #friends-panel > .social-tabs {
   align-self: stretch;
   min-inline-size: 0;
@@ -195,6 +197,7 @@ html:not([data-launcher-panels]) :is(.lobby-capacity-dialog,.lobby-world-confirm
   border-radius: var(--button-radius,var(--panel-r-control,12px));
 }
 
+/* Only a configured launcher appearance changes the layered lobby surfaces. */
 html[data-launcher-panels] #friends-panel {
   --lobby-alpha: var(--launcher-opacity,96%);
   --lobby-surface: var(--notification-surface);
@@ -226,12 +229,15 @@ html[data-launcher-panels] #friends-panel #social-friends-page :is(.friends-sear
   background-color: var(--lobby-hover);
 }
 
+/* A version or recipient chooser is appended directly to the friends popover. */
 html[data-launcher-panels] #friends-panel > .s-select-menu {
   background: var(--lobby-control);
   backdrop-filter: none;
   outline: 1px solid var(--lobby-line);
   outline-offset: -1px;
 }
+/* A popup sits above other form controls, so use a denser tint than the panel.
+   Blur still carries the themed backdrop through, without legible form text. */
 html[data-launcher-panels] #friends-panel > .s-select-menu.s-select-lobby-profile {
   background: color-mix(in srgb,var(--lobby-control-tone) max(90%,var(--lobby-alpha)),transparent);
   backdrop-filter: blur(max(16px,var(--launcher-blur,20px)));
@@ -246,6 +252,7 @@ html[data-launcher-panels] #friends-panel #social-lobby-page :is(.lobby-pack.req
   background-color: var(--lobby-row);
 }
 
+/* Keep the accent and contrast without a solid white slab on a custom panel. */
 html[data-launcher-panels] #friends-panel #social-lobby-page:not(.has-room) #friends-host {
   --lobby-primary-tone: color-mix(in srgb,var(--lobby-surface),var(--launcher-accent,#e3e3e3) 16%);
   background: color-mix(in srgb,var(--lobby-primary-tone) var(--lobby-alpha),transparent);
@@ -266,6 +273,7 @@ html[data-launcher-panels] #friends-panel #social-lobby-page.has-room #friends-h
   background-color: color-mix(in srgb,var(--lobby-danger-tone) var(--lobby-alpha),transparent);
 }
 
+/* One navigation row, with the settings view retaining its back header. */
 #friends-panel:has(> .social-tabs:not([hidden])) > .notification-heading {
   position:absolute; top:12px; right:12px; width:auto; padding:0; gap:4px; height:36px; background:none; border:0;
 }

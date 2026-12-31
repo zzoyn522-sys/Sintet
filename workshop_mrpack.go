@@ -49,6 +49,7 @@ func (a *App) PrepareWorkshopPackImport() (*workshop.PackPlan, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Return a name the user can edit in the import dialog.
 	choices := []string{plan.Project.Name, fallback, "Modrinth"}
 	for _, value := range choices {
 		runes := []rune(strings.TrimSpace(value))

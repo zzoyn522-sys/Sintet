@@ -5,6 +5,8 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const round=v=>Math.round(v*100000)/100000;
 const zero=[0,0,0],one=[1,1,1];
 
+// Time (fraction), left eye, right eye, straighten, yaw offset, roll offset, brow lift.
+// Slower bilateral opening and blink; one eye peeks out; a little nod and double blink.
 const gestures=[
  [[0,0,0,0,0,0,0],[.16,0,0,.04,0,0,0],[.34,.49,.39,.24,0,-.7,.035],
   [.47,.25,.18,.38,0,-1.9,0],[.63,.9,.78,.69,-1,0,.06],[.69,.12,.07,.76,-1,0,.025],
@@ -30,6 +32,7 @@ export function addWakeClips(clips,nodesByName){
  const byPose=c=>new Map(c.tracks.map(t=>[t.node+':'+t.channel,t.frames[0].slice(1,4)]));
  const a=byPose(begin),b=byPose(end);
  const keys=new Set([...a.keys(),...b.keys()]);
+ // Normal smiles are visible at default scale in Idle.
  for(const {clip,seconds} of PIX_WAKE_STATES){
   const curve=gestures[PIX_WAKE_STATES.findIndex(s=>s.clip===clip)];
   const times=[...new Set([...Array.from({length:Math.ceil(seconds*30)+1},(_,i)=>round(i/Math.ceil(seconds*30))),...curve.map(k=>k[0])])].sort((x,y)=>x-y);

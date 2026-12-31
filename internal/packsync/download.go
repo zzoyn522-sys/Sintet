@@ -33,7 +33,20 @@ func ReadManifest(ctx context.Context, peer Fetcher) (Manifest, error) {
 	}
 	defer r.Body.Close()
 	if r.StatusCode != http.StatusOK {
-		return Manifest{}, ManifestHTTPError(r.StatusCode)
+		status := ManifestHTTPError(r.StatusCode)
+		if r.StatusCode == http.StatusServiceUnavailable {
+			// Only recognize fixed protocol error strings; never log arbitrary peer data.
+			body, readErr := io.ReadAll(io.LimitReader(r.Body, 129))
+			if readErr == nil && len(body) <= 128 {
+				switch strings.TrimSpace(string(body)) {
+				case "Host pack not prepared":
+					return Manifest{}, fmt.Errorf("%w (Host pack not prepared)", status)
+				case "Pack sharing unavailable":
+					return Manifest{}, fmt.Errorf("%w (Pack sharing unavailable)", status)
+				}
+			}
+		}
+		return Manifest{}, status
 	}
 	data, err := io.ReadAll(io.LimitReader(r.Body, MaxManifest+1))
 	if err != nil {
@@ -114,8 +127,8 @@ func CopyVerified(ctx context.Context, input io.Reader, cache string, f File, on
 	return nil
 }
 
-// Populate fills only a newly created folder. it never overwrites existing instances
-// or lets untrusted paths escape into launcher config.
+// Populate only a newly-created directory. Existing user instances are never
+// overwritten and untrusted paths cannot escape into launcher configuration.
 func Populate(ctx context.Context, m Manifest, cache, directory string) error {
 	if err := Validate(m); err != nil {
 		return err
@@ -174,6 +187,9 @@ func Populate(ctx context.Context, m Manifest, cache, directory string) error {
 	return nil
 }
 
+// Only for a fresh, unpublished instance owned by the calling operation.
+// Remove explicit allowed files and empty directories, never recurse or touch
+// unrelated content if another process added something to this directory.
 func RemoveUnpublished(directory string, m Manifest) {
 	if Validate(m) != nil {
 		return

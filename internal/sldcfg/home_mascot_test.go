@@ -15,7 +15,7 @@ func TestHomeMascotAppearanceRoundTrip(t *testing.T) {
 	for _, mascot := range homeMascots {
 		if mascot == "custom" {
 			continue
-		}
+		} // Covered with an actual image in TestCustomMascot.
 		for _, animation := range mascotAnimations {
 			t.Run(mascot+"/"+animation, func(t *testing.T) {
 				settings := Default()

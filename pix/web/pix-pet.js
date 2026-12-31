@@ -127,7 +127,7 @@ async function pollMusic(){
     musicBaseline=false;
    }
   }
- }catch{ }
+ }catch{/* A failed poll is not a media pause. */}
  finally{
   musicBusy=false;
   if(musicWanted!==wanted)void pollMusic();
@@ -219,7 +219,7 @@ window.addEventListener('blur',()=>{leaveLook();resetElastic();syncNotes();});
 try {
  const position = JSON.parse(storage.get('pix.position','null'));
  if (position && Number.isFinite(position.x) && Number.isFinite(position.y)) { ({x,y}=position); placed=true; }
-} catch {   }
+} catch { /* Use the default corner. */ }
 
 function nativeViewport(enabled, force = false) {
  const rect = control.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
@@ -274,6 +274,7 @@ function layout() {
  const maxX = Math.max(0,innerWidth-root.offsetWidth);
  const maxY = Math.max(0,innerHeight-root.offsetHeight);
  if(!placed){
+  // Leave the launch bar and its actions clear on smaller windows.
   x=maxX-22;
   y=maxY-Math.min(146,Math.max(42,innerHeight/2-280));
  }
@@ -483,7 +484,7 @@ async function setEnabled(enabled,withExit=false) {
  control.disabled = true;
  if (window.go?.main?.App?.SetPixViewport) {
   let started = false;
-  try { started = await nativeViewport(true,true); } catch {   }
+  try { started = await nativeViewport(true,true); } catch { /* Fall back if OpenGL is unavailable. */ }
   if (run !== revision) return;
   if (started) {
    nativePet = true;
@@ -582,6 +583,7 @@ control.addEventListener('click',()=>{
  const open=!root.classList.contains('pix-open');
  setPanel(open,open);
 });
+// Do not turn screenshot shortcuts (Win+Shift+S etc.) into a visible PIX focus indicator.
 let pendingTab=false;
 document.addEventListener('keydown',event=>{
  if(event.key==='Tab'&&!event.metaKey&&!event.ctrlKey&&!event.altKey){

@@ -7,6 +7,8 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+const platformVersion = "10.0"
+
 func availableDiskSpace(path string) (uint64, error) {
 	name, err := windows.UTF16PtrFromString(path)
 	if err != nil {

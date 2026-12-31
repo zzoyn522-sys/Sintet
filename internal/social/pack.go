@@ -10,6 +10,8 @@ import (
 	"time"
 )
 
+// Pack requests use a separate encrypted data channel. Nothing listens on a
+// public TCP port and old Minecraft streams retain their original wire format.
 func (p *Peer) SetPackHandler(handler http.Handler) {
 	p.mu.Lock()
 	p.packHandler = handler

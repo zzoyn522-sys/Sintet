@@ -197,6 +197,7 @@ func parseMavenRange(raw string) (versionRange, error) {
 		return func(string) bool { return true }, nil
 	}
 	if !strings.HasPrefix(raw, "[") && !strings.HasPrefix(raw, "(") {
+		// A bare Maven version is a recommendation, with no restrictive interval.
 		if strings.ContainsAny(raw, "[](),") {
 			return nil, fmt.Errorf("неверный интервал Maven: %s", raw)
 		}

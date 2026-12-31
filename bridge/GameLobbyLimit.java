@@ -6,7 +6,7 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 
-/** replaces the integrated server's hardcoded eight-slot getter when present. */
+/** Replaces the integrated server's constant eight-slot getter where present. */
 final class GameLobbyLimit {
  static final String PROPERTY = "sintet.lan.maxPlayers";
 

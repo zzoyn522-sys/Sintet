@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import {characters, poseFor} from '../frontend/home-mascot-actor.js';
 
-// кодекс делай лучше алеее
 for (const character of characters) {
   for (const preset of ['hop','float','look','stretch']) {
     const rest = poseFor(character,preset,null);

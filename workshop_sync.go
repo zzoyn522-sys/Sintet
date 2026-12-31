@@ -175,6 +175,7 @@ func (a *App) workshopSnapshot() (workshopSnapshot, error) {
 		return snapshot, errors.New("слишком много элементов мастерской")
 	}
 	sort.Slice(snapshot.Entries, func(i, j int) bool { return snapshot.Entries[i].ID < snapshot.Entries[j].ID })
+	// Keep inventory updates below the transport limit even with many embedded icons.
 	budget := 1 << 20
 	for i := range snapshot.Entries {
 		icon := snapshot.Entries[i].Icon

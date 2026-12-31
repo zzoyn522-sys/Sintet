@@ -1,3 +1,4 @@
+/* Shared dropdown tokens: every single select uses this component. */
 .s-select-menu[popover] {margin:0;inset:auto;box-sizing:border-box}
 .s-select-menu-compact .s-select-option {min-height:30px;padding:6px 8px;font-size:12px}
 .s-select-menu::-webkit-scrollbar {width:3px;height:3px}
@@ -24,6 +25,8 @@
 .s-select-build-menu .s-select-option > span:first-child {overflow-wrap:normal}
 .s-select-build-menu .build-select-label > span:last-child {overflow:visible}
 
+/* Menus detached to body do not inherit their page's appearance tokens.
+   Menus hosted by dialogs and popovers keep their own specialized styling. */
 html[data-launcher-panels] > body > .s-select-menu,
 html[data-launcher-panels] .s-select:has(> :is(#shots-profile,#shots-sort,#ws-target)) {
   --select-themed-surface: var(--launcher-surface,#1f1f1f);

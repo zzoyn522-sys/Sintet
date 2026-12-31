@@ -181,6 +181,8 @@ type socialManager struct {
 	roomTURNCache                     roomTURNCheck
 	hostPack                          *packsync.Snapshot
 	hostProfile                       string
+	hostRoomCode                      string
+	hostRoomEpoch                     int64
 	guestPort                         int
 	guestWorldDigest                  string
 	guestVersionOnly                  bool
@@ -300,6 +302,7 @@ func (m *socialManager) snapshot() socialState {
 			member.VoiceEnabled, member.VoiceMic = state.VoiceEnabled, state.VoiceEnabled && m.voice.mic
 		}
 	}
+	// UI and overlay snapshots need membership IDs only. SDP stays in signaling.
 	state.Peers = make([]socialPeer, 0, len(m.state.Peers))
 	for _, peer := range m.state.Peers {
 		state.Peers = append(state.Peers, socialPeer{ID: peer.ID, Guest: peer.Guest})
@@ -316,7 +319,10 @@ func (m *socialManager) snapshot() socialState {
 	if state.Leader {
 		state.NoPack = state.Room.manual() && m.hostPack == nil
 	}
-	state.HostNeedsPack = state.Leader && !state.NoPack && m.hostPack == nil
+	state.HostNeedsPack = state.Leader && (!m.ownsLobbyHostLocked(state.Room) || !state.NoPack && m.hostPack == nil)
+	if state.Leader && !m.ownsLobbyHostLocked(state.Room) {
+		state.WorldReady, state.LANPort = false, 0
+	}
 	if state.Leader {
 		state.HostProfile = m.hostProfile
 		if state.Room.manual() {
@@ -789,6 +795,7 @@ func (m *socialManager) socialPollDelay() time.Duration {
 	return max(delay, time.Until(m.socialRetryAt))
 }
 
+// Signaling and state reads run independently of presence uploads.
 func (m *socialManager) pollSocial() {
 	timer := time.NewTimer(0)
 	defer timer.Stop()
@@ -934,6 +941,7 @@ func (m *socialManager) refreshSocial(forceFull bool) {
 		}
 	}
 	m.state.socialRemote = remote
+	// The service can still hold our seat after the launcher has restarted.
 	if m.guest == "" && remote.Room != nil && remote.Room.Host != account {
 		for _, peer := range remote.Peers {
 			if peer.Guest == account && peer.ID != "" {
@@ -987,16 +995,7 @@ func (m *socialManager) refreshSocial(forceFull bool) {
 		}
 	}
 	var incoming []socialPeer
-	if remote.Room != nil && remote.Room.Host == account {
-		for _, peer := range remote.Peers {
-			if peer.Offer != nil {
-				if _, exists := m.peers[peer.ID]; !exists {
-					m.peers[peer.ID] = nil
-					incoming = append(incoming, peer)
-				}
-			}
-		}
-	}
+	incoming = m.reserveHostOffersLocked(remote.Room, remote.Peers)
 	m.mu.Unlock()
 	m.notifyNewInvites(previousInvites, remote.Invites)
 	for _, peer := range removed {
@@ -1048,7 +1047,7 @@ func (m *socialManager) answer(remote socialPeer, port int, epoch uint64) {
 	}
 	peer.SetPackHandler(m.hostLobbyHandler(remote.ID, remote.Guest))
 	m.mu.Lock()
-	if _, exists := m.peers[remote.ID]; !exists || m.epoch != epoch {
+	if _, exists := m.peers[remote.ID]; !exists || m.epoch != epoch || !m.ownsLobbyHostLocked(m.state.Room) {
 		m.mu.Unlock()
 		finishTrace(remote.ID, peer, "superseded")
 		peer.Close()
@@ -1086,6 +1085,7 @@ func (m *socialManager) answer(remote socialPeer, port int, epoch uint64) {
 		peer.Close()
 		m.mu.Lock()
 		if m.epoch == epoch && m.peers[remote.ID] == peer {
+			// A guest retry gets a new ID. Do not answer an expired attempt again.
 			m.peers[remote.ID] = nil
 		}
 		m.mu.Unlock()
@@ -1129,6 +1129,7 @@ func (m *socialManager) disconnect() uint64 {
 	m.packChecking = false
 	m.hostPack = nil
 	m.hostProfile = ""
+	m.hostRoomCode, m.hostRoomEpoch = "", 0
 	m.guestPort = 0
 	m.guestWorldDigest = ""
 	m.guestVersionOnly = false
@@ -1179,7 +1180,11 @@ func (m *socialManager) host(ctx context.Context, profiles ...string) error {
 	if len(profiles) > 0 {
 		profile = profiles[0]
 	}
-	profile = lobbyCreationProfile(profile, m.app.service.State())
+	if state.HostNeedsPack && state.Room.manual() {
+		profile = manualLobbyProfile
+	} else {
+		profile = lobbyCreationProfile(profile, m.app.service.State())
+	}
 	if profile != manualLobbyProfile {
 		resolved, err := m.lobbyHostProfile(profile)
 		if err != nil {
@@ -1231,10 +1236,7 @@ func (m *socialManager) join(ctx context.Context, code string) error {
 }
 
 func (m *socialManager) joinRoom(ctx context.Context, code string, fromInvite bool) error {
-	attempts := [...]struct{ signaling, tunnel time.Duration }{
-		{9 * time.Second, 8 * time.Second},
-		{12 * time.Second, 13 * time.Second},
-	}
+	attempts := directLobbyBudgets()
 	m.mu.Lock()
 	startingPeer := m.guest
 	m.mu.Unlock()
@@ -1281,7 +1283,15 @@ func (m *socialManager) joinRoom(ctx context.Context, code string, fromInvite bo
 		relayEnabled := m.state.RelayEnabled
 		m.mu.Unlock()
 		if relayEnabled {
-			err = attemptJoin(true, true, 40*time.Second, 20*time.Second)
+			err = runRelayFallback(ctx, err,
+				func() error { return attemptJoin(true, true, 40*time.Second, 20*time.Second) },
+				func() error {
+					m.mu.Lock()
+					m.state.JoinAttempt = 2
+					m.state.Error = ""
+					m.mu.Unlock()
+					return attemptJoin(true, false, directRetrySignalBudget, 20*time.Second)
+				}, identity.RelayCredentialsUnavailable, m.logError)
 		}
 	}
 	return err
@@ -1327,6 +1337,7 @@ func (m *socialManager) joinOnce(ctx context.Context, code, resumePeer string, r
 				peer.Close()
 			}
 			if registered {
+				// Retain membership for an explicit retry or leave.
 				m.finishGuest(epoch, result.Peer.ID, peer)
 			}
 		}
@@ -1367,6 +1378,7 @@ func (m *socialManager) joinOnce(ctx context.Context, code, resumePeer string, r
 		defer cancelExpanded()
 		answerPoll = time.Second
 	}
+	// room-join already replaces the guest's previous peer in the same room.
 	if previousGuest != "" && previousGuest != result.Peer.ID && (previousRoom == nil || previousRoom.Code != result.Room.Code) {
 		leave, cancelLeave := context.WithTimeout(connect, 2*time.Second)
 		_ = m.post(leave, map[string]any{"action": "peer-leave", "peer": previousGuest}, nil)
@@ -1536,6 +1548,8 @@ func (m *socialManager) joinOnce(ctx context.Context, code, resumePeer string, r
 	return m.prepareGuestPack(ctx, peer, epoch, result.Host, fromInvite)
 }
 
+// A previous session may finish after a new join. Only its own generation may
+// release the advertised endpoint or change the currently visible room status.
 func (m *socialManager) finishGuest(epoch uint64, id string, peer *p2p.Peer) (guestLobbyRecovery, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -1786,7 +1800,7 @@ func (m *socialManager) action(ctx context.Context, action, target string) error
 	return errors.New(playerFacingSocialError(err))
 }
 
-// SetFriendsPanelOpen обновляет список друзей сразу при открытии панели.
+// SetFriendsPanelOpen refreshes the catalog of friends promptly when the panel opens.
 func (a *App) SetFriendsPanelOpen(open bool) {
 	m := a.social
 	if m == nil {
@@ -1810,7 +1824,7 @@ func (a *App) FriendsState() socialState {
 	return state
 }
 
-// RefreshProfileBadges обновляет социальные данные вошедшего профиля по сигналу каталога.
+// RefreshProfileBadges refreshes the signed-in social snapshot after a catalog signal.
 func (a *App) RefreshProfileBadges() socialState {
 	if m := a.social; m != nil {
 		m.mu.Lock()
@@ -1869,6 +1883,15 @@ func (m *socialManager) startIPC() error {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if r.Method == "GET" && r.URL.Path == "/spectrum" && m.app != nil {
+			json.NewEncoder(w).Encode(map[string]any{"bands": m.app.ProfileAudioSpectrum(true)})
+			return
+		}
+		if r.Method == "GET" && r.URL.Path == "/media-cover" {
+			// []byte is base64 in JSON; empty while the download is pending.
+			json.NewEncoder(w).Encode(map[string]any{"image": remoteMediaCovers.get(r.URL.Query().Get("url"))})
+			return
+		}
 		if r.Method == "GET" && r.URL.Path == "/badges" {
 			json.NewEncoder(w).Encode(m.overlayBadges.read(m.ctx, r.URL.Query().Get("revision")))
 			return
@@ -2025,6 +2048,7 @@ func (m *socialManager) startIPC() error {
 	return nil
 }
 
+// Only the currently established local P2P tunnel can become a game command.
 func (m *socialManager) connectGame() error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

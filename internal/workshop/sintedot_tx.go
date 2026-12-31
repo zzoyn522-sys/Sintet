@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"golang.org/x/sys/windows"
 	"sintet/internal/accountfiles"
 )
 
@@ -105,6 +104,8 @@ func writeSintedotTx(root string, tx *sintedotTx) error {
 	return accountfiles.Write(txPath(root), data)
 }
 
+// A backup entry exists exactly when the original was moved. Recovery can therefore
+// resume after interruption without moving a restored original a second time.
 func restoreSintedotTx(root string, tx *sintedotTx) error {
 	backup, err := checkedTxPath(root, tx.Backup)
 	if err != nil {
@@ -308,15 +309,7 @@ func moveSintedotFiles(root, stage, backup string, tx *sintedotTx) error {
 }
 
 func moveTxFile(source, dest string) error {
-	from, err := windows.UTF16PtrFromString(source)
-	if err != nil {
-		return err
-	}
-	to, err := windows.UTF16PtrFromString(dest)
-	if err != nil {
-		return err
-	}
-	if err = windows.MoveFileEx(from, to, windows.MOVEFILE_WRITE_THROUGH); err != nil {
+	if err := moveLocalFile(source, dest); err != nil {
 		return &os.LinkError{Op: "rename", Old: source, New: dest, Err: err}
 	}
 	return nil

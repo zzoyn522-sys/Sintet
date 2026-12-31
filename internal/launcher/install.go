@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 )
@@ -119,8 +120,8 @@ func (s *Service) ensureJava(ctx context.Context, major int) (string, error) {
 	find := func(dir string) string {
 		var found string
 		_ = filepath.WalkDir(dir, func(p string, d os.DirEntry, e error) error {
-			if e == nil && !d.IsDir() && d.Name() == "java.exe" && filepath.Base(filepath.Dir(p)) == "bin" {
-				if info, err := d.Info(); err == nil && info.Mode().IsRegular() && info.Size() > 0 {
+			if e == nil && !d.IsDir() && d.Name() == JavaExecutable() && filepath.Base(filepath.Dir(p)) == "bin" {
+				if info, err := d.Info(); err == nil && info.Mode().IsRegular() && info.Size() > 0 && (runtime.GOOS != "linux" || info.Mode().Perm()&0111 != 0) {
 					found = p
 					return filepath.SkipAll
 				}
@@ -142,7 +143,7 @@ func (s *Service) ensureJava(ctx context.Context, major int) (string, error) {
 			} `json:"package"`
 		} `json:"binary"`
 	}
-	url := fmt.Sprintf("https://api.adoptium.net/v3/assets/latest/%d/hotspot?architecture=x64&image_type=jre&os=windows&vendor=eclipse", major)
+	url := fmt.Sprintf("https://api.adoptium.net/v3/assets/latest/%d/hotspot?architecture=x64&image_type=jre&os=%s&vendor=eclipse", major, runtime.GOOS)
 	if e := jsonURL(ctx, s.HTTP, url, &releases); e != nil {
 		return "", e
 	}
@@ -153,10 +154,17 @@ func (s *Service) ensureJava(ctx context.Context, major int) (string, error) {
 		}
 	}
 	if len(releases) == 0 {
-		return "", fmt.Errorf("не найден Windows x64 runtime Java %d", major)
+		return "", fmt.Errorf("не найден %s x64 runtime Java %d", runtime.GOOS, major)
 	}
 	pkg := releases[0].Binary.Package
-	file := File{Path: fmt.Sprintf("runtime/java-%d.zip", major), URL: pkg.Link, SHA256: pkg.Checksum, Size: pkg.Size}
+	ext := ".zip"
+	if runtime.GOOS == "linux" {
+		ext = ".tar.gz"
+		if len(pkg.Checksum) != 64 {
+			return "", fmt.Errorf("нет контрольной суммы Java")
+		}
+	}
+	file := File{Path: fmt.Sprintf("runtime/java-%d%s", major, ext), URL: pkg.Link, SHA256: pkg.Checksum, Size: pkg.Size}
 	s.setProgress(0, pkg.Size, 0, 1)
 	if e := s.download(ctx, file, func(n int64) { s.setProgress(n, pkg.Size, 1, 1) }); e != nil {
 		return "", e
@@ -171,12 +179,17 @@ func (s *Service) ensureJava(ctx context.Context, major int) (string, error) {
 	}
 	defer os.RemoveAll(tmp)
 	archive, _ := join(s.Root, file.Path)
-	if e = extractZip(archive, tmp, nil); e != nil {
+	if runtime.GOOS == "linux" {
+		e = extractJavaTar(ctx, archive, tmp)
+	} else {
+		e = extractZip(archive, tmp, nil)
+	}
+	if e != nil {
 		return "", e
 	}
 	java := find(tmp)
 	if java == "" {
-		return "", fmt.Errorf("java.exe отсутствует в архиве")
+		return "", fmt.Errorf("%s отсутствует в архиве", JavaExecutable())
 	}
 	cmd := exec.CommandContext(ctx, java, "-version")
 	hideProcess(cmd)
@@ -353,6 +366,8 @@ func (s *Service) plan(ctx context.Context, p Profile, base string) (Receipt, er
 			continue
 		}
 		artifact := lib.Downloads.Artifact
+		// Older Minecraft manifests list some libraries only as native classifiers.
+		// Loader metadata without structured downloads still uses Maven coordinates.
 		if artifact.Path == "" && (artifact != (File{}) || len(lib.Downloads.Classifiers) == 0) {
 			path, e := mavenPath(lib.Name)
 			if e != nil {
@@ -376,7 +391,7 @@ func (s *Service) plan(ctx context.Context, p Profile, base string) (Receipt, er
 			}
 			r.Classpath = append(r.Classpath, abs)
 		}
-		if classifier := lib.Natives["windows"]; classifier != "" {
+		if classifier := lib.Natives[runtime.GOOS]; classifier != "" {
 			classifier = strings.ReplaceAll(classifier, "${arch}", "64")
 			native, ok := lib.Downloads.Classifiers[classifier]
 			if !ok {
@@ -496,6 +511,7 @@ func (s *Service) installForge(ctx context.Context, base, kind, version, java st
 		group = "https://maven.neoforged.net/releases/net/neoforged/neoforge/"
 		artifact = "neoforge"
 	} else if !strings.HasPrefix(version, base+"-") {
+		// Imported builds can store the loader version without the Minecraft prefix.
 		version = base + "-" + version
 	}
 	url := group + version + "/" + artifact + "-" + version + "-installer.jar"

@@ -17,6 +17,19 @@
   sprite.append(canvas)
 
   const font = '16px "DejaVu Sans Mono", monospace'
+  // WebKit/Linux and Windows text rasterizers cover very different fractions
+  // of these ~3px glyphs. Keep the existing Windows artwork; on Linux use the
+  // same normalized outlined glyphs in SVG and canvas, with DPR-calibrated ink.
+  const canonical = root.dataset.platform === 'linux' && typeof Path2D === 'function'
+  const glyphPaths = new Map()
+  let glyphStroke = 0
+  if (canonical) {
+    const suffix = (devicePixelRatio || 1) >= 1.5 ? '-linux-hidpi.svg' : '-linux.svg'
+    original.src = original.src.replace(/\.svg$/, suffix)
+    const blink = sprite.querySelector('.mascot-blink')
+    if (blink) blink.src = blink.src.replace(/\.svg$/, suffix)
+    sprite.dataset.canonicalAscii = ''
+  }
   const tau = Math.PI * 2
   const clamp = (n, low, high) => Math.min(high, Math.max(low, n))
   const unit = n => clamp(n, 0, 1)
@@ -39,6 +52,95 @@
   let previousPaint = -Infinity
   let rasterKey = ''
   let rasterOffset = [0, 0]
+  let glyphAtlas = null
+  let previousMix = ''
+
+  // Rasterize the eight glyph shapes at native device-pixel resolution for
+  // fractional baseline phases. Reuse compact alpha masks and one output
+  // ImageData per frame. This replaces all per-glyph canvas drawing with a
+  // single upload of transparent pixels, without depending on GPU acceleration.
+  const tileLeft = -6.5, tileTop = -14, tileWidth = 13, tileHeight = 18
+  const phases = 8
+  function ensureGlyphAtlas() {
+    const key = canvas.width + ':' + canvas.height
+    if (glyphAtlas?.key === key) return glyphAtlas
+    const sx = canvas.width / artwork.width, sy = canvas.height / artwork.height
+    const width = Math.max(1, Math.ceil(tileWidth * sx) + 2)
+    const height = Math.max(1, Math.ceil(tileHeight * sy) + 2)
+    const glyphs = [...glyphPaths.entries()]
+    const total = glyphs.length * phases * phases
+    if (!total) return null
+    const columns = 32
+    const surface = document.createElement('canvas')
+    surface.width = columns * width
+    surface.height = Math.ceil(total / columns) * height
+    const raster = surface.getContext('2d', {willReadFrequently: true})
+    if (!raster) return null
+    for (const [gi, [, path]] of glyphs.entries()) {
+      for (let py = 0; py < phases; py++) {
+        for (let px = 0; px < phases; px++) {
+          const index = (gi * phases + py) * phases + px
+          const x = (index % columns) * width, y = Math.floor(index / columns) * height
+          raster.setTransform(sx, 0, 0, sy,
+            x + px / phases - tileLeft * sx, y + py / phases - tileTop * sy)
+          raster.fillStyle = raster.strokeStyle = '#fff'
+          raster.lineWidth = glyphStroke
+          raster.lineJoin = 'round'
+          raster.fill(path)
+          raster.stroke(path)
+        }
+      }
+    }
+    const rgba = raster.getImageData(0, 0, surface.width, surface.height).data
+    const masks = []
+    for (let index = 0; index < total; index++) {
+      const x = (index % columns) * width, y = Math.floor(index / columns) * height
+      const points = []
+      for (let dy = 0; dy < height; dy++) {
+        for (let dx = 0; dx < width; dx++) {
+          const a = rgba[((y + dy) * surface.width + x + dx) * 4 + 3]
+          if (a) points.push(dx, dy, a)
+        }
+      }
+      masks.push(Uint8Array.from(points))
+    }
+    const indexFor = new Map(glyphs.map(([glyph], i) => [glyph, i]))
+    for (const row of artwork.rows) {
+      for (const art of row.atlas) {
+        if (!art) continue
+        art.tile = {index:indexFor.get(art.glyph), rgb:[1,3,5].map(i=>parseInt(art.tone.slice(i, i+2),16))}
+      }
+    }
+    glyphAtlas = {key, surface, width, height, masks, sx, sy,
+      frame:ctx.createImageData(canvas.width, canvas.height)}
+    return glyphAtlas
+  }
+  function compositeGlyph(raster, art, x, y, alpha, left, top, offset) {
+    const {sx, sy, masks, frame} = raster
+    const qx = Math.round(((x + tileLeft - left) * sx + offset[0]) * phases)
+    const qy = Math.round(((y + tileTop - top) * sy + offset[1]) * phases)
+    const ox = Math.floor(qx / phases), oy = Math.floor(qy / phases)
+    const px = qx - ox * phases, py = qy - oy * phases
+    const points = masks[(art.tile.index * phases + py) * phases + px]
+    if (!points) return
+    const {data, width, height} = frame, [r,g,b] = art.tile.rgb
+    for (let i=0;i<points.length;i+=3) {
+      const xx=ox+points[i], yy=oy+points[i+1]
+      if (xx<0 || yy<0 || xx>=width || yy>=height) continue
+      const index=(yy*width+xx)*4
+      const sa=points[i+2]*alpha
+      const da=data[index+3]*(1-sa/255)
+      const combined=sa+da
+      if (da>0 && combined>0) {
+        data[index]=(r*sa+data[index]*da)/combined
+        data[index+1]=(g*sa+data[index+1]*da)/combined
+        data[index+2]=(b*sa+data[index+2]*da)/combined
+      } else {
+        data[index]=r; data[index+1]=g; data[index+2]=b
+      }
+      data[index+3]=combined
+    }
+  }
 
   function canAnimate() {
     return desired === 'ascii' && artwork && !reduced.matches && !document.hidden &&
@@ -57,12 +159,15 @@
     context.font = font
     context.textAlign = 'center'
     context.textBaseline = 'alphabetic'
+    const raster = canonical ? ensureGlyphAtlas() : null
+    if (raster) raster.frame.data.fill(0)
 
     for (const row of rows) {
       const {y, cells, atlas, apertures} = row
       const last = atlas.length - 1
       for (const cell of cells) {
         const {x, longitude, faceLongitude, edge} = cell
+        // The display lattice is fixed. Only its sampled surface longitude changes.
         const surface = longitude - yaw
         const sample = (1 + Math.sin(surface)) * .5 * last
         const index = clamp(Math.round(sample), 0, last)
@@ -78,13 +183,32 @@
           }
           if (opacity < .02) continue
         }
+        // Move source glyphs fractionally along the longitude, never the outline.
         const drift = edge ? 0 : (index - sample) * 5 * settleEdge
-        context.globalAlpha = opacity
-        context.fillStyle = art.tone
-        context.fillText(art.glyph, x + drift, y)
+        if (raster && art.tile) {
+          compositeGlyph(raster, art, x + drift, y, opacity, left, top, offset)
+        } else if (canonical) {
+          context.globalAlpha = opacity
+          context.fillStyle = art.tone
+          const glyphPath = glyphPaths.get(art.glyph)
+          if (!glyphPath) continue
+          context.save()
+          context.translate(x + drift, y)
+          context.fill(glyphPath)
+          context.strokeStyle = art.tone
+          context.lineWidth = glyphStroke
+          context.lineJoin = 'round'
+          context.stroke(glyphPath)
+          context.restore()
+        } else {
+          context.globalAlpha = opacity
+          context.fillStyle = art.tone
+          context.fillText(art.glyph, x + drift, y)
+        }
       }
     }
     context.globalAlpha = 1
+    if (raster) context.putImageData(raster.frame, 0, 0)
   }
 
   function inkCenter({data, width}) {
@@ -100,6 +224,9 @@
     return amount ? [x / amount, y / amount] : null
   }
 
+  // SVG text anchoring/hinting and canvas text rasterization do not share an
+  // exact ink origin. Align the resting canvas pose to the artwork once per
+  // backing resolution, without moving the sprite or applying a DPR constant.
   function alignRaster(density) {
     const key = [canvas.width, canvas.height, density].join(':')
     if (key === rasterKey) return
@@ -119,6 +246,7 @@
         rasterKey = key
       }
     } catch {
+      // Smooth handoff also works if a renderer disallows image readback.
     }
   }
 
@@ -127,6 +255,7 @@
     frame = 0
     mode = ''
     sprite.style.removeProperty('--mascot-motion-mix')
+    previousMix = ''
     canvas.hidden = true
   }
 
@@ -155,7 +284,12 @@
       previousPaint = now
       canvas.hidden = false
     }
-    sprite.style.setProperty('--mascot-motion-mix', smooth(unit(Math.min(p, 1 - p) / .04)))
+    // Only blend while both renderers are showing essentially the same pose.
+    const mix = String(smooth(unit(Math.min(p, 1 - p) / .04)))
+    if (!canonical || mix !== previousMix) {
+      sprite.style.setProperty('--mascot-motion-mix', mix)
+      previousMix = mix
+    }
     frame = requestAnimationFrame(tick)
   }
 
@@ -211,6 +345,8 @@
     const request = ++actorRequest
     clearTimeout(hideTimer)
     if (next === 'hidden') {
+      // Freeze the outgoing visual under the fade. Removing its layer first
+      // would let the default ASCII image flash through for one transition.
       clearTimeout(timer)
       cancelAnimationFrame(frame)
       frame = 0
@@ -250,6 +386,8 @@
       })
       .catch(() => {
         if (request !== actorRequest) return
+        // Keep the previous mascot (or the static ASCII silhouette) if the
+        // device cannot render the newly selected model.
         actor?.resume()
       })
   }
@@ -280,10 +418,19 @@
     const [left, top, width, height] = corners
     if (!(width > 0 && height > 0)) return
     const byRow = new Map()
-    for (const tag of svg.querySelectorAll('text > tspan')) {
+    const selector = canonical ? 'g > use[data-glyph]' : 'text > tspan'
+    for (const tag of svg.querySelectorAll(selector)) {
       const x = Number(tag.getAttribute('x'))
       const y = Number(tag.getAttribute('y'))
-      const glyph = tag.textContent
+      const glyph = canonical ? tag.getAttribute('data-glyph') : tag.textContent
+      if (canonical && !glyphPaths.has(glyph)) {
+        const id = tag.getAttribute('href')?.slice(1)
+        const d = id && svg.getElementById(id)?.getAttribute('d')
+        const stroke = Number(tag.getAttribute('stroke-width'))
+        if (!d || !Number.isFinite(stroke) || stroke <= 0) return
+        glyphStroke = stroke
+        glyphPaths.set(glyph, new Path2D(d))
+      }
       const tone = tag.getAttribute('fill')
       if (!Number.isFinite(x) || !Number.isFinite(y) || !/^[#.\+@:*%=]$/.test(glyph) || !/^#[\da-f]{6}$/i.test(tone)) continue
       if (!byRow.has(y)) byRow.set(y, new Map())
@@ -305,6 +452,8 @@
       let open = null
       for (let x = first; x <= last; x += pitch) {
         const original = ink.get(x)
+        // Only the two original eye voids become surface apertures. The open
+        // contour of the P lower down is an actual cutout and remains stationary.
         const eye = !original && y >= 382 && y <= 490 && x >= 452 && x <= 656
         if (eye && open === null) open = x - pitch / 2
         if (!eye && open !== null) {
@@ -328,5 +477,6 @@
     artwork = {left, top, width, height, rows}
     sync()
   }).catch(() => {
+    // The original SVG remains visible if the motion art cannot be initialized.
   })
 })()

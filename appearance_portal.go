@@ -4,11 +4,14 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image/jpeg"
 	"net/http"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -80,6 +83,12 @@ func (a *App) ImportPortalTheme(id string) error {
 }
 
 func (a *App) PublishPortalTheme(index int) error {
+	if runtime.GOOS == "linux" {
+		if !linuxThemePublishSupported() {
+			return errors.New("Публикация тем недоступна в этой графической сессии Linux. Просмотр, импорт и экспорт тем доступны.")
+		}
+		return a.publishPortalThemeNative(index)
+	}
 	data, err := a.themeForSharing(index, nil)
 	if err != nil {
 		return err
@@ -107,6 +116,116 @@ func (a *App) PublishPortalTheme(index int) error {
 	return client.UploadThemePreviews(upload, account, id, currentReleaseNumber(), previews)
 }
 
+// Only the real native renderer is made available after verification. Headless sessions
+// cannot publish. The Chromium path remains for existing Windows releases.
+func linuxThemePublishSupported() bool { return runtime.GOOS == "linux" && nativeThemeAvailable() }
+
+// Capture the exact local snapshot before the first signing/upload HTTP request. Even a
+// malformed theme or unavailable renderer must not leave a draft/package on the server.
+func (a *App) publishPortalThemeNative(index int) error {
+	client, account, err := a.themePortalAccount()
+	if err != nil {
+		return err
+	}
+	var pack sldcfg.Package
+	var slot AppearanceSlot
+	var draft []byte
+	data, err := a.signedTheme(index, nil)
+	if errors.Is(err, errUnsignedTheme) {
+		index, slot, draft, err = a.appearanceDraft(index, nil)
+		if err != nil {
+			return err
+		}
+		pack, err = sldcfg.OpenDraft(draft)
+	} else if err == nil {
+		pack, err = sldcfg.Open(data, sldcfg.TrustedKey())
+	}
+	if err != nil {
+		return err
+	}
+	return captureThemeBeforePublish(a.ctx, pack, captureThemePreviews, func(previews []byte) error {
+		sameAccount := func() error {
+			now, who, e := a.themePortalAccount()
+			if e != nil || now != client || who != account {
+				return errors.New("Аккаунт Sintet изменился. Повторите публикацию.")
+			}
+			return nil
+		}
+		if err = sameAccount(); err != nil {
+			return err
+		}
+		if len(draft) > 0 {
+			sign, stop := context.WithTimeout(a.ctx, 15*time.Second)
+			data, err = client.ThemeLibrary(sign, account, http.MethodPost, "", draft, true)
+			stop()
+			if err != nil {
+				return themeDraftSharingError(draft, err)
+			}
+			if err = sameAccount(); err != nil {
+				return err
+			}
+			if err = a.validateSignedThemeDraft(index, slot, draft, data); err != nil {
+				return err
+			}
+		}
+		if err = sameAccount(); err != nil {
+			return err
+		}
+		upload, stop := context.WithTimeout(a.ctx, 35*time.Second)
+		defer stop()
+		id := fmt.Sprintf("%x", sha256.Sum256(data))
+		if err = client.UploadThemePackage(upload, account, id, data); err != nil {
+			return err
+		}
+		if err = client.UploadThemePreviews(upload, account, id, currentReleaseNumber(), previews); err != nil {
+			return fmt.Errorf("Оформление сохранено, но сервер не подтвердил снимки: %w", err)
+		}
+		return nil
+	})
+}
+
+// Every native publication goes through this preflight. A capture failure cannot run the
+// callback that signs or uploads, and a caller can test the sequencing without a portal.
+func captureThemeBeforePublish(ctx context.Context, pack sldcfg.Package, capture func(context.Context, sldcfg.Package) ([]byte, error), publish func([]byte) error) error {
+	captureCtx, cancel := context.WithTimeout(ctx, 48*time.Second)
+	previews, err := capture(captureCtx, pack)
+	cancel()
+	if err != nil {
+		return fmt.Errorf("Не удалось создать снимки оформления: %w", err)
+	}
+	if err = validatePortalThemePreviews(previews); err != nil {
+		return err
+	}
+	return publish(previews)
+}
+
+// Check the upload wire format independently of the renderer. Exactly three unique JPEGs,
+// each 1100×700 and at most 512 KiB; missing/trailing frames never reach the publication API.
+func validatePortalThemePreviews(data []byte) error {
+	seen := map[[32]byte]bool{}
+	for _, name := range themePreviewScreens {
+		if len(data) < 4 {
+			return fmt.Errorf("missing theme preview: %s", name)
+		}
+		n := int(binary.BigEndian.Uint32(data))
+		data = data[4:]
+		if n < 1 || n > 512<<10 || len(data) < n {
+			return fmt.Errorf("invalid theme preview size: %s", name)
+		}
+		frame := data[:n]
+		data = data[n:]
+		cfg, err := jpeg.DecodeConfig(bytes.NewReader(frame))
+		digest := sha256.Sum256(frame)
+		if err != nil || cfg.Width != windowWidth || cfg.Height != windowHeight || seen[digest] {
+			return fmt.Errorf("invalid or duplicate theme preview: %s", name)
+		}
+		seen[digest] = true
+	}
+	if len(data) != 0 {
+		return errors.New("extra theme preview bytes")
+	}
+	return nil
+}
 func (a *App) themeForSharing(index int, current *Appearance) ([]byte, error) {
 	data, err := a.signedTheme(index, current)
 	if !errors.Is(err, errUnsignedTheme) {
@@ -120,33 +239,40 @@ func (a *App) themeForSharing(index int, current *Appearance) ([]byte, error) {
 	if err != nil {
 		return nil, themeDraftSharingError(draft, err)
 	}
+	if err = a.validateSignedThemeDraft(index, slot, draft, data); err != nil {
+		return nil, err
+	}
+	return data, nil
+}
+
+func (a *App) validateSignedThemeDraft(index int, slot AppearanceSlot, draft, data []byte) error {
 	pack, err := sldcfg.Open(data, sldcfg.TrustedKey())
 	if err != nil {
-		return nil, err
+		return err
 	}
 	signedDraft, err := sldcfg.MarshalDraft(pack)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if !bytes.Equal(signedDraft, draft) {
-		return nil, errors.New("Сервис вернул другое оформление.")
+		return errors.New("Сервис вернул другое оформление.")
 	}
 	a.appearanceMu.Lock()
 	defer a.appearanceMu.Unlock()
 	if index >= 0 && index < len(a.appearanceSlots) && a.appearanceSlots[index] == slot {
 		id := fmt.Sprintf("%x", sha256.Sum256(data))
 		if err = accountfiles.Write(a.packagePath(id), data); err != nil {
-			return nil, err
+			return err
 		}
 		defer a.removeUnusedThemePackage(id)
 		slots := a.copyAppearanceSlots()
 		slots[index].Package = id
 		slots[index].Draft = ""
 		if err = a.commitAppearance(a.appearance, slots, a.appearanceActive); err != nil {
-			return nil, err
+			return err
 		}
 	}
-	return data, nil
+	return nil
 }
 
 var errMascotThemeSharing = errors.New("Сервер не принял формат темы с маскотом. Локальное оформление не изменено.")
@@ -226,6 +352,7 @@ func (a *App) appearanceDraft(index int, current *Appearance) (int, AppearanceSl
 	if err != nil {
 		return index, slot, nil, err
 	}
+	// Keep the request under the signing endpoint's body limit, including the font and icon.
 	const maxHostedDraft = 4 << 20
 	remaining := maxHostedDraft - len(data)
 	if remaining <= 0 {

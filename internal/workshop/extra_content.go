@@ -14,8 +14,6 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
-
-	"golang.org/x/sys/windows"
 )
 
 func isExtraContent(kind string) bool {
@@ -119,26 +117,6 @@ func (m *Manager) PrepareExtraContent(ctx context.Context, provider, project, ve
 	}
 	m.plans[plan.ID] = plan
 	return plan, nil
-}
-
-func ordinaryContentPath(name string, directory bool) error {
-	info, err := os.Lstat(name)
-	if err != nil {
-		return err
-	}
-	wide, err := windows.UTF16PtrFromString(name)
-	if err != nil {
-		return err
-	}
-	attributes, err := windows.GetFileAttributes(wide)
-	if err != nil {
-		return err
-	}
-	if attributes&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 ||
-		(directory && !info.IsDir()) || (!directory && !info.Mode().IsRegular()) {
-		return errors.New("нужна обычная папка или файл Minecraft")
-	}
-	return nil
 }
 
 func validWorldName(name string) bool {

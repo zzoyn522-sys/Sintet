@@ -258,9 +258,17 @@
  const previewCanvas=form.querySelector('#overlay-preview-canvas');
  const previewContext=previewCanvas.getContext('2d',{alpha:false});
  const previewStatus=form.querySelector('#overlay-preview-status');
+ const linuxPreview=document.documentElement.dataset.platform==='linux';
+ // Choose a real native backing store for the on-screen physical pixels,
+ // with a bounded FHD ceiling. The renderer, not CSS, draws each pixel.
+ const targetPreviewWidth=()=>{
+  const requested=previewCanvas.getBoundingClientRect().width*(window.devicePixelRatio||1);
+  return [704,960,1280,1600,1920].find(width=>width>=requested)||1920;
+ };
  let previewVisible=false,previewRunning=false,previewTimer,previewSignature,previewFrame='0',previewReader=false;
  let previewLanguage='',previewMotionUntil=0;
  const wakePreview=()=>{previewMotionUntil=performance.now()+500};
+ // The image is flipped in CSS. ImGui accepts top-down coordinates.
  let pendingPointer=null,moveFrame=0;
  function sendPointer(kind,event){
   if(!previewRunning||!api?.OverlayPreviewInput)return;
@@ -269,7 +277,9 @@
   if(!rect.width||!rect.height)return;
   const x=Math.floor((event.clientX-rect.left)*previewCanvas.width/rect.width);
   const y=Math.floor((event.clientY-rect.top)*previewCanvas.height/rect.height);
-  const packet=[kind,x,y,0];
+  const packet=linuxPreview
+   ?[kind+8,Math.round((event.clientX-rect.left)*65535/rect.width),Math.round((event.clientY-rect.top)*65535/rect.height),0]
+   :[kind,x,y,0];
   if(kind===0){
    pendingPointer=packet;
    if(!moveFrame)moveFrame=requestAnimationFrame(()=>{
@@ -299,15 +309,25 @@
   previewReader=true;
   try {
    while(previewRunning) {
-    const response=await fetch('/overlay-preview/frame?after='+previewFrame,{cache:'no-store'});
+    const requestedWidth=linuxPreview?targetPreviewWidth():previewCanvas.width;
+    const response=await fetch('/overlay-preview/frame?after='+previewFrame+(linuxPreview?'&width='+requestedWidth:''),{cache:'no-store'});
     if(response.status===200) {
      const pixels=new Uint8ClampedArray(await response.arrayBuffer());
-     if(previewRunning&&pixels.length===previewCanvas.width*previewCanvas.height*4){
-      previewContext.putImageData(new ImageData(pixels,previewCanvas.width,previewCanvas.height),0,0);
+     const width=linuxPreview?Number(response.headers.get('X-Preview-Width')):previewCanvas.width;
+     const height=linuxPreview?Number(response.headers.get('X-Preview-Height')):previewCanvas.height;
+     const dimensionsValid=linuxPreview?[704,960,1280,1600,1920].includes(width)&&height===width*9/16:width>0&&height>0;
+     if(previewRunning&&dimensionsValid&&pixels.length===width*height*4){
+      if(linuxPreview&&(previewCanvas.width!==width||previewCanvas.height!==height)){
+       previewCanvas.width=width;previewCanvas.height=height;
+      }
+      previewContext.putImageData(new ImageData(pixels,width,height),0,0);
       previewFrame=response.headers.get('X-Preview-Frame')||'0';
      }
-    }else if(response.status!==204)break;
-    await new Promise(resolve=>setTimeout(resolve,performance.now()<previewMotionUntil?22:response.status===204?70:52));
+    }else if(response.status!==204){if(linuxPreview&&previewRunning){previewStatus.textContent=(await response.text()).trim()||'Не удалось обновить предпросмотр';break;}if(previewRunning)previewStatus.textContent='Предпросмотр остановлен. Нажми «Открыть оверлей».';break;}
+    // A single in-flight frame, with a bandwidth cap for large RGBA buffers.
+    const motion=performance.now()<previewMotionUntil;
+    const delay=linuxPreview?(response.status===204?140:motion?(requestedWidth>=1600?50:30):140):(motion?22:response.status===204?70:52);
+    await new Promise(resolve=>setTimeout(resolve,delay));
    }
   }catch{
    if(previewRunning)previewStatus.textContent='Не удалось загрузить предпросмотр оверлея';
@@ -317,7 +337,9 @@
  }
 
  async function showOverlayPreview(mode) {
+  // Linux uses a separate native preview worker; the frame protocol is shared.
   if(!api||!saved)return;
+  if(linuxPreview&&mode!==3)wakePreview();
   clearTimeout(previewTimer);
   const {overlay,accent}=read();
   previewSignature=JSON.stringify([overlay,accent]);
@@ -351,7 +373,10 @@
   if(previewRunning)void showOverlayPreview(0);
  });
  form.querySelector('#overlay-preview-open').onclick=()=>void showOverlayPreview(1);
- form.querySelector('#overlay-preview-expand').onclick=()=>void showOverlayPreview(2);
+ form.querySelector('#overlay-preview-expand').onclick=()=>{
+  if(linuxPreview){const stage=previewCanvas.parentElement; const open=stage.requestFullscreen||stage.webkitRequestFullscreen; if(open)Promise.resolve(open.call(stage)).catch(()=>{});}
+  void showOverlayPreview(2);
+ };
  function applyOverlay(overlay) {
   for(const [key,unit] of [['opacity','%'],['blur',' px'],['dim','%'],['scale','%'],['width',' px'],['rounding',' px'],['controlOpacity','%']]){
    overlayField(key).previousElementSibling.value=(overlay[key]||overlayNumericDefaults[key]||0)+unit;
@@ -626,6 +651,7 @@
   style.setProperty('--media-hue',settings.backgroundHue+'deg');
   style.setProperty('--media-grayscale',settings.backgroundGrayscale/100);
   style.setProperty('--media-sepia',settings.backgroundSepia/100);
+  // Studio uses the existing theme gradient intensity. 45% matches the original artwork.
   const glow = settings.gradientOpacity ?? 45;
   style.setProperty('--home-glow', Math.min(1,glow / 45));
   style.setProperty('--home-boost', glow > 45 ? 'brightness('+ (1+(glow-45)/85) +')' : 'none');

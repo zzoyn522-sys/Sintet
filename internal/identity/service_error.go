@@ -13,8 +13,11 @@ import (
 
 type serviceError struct {
 	message, method, route string
+	action                 string
+	elapsed                time.Duration
 	cause                  error
 	temporary              bool
+	statusCode             int
 	retryAt                time.Time
 }
 
@@ -29,6 +32,14 @@ func (e *serviceError) Unwrap() error { return e.cause }
 func TemporaryServiceError(err error) bool {
 	var service *serviceError
 	return errors.As(err, &service) && service.temporary
+}
+
+// RelayCredentialsUnavailable allows a direct-only fallback, not another credential request.
+func RelayCredentialsUnavailable(err error) bool {
+	var service *serviceError
+	return errors.As(err, &service) && service.temporary && service.statusCode == http.StatusServiceUnavailable &&
+		service.method == http.MethodPost && service.route == "/api/social" && service.action == "relay-credentials" &&
+		service.retryAt.IsZero()
 }
 
 func serviceRetryTime(response *http.Response, now time.Time) time.Time {
@@ -56,6 +67,7 @@ func ServiceRetryAt(err error) time.Time {
 	return time.Time{}
 }
 
+// Keep request tokens and query parameters out of diagnostic files.
 func ServiceDiagnostic(err error) string {
 	var service *serviceError
 	if !errors.As(err, &service) {
@@ -67,6 +79,9 @@ func ServiceDiagnostic(err error) string {
 		cause = request.Err
 	}
 	route, _, _ := strings.Cut(service.route, "?")
+	if service.action != "" {
+		return fmt.Sprintf("%s [%s %s action=%s elapsed=%dms]: %v", service.message, service.method, route, service.action, service.elapsed.Milliseconds(), cause)
+	}
 	return fmt.Sprintf("%s [%s %s]: %v", service.message, service.method, route, cause)
 }
 
@@ -82,7 +97,36 @@ func safeServiceRetry(method, path string, body any) bool {
 	return false
 }
 
-func (c *Client) request(ctx context.Context, method, path, token string, body any, out any) error {
+// socialActionLabel returns fixed labels only; never log request data,
+// credentials, peer IDs, descriptions, invitation secrets, or unknown input.
+func socialActionLabel(method, path string, body any) string {
+	if method != http.MethodPost || path != "/api/social" {
+		return ""
+	}
+	if value, ok := body.(map[string]any); ok {
+		action, _ := value["action"].(string)
+		switch action {
+		case "room-join", "room-reconnect", "friend-lobby-join", "discord-join",
+			"room-close", "signal", "reject-signal", "peer-state", "peer-leave",
+			"relay-credentials", "presence", "invite", "diagnostic":
+			return action
+		}
+	}
+	return "other"
+}
+
+func (c *Client) request(ctx context.Context, method, path, token string, body any, out any) (requestErr error) {
+	if action := socialActionLabel(method, path, body); action != "" {
+		started := time.Now()
+		defer func() {
+			var service *serviceError
+			if errors.As(requestErr, &service) {
+				// These errors are produced by this request, not shared state.
+				service.action = action
+				service.elapsed = time.Since(started)
+			}
+		}()
+	}
 	retry := safeServiceRetry(method, path, body)
 	for attempt := 0; ; attempt++ {
 		if ctx.Err() != nil {

@@ -438,6 +438,8 @@ func registeredNames(records map[string]Installed) map[string]string {
 	return names
 }
 
+// Re-read the staged graph after each catalogue replacement. Dependencies can
+// change between two releases of the same project.
 func (m *Manager) settleSintedotRanges(ctx context.Context, stage string, target Target, planner maintenancePlanner) ([]string, []SintedotConflict, error) {
 	folder := filepath.Join(stage, "mods")
 	stageTarget := target
@@ -699,6 +701,7 @@ func sintedotReplacement(root, loader, downloaded string, records map[string]Ins
 		if !sameID {
 			continue
 		}
+		// A replacement must continue to expose every ID the old JAR exposed.
 		safe := true
 		for id := range old.ids {
 			if len(incoming.ids[id]) == 0 {

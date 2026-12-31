@@ -564,8 +564,13 @@ function updateThemeDialog(){
  q('#ws-theme-reset-icon').disabled=themeBusy||!slot?.icon;
  q('#ws-theme-export').hidden=!slot;
  q('#ws-theme-publish').hidden=!slot||!themePortalEnabled;
+ const noPreview=document.documentElement.dataset.platform==='linux' && !window.sintetLinuxDesktop?.themePublish;
+ q('#ws-theme-publish').disabled=themeBusy||!!noPreview;
+ q('#ws-theme-publish').title=noPreview?'Для публикации тем нужна доступная графическая сессия Linux. Просмотр и импорт доступны.':'';
  q('#ws-theme-edit').textContent=themeLibrary().activeSlot===editingTheme+1?'В редактор':'Включить и редактировать';
 }
+
+window.addEventListener('sintet:linux-desktop',()=>{if(themeDialog.open)updateThemeDialog()});
 
 function openTheme(index=null){
  if(themeBusy)return;
@@ -998,6 +1003,7 @@ async function load(more=false){
    if(localThemes()){
     await window.SintetAppearance.ready;
     themePortalEnabled=await api.ThemePortalAvailable();
+    if(api.LinuxDesktopCapabilities)window.sintetLinuxDesktop=await api.LinuxDesktopCapabilities();
     if(request!==state.request)return;
     q('#ws-theme-portal').hidden=!themePortalEnabled;
     renderThemes();

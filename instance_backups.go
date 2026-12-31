@@ -8,7 +8,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -38,7 +37,7 @@ func (a *App) OpenInstanceBackupDirectory(directory string) error {
 	if err := os.MkdirAll(root, 0700); err != nil {
 		return err
 	}
-	return exec.Command("explorer.exe", root).Start()
+	return exec.Command(folderOpener, root).Start()
 }
 
 func (a *App) LastInstanceBackup(directory string) time.Time {
@@ -110,7 +109,7 @@ func (a *App) runInstanceBackups(ctx context.Context, manual *launcher.InstanceB
 			dir, err = filepath.EvalSymlinks(dir)
 		}
 		if err == nil {
-			key := strings.ToLower(dir)
+			key := launcherPathKey(dir)
 			if seen[key] {
 				continue
 			}

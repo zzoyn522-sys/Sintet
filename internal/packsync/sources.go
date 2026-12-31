@@ -17,6 +17,8 @@ type Source struct {
 	URL      string `json:"url"`
 }
 
+// Resolvers are supplied by the launcher, never by a remote manifest. A future
+// SintedMods adapter can implement this interface without changing the queues.
 type Resolver interface {
 	Name() string
 	Resolve(context.Context, []File) (map[string]Source, error)
@@ -230,6 +232,8 @@ func ResolveSources(ctx context.Context, files []File, resolvers []Resolver) map
 			}
 		}
 	}
+	// These hints let guests use the host's verified CurseForge lookup without
+	// shipping the host's API key. SHA-256 is still checked after every download.
 	for _, file := range files {
 		if result[file.SHA256].URL != "" {
 			continue
@@ -254,6 +258,7 @@ func AddSourceHints(ctx context.Context, m Manifest, resolvers []Resolver) Manif
 	return m
 }
 
+// Retained for callers that only need the original Modrinth lookup.
 func ModrinthURLs(ctx context.Context, m Manifest) map[string]string {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()

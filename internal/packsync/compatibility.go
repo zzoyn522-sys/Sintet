@@ -43,6 +43,11 @@ func sameFiles(a, b Manifest, modsOnly, allowExtraConfigs bool) bool {
 	return true
 }
 
+// Auxiliary SHA-1/source metadata, names and format revisions do not change the
+// actual pack. File identity is its path, SHA-256 and size.
 func SameContent(a, b Manifest) bool { return sameFiles(a, b, false, false) }
 
+// Joining requires the same game, loader and executable mods. Configs are copied
+// when creating a synchronized instance, but local settings and runtime rewrites
+// are never an admission requirement. In particular, logs/caches are not mods.
 func Compatible(local, expected Manifest) bool { return sameFiles(local, expected, true, false) }

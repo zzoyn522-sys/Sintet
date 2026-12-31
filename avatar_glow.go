@@ -52,6 +52,7 @@ func readAvatarGlow(data []byte) (AvatarPalette, error) {
 	return avatarGlow(avatar)
 }
 
+// Sample the top, middle, and bottom of the avatar, favoring visible and saturated pixels.
 func avatarGlow(avatar image.Image) (AvatarPalette, error) {
 	type sample struct{ red, green, blue, weight uint64 }
 	var bands [3]sample
@@ -91,8 +92,10 @@ func avatarGlow(avatar image.Image) (AvatarPalette, error) {
 			band = all
 		}
 		r, g, b := band.red/band.weight, band.green/band.weight, band.blue/band.weight
+		// Lift dark colors slightly so they remain visible on charcoal.
 		palette.Gradient[i] = fmt.Sprintf("#%02x%02x%02x", (r*4+48)/5, (g*4+48)/5, (b*4+48)/5)
 	}
+	// Rank small patches by perceived brightness, accounting for visible coverage.
 	brightest := all
 	var best uint64
 	for _, row := range regions {

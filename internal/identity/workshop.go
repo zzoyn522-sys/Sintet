@@ -6,7 +6,7 @@ import (
 	"net/http"
 )
 
-// PublishWorkshop хранит токен сессии в Go. в WebView данные входа не попадают.
+// PublishWorkshop keeps the session token in Go; no credential is exposed to the WebView.
 func (c *Client) PublishWorkshop(ctx context.Context, accountID string, snapshot any) error {
 	c.mu.Lock()
 	if c.credential == nil || c.credential.Account.ID != accountID {

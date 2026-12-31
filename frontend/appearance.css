@@ -36,6 +36,7 @@ html {background: #0d0d0d}
 #appearance-background::after {content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / var(--background-dim,.45))}
 html[data-launcher-font] {font-family: var(--launcher-font)}
 html[data-launcher-font] dialog {font-family: inherit}
+/* Primary system dialogs retain the original Sintet typography. */
 html[data-launcher-font] dialog.sintet-primary-modal {font-family: Inter, 'Segoe UI', sans-serif}
 html[data-launcher-accent] .primary {
   background: var(--launcher-accent);
@@ -220,6 +221,7 @@ html[data-panel-shadow] :is(.minecraft-panel,.launch-settings,.rich-presence,.la
 
 html[data-panel-shadow] #play-workspace {overflow-clip-margin: 24px}
 
+/* Match the portal's plain surfaces and readable controls in the appearance editor. */
 #appearance-form .preference-card {padding: 22px}
 #appearance-form .preference-card h2 {font-size: 17px; font-weight: 650}
 #appearance-form :is(.preference-card label:not(.check-label),.appearance-range),
@@ -462,6 +464,7 @@ html[data-custom-profile] #account-dialog .account-stack:not(.expanded) .account
   box-shadow:0 0 0 2px var(--profile-base);
 }
 
+/* The journal shares the launcher's panel and control settings. */
 html[data-launcher-panels] #logs-dialog {
   --journal-surface:var(--launcher-surface,#171717);
   --journal-ink:var(--custom-text,#ededed);
@@ -521,6 +524,10 @@ html[data-text-scale] #logs-dialog :where(pre,.journal-evidence code,.journal-ac
 .overlay-preview-actions button {padding:9px 13px}
 .overlay-preview-stage {position:relative; overflow:hidden; margin:0 0 16px; border-radius:12px; background:#171717}
 #overlay-preview-canvas {display:block; width:100%; height:auto; transform:scaleY(-1); touch-action:pan-y}
+html[data-platform="linux"] .overlay-preview-stage:fullscreen {display:flex;align-items:center;justify-content:center;width:100%;height:100%;margin:0;border-radius:0;background:#000}
+html[data-platform="linux"] .overlay-preview-stage:fullscreen #overlay-preview-canvas {width:min(100vw,177.7778vh);height:auto;max-height:100vh}
+html[data-platform="linux"] .overlay-preview-stage:-webkit-full-screen {display:flex;align-items:center;justify-content:center;width:100%;height:100%;margin:0;border-radius:0;background:#000}
+html[data-platform="linux"] .overlay-preview-stage:-webkit-full-screen #overlay-preview-canvas {width:min(100vw,177.7778vh);height:auto;max-height:100vh}
 #overlay-preview-status:not(:empty) {position:absolute; inset:0; display:grid; place-content:center; padding:14px; font-size:12px; color:var(--text-color,#ededed); background:#171717}
 .overlay-inherit-accent {display:flex; align-items:center; gap:8px; margin-bottom:14px}
 .overlay-appearance-heading {margin:18px 0 12px; padding-top:14px; border-top:1px solid rgb(255 255 255 / 8%); font-size:14px}

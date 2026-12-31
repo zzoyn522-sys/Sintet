@@ -67,7 +67,7 @@ func transientConfigPath(value string) bool {
 
 var reservedDevicePattern = regexp.MustCompile(`^(COM|LPT)[1-9¹²³]$`)
 
-// PortablePath проверяет относительный путь с / для Windows и Unix.
+// PortablePath checks a relative slash-separated path for Windows and Unix.
 func PortablePath(value string) bool {
 	if len(value) > 240 || strings.ContainsAny(value, "\\:\x00\r\n") || strings.HasPrefix(value, "/") || path.Clean(value) != value {
 		return false
@@ -208,6 +208,7 @@ func Scan(ctx context.Context, root string, m Manifest, cache string) (Snapshot,
 	return scanFolders(ctx, root, m, cache, []string{"mods", "config", "defaultconfigs"})
 }
 
+// Runtime config/cache files must not affect the inventory used for joining.
 func ScanMods(ctx context.Context, root string, m Manifest) (Snapshot, error) {
 	return scanFolders(ctx, root, m, "", []string{"mods"})
 }

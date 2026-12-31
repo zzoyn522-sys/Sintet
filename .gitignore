@@ -1,3 +1,4 @@
+# Local toolchains, generated binaries and release output
 /_tools/
 /*-build-cache/
 /README.md
@@ -31,6 +32,7 @@
 *.zip
 node_modules/
 
+# Local runtime files and credentials
 .env*
 *.pem
 *.key

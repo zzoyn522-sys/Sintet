@@ -112,6 +112,7 @@ func (m *socialManager) resizeLobby(ctx context.Context, value string, disconnec
 
 func (m *socialManager) prepareLobbyHost(ctx context.Context, profile string) (lobbyHostSelection, error) {
 	if profile == manualLobbyProfile {
+		// The room service preserves the version string and validates the loader on changes.
 		return lobbyHostSelection{profile: profile, version: manualLobbyProfile, loader: "vanilla"}, nil
 	}
 	info, err := m.app.service.ProfileIdentity(profile)
@@ -137,7 +138,31 @@ func prepareLobbyVersion(info launcher.InstalledProfile) (lobbyHostSelection, er
 	return lobbyHostSelection{profile: info.ID, version: info.Base, loader: info.Loader, name: cleanActivityLabel(manifest.Name), pack: &packsync.Snapshot{Manifest: manifest}, versionOnly: true}, nil
 }
 
+// A room belongs to this launcher only after explicit host preparation or handoff.
+func (m *socialManager) ownsLobbyHostLocked(room *socialRoom) bool {
+	return room != nil && room.Host == m.account && m.hostRoomCode != "" && room.Code == m.hostRoomCode && room.HostEpoch == m.hostRoomEpoch && m.hostProfile != ""
+}
+
+func (m *socialManager) reserveHostOffersLocked(room *socialRoom, peers []socialPeer) []socialPeer {
+	if !m.ownsLobbyHostLocked(room) {
+		return nil
+	}
+	var incoming []socialPeer
+	for _, peer := range peers {
+		if peer.Offer != nil {
+			if _, exists := m.peers[peer.ID]; !exists {
+				m.peers[peer.ID] = nil
+				incoming = append(incoming, peer)
+			}
+		}
+	}
+	return incoming
+}
+
 func (m *socialManager) applyLobbyHostLocked(selection lobbyHostSelection) {
+	if room := m.state.Room; room != nil && room.Host == m.account {
+		m.hostRoomCode, m.hostRoomEpoch = room.Code, room.HostEpoch
+	}
 	m.hostProfile = selection.profile
 	m.hostPack = selection.pack
 	m.state.NoPack = selection.pack == nil
@@ -148,6 +173,7 @@ func (m *socialManager) applyLobbyHostLocked(selection lobbyHostSelection) {
 	}
 }
 
+// The automatic choice must publish a running named build with its files.
 func lobbyCreationProfile(requested string, game launcher.State) string {
 	if requested == manualLobbyProfile && game.Running && strings.HasPrefix(game.Profile, "build-") {
 		return game.Profile
@@ -175,9 +201,14 @@ func (m *socialManager) lobbyHostProfile(requested string) (string, error) {
 	return "", errors.New("сначала установи выбранную версию или сборку Minecraft")
 }
 
+// Room membership and the encrypted file channel outlive the Minecraft socket.
 func (m *socialManager) updateHostedWorld(port int) {
 	game := m.app.service.State()
 	m.mu.Lock()
+	if !m.ownsLobbyHostLocked(m.state.Room) {
+		m.mu.Unlock()
+		return
+	}
 	profile, epoch := m.hostProfile, m.epoch
 	manual := m.state.Room.manual()
 	previous := m.state.WorldReady
@@ -219,7 +250,7 @@ func (m *socialManager) updateHostedWorld(port int) {
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.epoch != epoch || m.hostProfile != profile || m.state.Room.manual() != manual {
+	if m.epoch != epoch || !m.ownsLobbyHostLocked(m.state.Room) || m.hostProfile != profile || m.state.Room.manual() != manual {
 		return
 	}
 	if manual && game.Running && game.Profile != previousVersion && (version.pack != nil || m.hostPack != nil) {
@@ -236,6 +267,7 @@ func (m *socialManager) updateHostedWorld(port int) {
 	}
 }
 
+// Changing a pack updates the existing room and retains its peer channels.
 func (m *socialManager) changeLobbyPack(ctx context.Context, profile string) error {
 	m.mu.Lock()
 	room, account, epoch := m.state.Room, m.account, m.epoch
@@ -328,6 +360,7 @@ func (m *socialManager) hostLobbyHandler(peerID, guest string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		m.mu.Lock()
 		snapshot, room, account := m.hostPack, m.state.Room, m.account
+		owned := m.ownsLobbyHostLocked(room)
 		var membership *socialPeer
 		for _, peer := range m.state.Peers {
 			if peer.ID == peerID && peer.Guest == guest {
@@ -336,7 +369,7 @@ func (m *socialManager) hostLobbyHandler(peerID, guest string) http.Handler {
 			}
 		}
 		m.mu.Unlock()
-		if room == nil || room.Host != account || membership == nil {
+		if !owned || room == nil || room.Host != account || membership == nil {
 			http.Error(w, "Lobby unavailable", 403)
 			return
 		}
@@ -370,7 +403,7 @@ func (m *socialManager) hostLobbyHandler(peerID, guest string) http.Handler {
 		}
 		m.mu.Lock()
 		defer m.mu.Unlock()
-		if m.state.Room == nil || m.state.Room.Code != room.Code {
+		if !m.ownsLobbyHostLocked(m.state.Room) || m.state.Room.Code != room.Code {
 			http.Error(w, "Lobby closed", 410)
 			return
 		}
@@ -435,16 +468,17 @@ func (m *socialManager) exchangeLobby(ctx context.Context, peer *p2p.Peer, epoch
 	data, _ := json.Marshal(report)
 	response, err := peer.LobbyExchange(ctx, data)
 	if err != nil {
-		return "", err
+		return "", lobbyExchangeDiagnostic{stage: "transport", cause: err}
 	}
 	defer response.Body.Close()
 	var result lobbyExchange
+	// Older hosts only share a manifest and already require an open LAN world.
 	if response.StatusCode == http.StatusNotFound {
 		result.WorldReady = true
 	} else if response.StatusCode != http.StatusOK {
-		return "", errors.New("не удалось получить состояние лобби")
+		return "", lobbyExchangeDiagnostic{stage: "http", status: response.StatusCode}
 	} else if err = json.NewDecoder(io.LimitReader(response.Body, 64<<10)).Decode(&result); err != nil {
-		return "", err
+		return "", lobbyExchangeDiagnostic{stage: "decode", cause: err}
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -500,6 +534,7 @@ func (m *socialManager) exchangeLobby(ctx context.Context, peer *p2p.Peer, epoch
 		m.gameJoinUntil = time.Time{}
 		m.state.Status = lobbyWorldWaitMessage(m.state.worldIssue)
 	case m.gameCommandEpoch == epoch && m.gameCommandPort != 0 && m.gameCommandPort == m.state.LocalPort && now.Before(m.gameCommandUntil):
+		// Preserve the menu/handoff stage while the Java bridge is still waiting.
 	case m.gameCommandEpoch == epoch && m.state.LocalPort != 0 && now.Before(m.gameJoinUntil):
 		m.state.Status = "Minecraft подключается к миру"
 	default:
@@ -518,6 +553,7 @@ func (m *socialManager) watchGuestLobby(ctx context.Context, peer *p2p.Peer, epo
 	defer tick.Stop()
 	var announceCancel context.CancelFunc
 	var retriedDigest string
+	var diagnostic lobbyPollDiagnostic
 	defer func() {
 		if announceCancel != nil {
 			announceCancel()
@@ -535,6 +571,9 @@ func (m *socialManager) watchGuestLobby(ctx context.Context, peer *p2p.Peer, epo
 		digest, err := m.exchangeLobby(poll, peer, epoch)
 		cancel()
 		if err != nil {
+			if label, ok := diagnostic.record(time.Now(), err); ok {
+				m.logError(errors.New("P2P POST /lobby: " + label))
+			}
 			continue
 		}
 		if digest == "" {
@@ -566,6 +605,7 @@ func (m *socialManager) watchGuestLobby(ctx context.Context, peer *p2p.Peer, epo
 	}
 }
 
+// A relay-only offer contains at least one candidate and no direct candidates.
 func offerUsesRelay(offer *webrtc.SessionDescription) bool {
 	if offer == nil {
 		return false
@@ -754,6 +794,7 @@ func (m *socialManager) tryAutoLobbyConnect(ctx context.Context, epoch uint64) {
 	ready := m.autoLobbyReadyLocked(epoch, now)
 	if ready && game.Running && m.guestPack != nil && game.Profile == m.guestPack.profile &&
 		now.Sub(m.bridgeSeen) > 3*time.Second && game.GameStarted > 0 && now.Sub(time.Unix(game.GameStarted, 0)) < 2*time.Minute {
+		// Give a still-loading game time to start reporting through the bridge.
 		ready = false
 	}
 	if ready {

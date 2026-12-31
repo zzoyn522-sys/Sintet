@@ -125,6 +125,7 @@ func main() {
 		p.URL = "https://sintet-identity.zzoyn522.workers.dev/api/launcher/update/dev/" + *version
 	}
 	if *channel == "beta" {
+		// Installed launchers reject unknown channel values on the public feed.
 		p.Channel, p.Beta, p.PublicBeta = "", !*legacyOfficialBeta, *legacyOfficialBeta
 	}
 	raw, err := json.Marshal(p)

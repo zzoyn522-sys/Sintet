@@ -24,3 +24,16 @@
 `native/build.bat test` проверяет все клипы на OpenGL и повторные клики
 на разных фазах. Экспорт из рабочего файла выполняется через
 `node pix/tools/export-pix.mjs <model.bbmodel> pix/web/assets`.
+
+## Публикация тестировщикам
+
+Из корня проекта закоммить изменения, затем запусти в PowerShell:
+
+```powershell
+git add -A
+git commit -m "Fix PIX renderer"
+$env:Path = 'C:\Users\zzoyn\Documents\Codex\2026-11-06\new-chat-3\work\toolchain\go\bin;' + $env:Path
+.\release-update.ps1 -Version 0.1.183 -Channel test -Publish -SiteRoot 'C:\Users\zzoyn\Documents\Codex\2026-11-06\new-chat-3\outputs\sintet-id'
+```
+
+`release-update.ps1` сам пересобирает нативную DLL через `native/build.bat`, собирает лаунчер, публикует обновление тестировщикам и отправляет релизную ветку на GitHub. Перед запуском репозиторий должен быть закоммичен без незакоммиченных изменений. Для следующей тестовой версии увеличь номер в `-Version`.

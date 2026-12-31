@@ -408,6 +408,7 @@ func (a *App) commitLauncherImport(ctx context.Context, root string, source laun
 		return build, err
 	}
 	if _, err := os.Lstat(final); err == nil {
+		// The previous run may have closed between publishing files and registering the build.
 		var staged WorkshopBuild
 		if !readImportJSON(filepath.Join(final, ".sintet-import.json"), &staged) ||
 			staged.ID != build.ID || staged.ImportedFrom != source.ID {
@@ -458,7 +459,7 @@ func (a *App) commitLauncherImport(ctx context.Context, root string, source laun
 func removeImportStaging(parent, staging string) {
 	parent, parentErr := filepath.EvalSymlinks(parent)
 	staging, stageErr := filepath.EvalSymlinks(staging)
-	if parentErr == nil && stageErr == nil && strings.EqualFold(filepath.Dir(staging), parent) &&
+	if parentErr == nil && stageErr == nil && sameLauncherPath(filepath.Dir(staging), parent) &&
 		strings.HasPrefix(filepath.Base(staging), ".sintet-import-") {
 		_ = os.RemoveAll(staging)
 	}

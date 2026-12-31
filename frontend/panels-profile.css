@@ -1,3 +1,4 @@
+/* Profile surfaces follow launcher transparency; only paint, never text. */
 html[data-launcher-panels] #account-dialog {
   --profile-card-alpha:var(--launcher-opacity,96%);
   --profile-card-fill:var(--profile-tile,var(--profile-control,
@@ -38,6 +39,8 @@ html[data-launcher-panels] #account-dialog .account-details-music .presence-musi
     color-mix(in srgb,var(--profile-track-c) var(--profile-card-alpha),transparent));
 }
 
+/* Let the primary card size the row. account.css contains the details
+   pane's intrinsic size so async stats and badges only scroll inside it. */
 #account-dialog[data-details-open] #account-details-card > :not([hidden]) {flex-shrink:0}
 #account-dialog[data-details-open] {gap:14px}
 @media(min-width:801px) {
@@ -98,6 +101,7 @@ html[data-launcher-panels] #account-dialog .account-details-music .presence-musi
 #account-dialog .account-details-badges {padding-top:0;border-top:none}
 #account-dialog .account-details-badges img {padding:4px;border:1px solid var(--profile-line)}
 
+/* Let the taller card size the pair. Scroll only beyond the viewport. */
 @media (min-width:801px) {
   #account-dialog[data-details-open] #account-details {
     contain:none;

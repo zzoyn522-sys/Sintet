@@ -125,6 +125,7 @@ func (m *Manager) selectOptimizationMods(ctx context.Context, p *Plan, inventory
 	if p.Target.Loader == "forge" {
 		renderer = embeddium
 	}
+	// On older Fabric, Indium pins the exact Sodium version it supports.
 	legacyFabric := (p.Target.Loader == "fabric" || p.Target.Loader == "quilt") && oldFabricRenderer(p.Target.Game)
 	if renderer == sodium && legacyFabric {
 		renderer = indium
@@ -223,6 +224,8 @@ func (m *Manager) optimizationEntries(ctx context.Context, target Target, mod op
 				continue
 			}
 		}
+		// Reuse the catalog dependency resolver. The resulting sub-plan is
+		// consumed here and is not itself used for installation.
 		sub, err := m.resolveMod(ctx, "modrinth", mod.id, v.ID, target, 0, func(provider, id string) Installed {
 			record := inventory.records[key(provider, id)]
 			if installedFile(target.Directory, record) {

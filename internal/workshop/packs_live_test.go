@@ -11,6 +11,8 @@ import (
 	"sintet/internal/identity"
 )
 
+// Opt-in verification of an actual catalog archive, without touching a user's
+// instances or launching Minecraft. All downloaded content is temporary.
 func TestLiveCatalogPackArchiveInstallation(t *testing.T) {
 	archive := os.Getenv("SINTET_PACK_VERIFY_ARCHIVE")
 	if archive == "" {

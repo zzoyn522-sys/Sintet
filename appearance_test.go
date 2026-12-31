@@ -104,7 +104,7 @@ func TestApprovedDraftReusesOriginalSlot(t *testing.T) {
 func TestAppearanceDraftUsesOnlySelectedMedia(t *testing.T) {
 	root := t.TempDir()
 	settings := defaultAppearance()
-	settings.FontFile = "0123456789abcdef0123456789abcdef.ttf"
+	settings.FontFile = "0123456789abcdef0123456789abcdef.ttf" // A remembered custom font is inactive.
 	settings.WaveOffset = 34
 	a := &App{appearance: settings, appearanceActive: 1, backgroundDir: filepath.Join(root, "Backgrounds")}
 	video := []byte("local video")

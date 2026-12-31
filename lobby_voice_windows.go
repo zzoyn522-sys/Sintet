@@ -107,6 +107,8 @@ func (a *voiceAudio) headerCall(method string, buffer *voiceWaveBuffer) error {
 	return a.call(method, a.handle, uintptr(unsafe.Pointer(&buffer.header)), unsafe.Sizeof(buffer.header))
 }
 
+func (*voiceAudio) alive() bool { return true }
+
 func (a *voiceAudio) close() {
 	_ = a.call("Reset", a.handle)
 	for i := range a.buffers {

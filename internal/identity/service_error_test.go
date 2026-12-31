@@ -97,3 +97,32 @@ func TestRefreshProfileClearsRecoveredErrorWhenAccountUnchanged(t *testing.T) {
 		t.Fatal("recovered profile still reports the previous error", state)
 	}
 }
+
+func TestSocialServiceDiagnosticActionAndElapsed(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Retry-After", "45")
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+	for _, tc := range []struct {
+		action any
+		want   string
+	}{
+		{"signal", "signal"}, {"relay-credentials", "relay-credentials"},
+		{"private-unknown", "other"}, {[]string{"private-uncomparable"}, "other"},
+	} {
+		client := New(server.URL, "")
+		err := client.request(t.Context(), http.MethodPost, "/api/social",
+			"private-token", map[string]any{"action": tc.action, "description": "private-sdp", "peer": "private-peer"}, nil)
+		if !TemporaryServiceError(err) || ServiceRetryAt(err).IsZero() {
+			t.Fatal("retry semantics changed", err)
+		}
+		text := ServiceDiagnostic(err)
+		if !strings.Contains(text, "action="+tc.want+" elapsed=") || !strings.Contains(text, "HTTP 503") || strings.Contains(text, "private") {
+			t.Fatal("missing or unsafe diagnostic", text)
+		}
+	}
+	if got := socialActionLabel(http.MethodGet, "/api/social", nil); got != "" {
+		t.Fatal("GET action unexpectedly labeled", got)
+	}
+}

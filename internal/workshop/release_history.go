@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// ReleaseRecord хранит видимую версию из каталога и сведения о публикации.
+// ReleaseRecord carries the catalog's display version and publication metadata.
 type ReleaseRecord struct {
 	Number    string    `json:"number"`
 	Published time.Time `json:"published"`

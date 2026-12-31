@@ -28,6 +28,8 @@ func (c *Client) WorldTransferRequest(ctx context.Context, method, path string, 
 		base = c.base
 	}
 	c.mu.Unlock()
+	// Keep ownership of an upload file with the caller. net/http closes
+	// request bodies that implement io.ReadCloser, including *os.File.
 	if _, closes := body.(io.Closer); closes {
 		body = struct{ io.Reader }{body}
 	}

@@ -265,6 +265,7 @@ export function launcherPixTools(api,signal,progress,isCurrent,memory=createPixM
   async read_game_diagnostics(){
    if(window.SintetStreamerMode?.active())return {status:'streamer_mode'};
    const journal=await api.Journal('');
+   // Only the launcher's fixed diagnostic categories leave the machine.
    return {status:journal.revision?'ok':'no_journal',
     findings:(journal.findings||[]).slice(0,5).map(({id,title,advice})=>({id,title,advice}))};
   },

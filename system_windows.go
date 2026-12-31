@@ -7,6 +7,8 @@ import (
 	"unsafe"
 )
 
+const folderOpener = "explorer.exe"
+
 func supportsRoundedWindow() bool {
 	version := windows.RtlGetVersion()
 	return roundedWindowForVersion(version.MajorVersion, version.BuildNumber)

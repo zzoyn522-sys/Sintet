@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"golang.org/x/sys/windows"
 	"sintet/internal/accountfiles"
 )
 
@@ -59,18 +58,6 @@ func localFilePath(dir, kind, filename string) (string, error) {
 	return path, nil
 }
 
-func moveLocalFile(source, destination string) error {
-	from, err := windows.UTF16PtrFromString(source)
-	if err != nil {
-		return err
-	}
-	to, err := windows.UTF16PtrFromString(destination)
-	if err != nil {
-		return err
-	}
-	return windows.MoveFileEx(from, to, windows.MOVEFILE_WRITE_THROUGH)
-}
-
 func localNameAvailable(path string) error {
 	if _, err := os.Lstat(path); err == nil {
 		return fmt.Errorf("файл «%s» уже есть в сборке", filepath.Base(path))
@@ -80,7 +67,7 @@ func localNameAvailable(path string) error {
 	return nil
 }
 
-// AddLocalFiles проверяет все выбранные файлы до первой публикации.
+// AddLocalFiles validates the complete selection before publishing any files.
 func AddLocalFiles(dir, kind string, paths []string) (int, error) {
 	folder, err := localFolder(dir, kind)
 	if err != nil {

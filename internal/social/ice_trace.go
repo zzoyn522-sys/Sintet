@@ -25,8 +25,8 @@ const (
 	maxICEEndpoints = 256
 )
 
-// ICETrace records only events on the allowlist and temporary endpoint numbers.
-// socket addresses stay in memory. STUN payloads are never saved.
+// ICETrace records only allowlisted events and ephemeral endpoint numbers.
+// Socket addresses stay in memory and the STUN payload is never retained.
 type ICETrace struct {
 	start                      time.Time
 	mu                         sync.Mutex
@@ -292,7 +292,7 @@ func (t *ICETrace) packet(event string, local, remote net.Addr, packet []byte) {
 	}
 	kind := int(binary.BigEndian.Uint16(packet[:2]))
 	switch kind {
-	case 0x0001, 0x0101, 0x0111:
+	case 0x0001, 0x0101, 0x0111: // Binding request, success, error.
 	default:
 		return
 	}
@@ -305,13 +305,13 @@ func (t *ICETrace) packet(event string, local, remote net.Addr, packet []byte) {
 			}
 			switch attr {
 			case 0x0006:
-				kind |= 0x1000
+				kind |= 0x1000 // ICE username present.
 			case 0x0025:
-				kind |= 0x2000
+				kind |= 0x2000 // USE-CANDIDATE.
 			case 0x8029:
-				kind |= 0x4000
+				kind |= 0x4000 // ICE-CONTROLLED.
 			case 0x802a:
-				kind |= 0x8000
+				kind |= 0x8000 // ICE-CONTROLLING.
 			}
 			data = data[size:]
 		}

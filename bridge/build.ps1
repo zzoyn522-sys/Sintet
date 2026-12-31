@@ -35,6 +35,8 @@ try {
     & $jar xf $asm org/objectweb/asm
     if($LASTEXITCODE -ne 0){throw 'ASM extraction failed'}
 } finally { Pop-Location }
+# The JVM loads agents before Forge and Fabric. Keep this ASM out of their namespace.
+# Both substitutions preserve the byte lengths in class constant pools.
 $binary=[Text.Encoding]::GetEncoding(28591)
 $asmClasses=Join-Path $classes 'sintet/bridge/asm'
 New-Item -ItemType Directory -Force $asmClasses | Out-Null

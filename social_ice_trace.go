@@ -11,6 +11,7 @@ import (
 	p2p "sintet/internal/social"
 )
 
+// Enabled only by the diagnostic TEST release build.
 var iceTraceBuild string
 
 func (m *socialManager) startICETrace(side string) (*p2p.ICETrace, func(string, *p2p.Peer, string)) {

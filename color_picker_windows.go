@@ -23,7 +23,7 @@ type colorPickerPoint struct {
 	Y int32
 }
 
-// PickScreenColor ждёт клика по экрану и берёт цвет пикселя под курсором.
+// PickScreenColor waits for a screen click and returns the pixel under the cursor.
 func (a *App) PickScreenColor() (string, error) {
 	if err := colorGetCursor.Find(); err != nil {
 		return "", err

@@ -16,6 +16,7 @@ import (
 	"sintet/internal/accountfiles"
 )
 
+// Empty values leave the corresponding game options alone.
 type GamePreferences struct {
 	Language        string `json:"language,omitempty"`
 	GUIScale        string `json:"guiScale,omitempty"`
@@ -87,6 +88,7 @@ func optionFormat(base string) gameOptionFormat {
 			fov: true, bobView: true, legacySound: minor < 7, masterVolume: minor >= 7,
 		}
 	}
+	// Year-based and unrecognized future releases use today's native keys.
 	return gameOptionFormat{
 		language: true, scale: true, modernMusic: true, narrator: true, narratorHotkey: true,
 		largeScale: true, fov: true, bobView: true, masterVolume: true,
@@ -150,6 +152,7 @@ func (s *Service) applyGamePreferences(r Receipt, p GamePreferences) error {
 	}
 	if p.FOV != "" && format.fov {
 		degrees, _ := strconv.Atoi(p.FOV)
+		// Minecraft stores a slider position, even in current clients.
 		changes = append(changes, gameOption{"fov", strconv.FormatFloat(float64(degrees-70)/40, 'f', 3, 64)})
 	}
 	if p.DisableBobbing && format.bobView {
@@ -203,6 +206,7 @@ func (s *Service) inspectGameOptionFormat(base string, format *gameOptionFormat)
 			format.legacySound = hasClassOptionString(data, "sound") && hasClassOptionString(data, "music")
 			format.booleanSound = !hasClassOptionString(data, "parseFloat")
 		} else {
+			// New clients use a string-concat recipe to append the sound category.
 			format.masterVolume = hasClassOptionString(data, "soundCategory_master") ||
 				hasClassOptionString(data, "soundCategory_") || hasClassOptionString(data, "soundCategory_\x01")
 		}
@@ -211,10 +215,13 @@ func (s *Service) inspectGameOptionFormat(base string, format *gameOptionFormat)
 }
 
 func hasClassOptionString(data []byte, value string) bool {
+	// Match complete CONSTANT_Utf8 entries, not substrings of other option names.
 	return bytes.Contains(data, append([]byte{1, byte(len(value) >> 8), byte(len(value))}, value...))
 }
 
 func (s *Service) installedGameLocale(r Receipt, wanted string) string {
+	// Look up the exact spelling shipped by Minecraft. Older clients use
+	// ru_RU, for example, while newer clients use ru_ru.
 	if r.AssetIndexID != "" && validateID(r.AssetIndexID) == nil {
 		var index AssetIndex
 		if readJSON(filepath.Join(s.Root, "assets", "indexes", r.AssetIndexID+".json"), &index) == nil {
@@ -314,6 +321,7 @@ func mergeGameOptions(data string, changes []gameOption) string {
 			value = updated
 		}
 		output.WriteString(key + ":" + value)
+		// Preserve the terminator of each line, even in a mixed file.
 		if strings.HasSuffix(line, "\r\n") {
 			output.WriteString("\r\n")
 		} else if strings.HasSuffix(line, "\n") {
@@ -344,6 +352,8 @@ func legacyVolume(previous, wanted string) (string, bool) {
 	if wanted != "false" {
 		current, err := strconv.ParseFloat(previous, 64)
 		limit, _ := strconv.ParseFloat(wanted, 64)
+		// Old clients have separate music and sound sliders. A cap keeps
+		// already quieter channels, including muted ones, at their current level.
 		if err == nil && current >= 0 && current <= limit {
 			return previous, false
 		}

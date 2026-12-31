@@ -1007,6 +1007,7 @@
   presenceList.replaceChildren(...rows);
   presence.querySelector('.presence-tools').hidden=!friends.length;
   filterPresence();
+  // Polling can replace a card mid-rotation. Every record shares the same timeline.
   for(const vinyl of presenceList.querySelectorAll('.presence-vinyl')){
    const spin=vinyl.getAnimations().find(animation=>animation.animationName==='presence-record-spin');
    if(spin)spin.startTime=0;

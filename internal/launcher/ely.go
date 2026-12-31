@@ -59,6 +59,7 @@ func (s *Service) prepareSkinAgent(ctx context.Context) (string, error) {
 	return filepath.Join(s.Root, filepath.FromSlash(file.Path)), nil
 }
 
+// Keep token fragments across stdout/stderr writes so no partial write can leak it.
 type tokenRedactor struct {
 	mu      sync.Mutex
 	target  io.Writer

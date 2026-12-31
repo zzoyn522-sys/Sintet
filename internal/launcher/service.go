@@ -79,7 +79,7 @@ func (s *Service) ProfileIdentity(id string) (InstalledProfile, error) {
 	return InstalledProfile{ID: r.ID, Base: r.Base, Loader: r.Loader, LoaderVersion: r.LoaderVersion}, nil
 }
 
-// CopyInstallation берёт уже установленные игровые файлы и библиотеки для нового ID сборки.
+// CopyInstallation reuses the installed game and libraries under a new build ID.
 func (s *Service) CopyInstallation(sourceID, buildID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -239,6 +239,7 @@ func (s *Service) LoaderVersions(base, kind string) ([]string, error) {
 			}
 		}
 		if kind == "quilt" {
+			// Quilt Meta does not consistently return releases in version order.
 			sort.SliceStable(result, func(i, j int) bool {
 				iPreview := strings.Contains(strings.SplitN(result[i], "+", 2)[0], "-")
 				jPreview := strings.Contains(strings.SplitN(result[j], "+", 2)[0], "-")
@@ -635,6 +636,7 @@ func (s *Service) readReceipt(id string) (Receipt, error) {
 	return r, e
 }
 
+// Keep raw JSON utility local for installer-generated metadata.
 func rawStrings(values ...string) []json.RawMessage {
 	r := make([]json.RawMessage, 0, len(values))
 	for _, s := range values {

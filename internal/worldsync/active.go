@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 )
 
+// Active identifies the integrated server's locked session in this instance.
+// Guessing from timestamps could select a different save.
 func ActiveDirectory(instance string) (string, error) {
 	saves := filepath.Join(instance, "saves")
 	entries, err := os.ReadDir(saves)
@@ -68,7 +70,7 @@ func Active(instance string) (string, int64, error) {
 	return world, total, err
 }
 
-// InUse проверяет, держит ли Minecraft блокировку сессии.
+// InUse checks whether Minecraft still holds the session lock.
 func InUse(world string) (bool, error) {
 	return sessionInUse(filepath.Join(world, "session.lock"))
 }

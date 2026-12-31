@@ -1,3 +1,4 @@
+/* Shared single-select control. Native select remains the value/event API. */
 (() => {
   const instances = new WeakMap();
   const controls = new Set();
@@ -125,6 +126,8 @@
       const up = below < Math.min(this.menu.scrollHeight, 240) && above > below;
       const minWidth = this.source.id === 'ws-target' ? 268 : this.compact ? 140 : 200;
       const width = Math.min(Math.max(rect.width, minWidth), innerWidth - margin * 2);
+      // A transformed/acrylic dialog establishes a fixed-position containing
+      // block. Keep the popup in the top layer, but compensate its origin.
       const host = this.menu.parentElement;
       let originX = 0, originY = 0;
       if (!this.floating && host !== document.body) {
@@ -227,5 +230,6 @@
   window.addEventListener('sintet:settings', () => {
     for (const control of controls) if (control.source.isConnected) control.refresh();
   });
+  // Programmatic select.value writes can be followed by refresh or a change event.
   window.SintetUI = Object.freeze({select: Object.freeze({mount, refresh(source) { instances.get(source)?.refresh(); }})});
 })();

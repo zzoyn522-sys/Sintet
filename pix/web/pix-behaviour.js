@@ -1,5 +1,6 @@
 import {PIX_WAKE_STATES} from './pix-wake-states.js';
 
+// Autonomous behaviour is wall-clock based. It never competes with direct input or chat.
 export const PIX_MINIMIZED_NAP=30_000;
 const QUIET_NAP=90_000, MUSIC_NAP=180_000, SLEEP_IN=1200;
 export function createPixBehaviour(start=0) {
@@ -20,6 +21,7 @@ export function createPixBehaviour(start=0) {
  }
  function step(now,{blocked=false,wakeBlocked=blocked,tracking=false,music=false,reduced=false,minimizedFor=null,restoredAfter=0,musicBaseline=false}={}) {
   if((minimizedFor??0)>=PIX_MINIMIZED_NAP||restoredAfter>=PIX_MINIMIZED_NAP){
+   // The launcher is not drawing the fall-asleep sequence; restore directly in the sleeping pose.
    if(sleepAt===null||wake)sleepAt=now-SLEEP_IN;
    wake=null;danceUntil=0;followSince=null;wasMusic=music;
    return {clip:'Sleep',sleeping:true};

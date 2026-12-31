@@ -30,7 +30,7 @@ const maxAppearanceSlots = 24
 type AppearanceLibrary struct {
 	Current    Appearance       `json:"current"`
 	Slots      []AppearanceSlot `json:"slots"`
-	ActiveSlot int              `json:"activeSlot"`
+	ActiveSlot int              `json:"activeSlot"` // Zero means no saved theme is active.
 }
 
 type appearanceStorage struct {
@@ -131,6 +131,7 @@ func readAppearanceLibrary(path string) AppearanceLibrary {
 	return result
 }
 
+// copyAppearanceSlots requires appearanceMu. Work on a copy until the write succeeds.
 func (a *App) copyAppearanceSlots() []AppearanceSlot {
 	slots := make([]AppearanceSlot, max(initialAppearanceSlots, len(a.appearanceSlots)))
 	copy(slots, a.appearanceSlots)
@@ -284,6 +285,7 @@ func (a *App) checkAppearanceAssets(settings Appearance) error {
 	return nil
 }
 
+// commitAppearance requires appearanceMu. A single write keeps selection and settings in sync.
 func (a *App) commitAppearance(current Appearance, slots []AppearanceSlot, active int) error {
 	records, err := json.Marshal(slots)
 	if err != nil {
@@ -311,6 +313,7 @@ func (a *App) commitAppearance(current Appearance, slots []AppearanceSlot, activ
 	return nil
 }
 
+// appearanceAssetAvailable and removeUnusedAppearanceAsset require appearanceMu.
 func (a *App) appearanceAssetAvailable(name string) bool {
 	if name == a.draftMascot || name == a.appearance.MascotFile || name == a.draftBackground || name == a.appearance.Background || name == a.draftFont || name == a.appearance.FontFile {
 		return true

@@ -435,6 +435,7 @@ html[data-launcher-accent] #account-details-card {--profile-chart-minecraft-defa
 .account-badge-hint span{color:#aaa}
 .account-badge-hint:not(:popover-open){display:none}
 
+/* Reservation indicator belongs to the username, not the role badge strip. */
 .account-handle-row{display:flex;align-items:center;gap:5px;min-width:0;max-width:100%;width:max-content}
 .account-handle-row:has(>#account-handle[hidden]){display:none}
 .pix-free-reservation-badge{

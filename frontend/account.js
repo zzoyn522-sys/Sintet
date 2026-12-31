@@ -18,6 +18,8 @@
  function syncPixFreeIdentity(){
   const id=pixFreeAccount();
   if(id===pixFreeIdentity)return;
+  // Only cache the active account. Switching away invalidates even a pending
+  // response for this account if the user switches back before it arrives.
   pixFreeIdentity=id;pixFreeReservation=null;pixFreeRead=null;pixFreeCheckedAt=-Infinity;
   renderPixFree();
   if(dialog.open&&id)void refreshPixFreeStatus();
@@ -28,7 +30,7 @@
      typeof api?.PixFreeStatus!=='function')return;
   const request={id};pixFreeRead=request;
   let result=null;
-  try{result=pixFreeReceipt(await api.PixFreeStatus(id));}catch{ }
+  try{result=pixFreeReceipt(await api.PixFreeStatus(id));}catch{/* No unverified status badge. */}
   if(pixFreeRead!==request||pixFreeAccount()!==id||pixFreeIdentity!==id)return;
   pixFreeRead=null;
   pixFreeReservation=result?.reserved?result:null;
@@ -38,6 +40,8 @@
  window.addEventListener('sintet:pix-free-reservation',event=>{
   const id=pixFreeAccount(),result=pixFreeReceipt(event.detail?.reservation);
   if(!id||id!==pixFreeIdentity||id!==event.detail?.accountID||!result?.reserved)return;
+  // The successful Claim response is newer than any status GET already in
+  // flight. Supersede that request rather than letting it erase the reserve.
   pixFreeRead=null;pixFreeReservation=result;pixFreeCheckedAt=performance.now();
   renderPixFree();
  });
@@ -96,7 +100,7 @@
    badgeCatalogSnapshot=snapshot;
    badgeCatalog=next;
    window.dispatchEvent(new Event('sintet:profile-badges'));
-  }catch{   }
+  }catch{ /* Keep the last catalog while the network is unavailable. */ }
  }
  function renderName(target,name,person){
   let label=target.firstElementChild;
@@ -295,6 +299,8 @@
   dialog.toggleAttribute('data-details-moving',true);
 
   if(!open){
+   // Remove the side pane first. The compact card is then the only painted
+   // surface, and moving the outer dialog cannot enlarge its scroll area.
    if(Math.abs(x)+Math.abs(y)<1){stopDetailsMotion();return;}
    const settle=dialog.animate([{translate:x+'px '+y+'px'},{translate:'0px 0px'}],
     {duration:180,easing,fill:'both'});
@@ -627,6 +633,7 @@
      const blend=fraction*fraction*(3-2*fraction);
      const local=bands[left]+(bands[Math.min(left+1,bands.length-1)]-bands[left])*blend;
      const ripple=.84+.16*Math.sin(x*19-now*.007);
+     // Keep the original amplitude without flattening peaks at a fixed depth.
      return 54*amplitude*(local*ripple*1.18+bass*(.21+.075*Math.sin(x*13+now*.004)));
     };
     const amplitude=Number(appearance.dataset.profileWaveHeight)||1;
@@ -713,6 +720,7 @@
   if(closing)return closing;
   if(!dialog.open)return Promise.resolve();
   window.SintetPixFreeBadge?.close();
+  // Never freeze the overlapping surfaces during the side reveal.
   if(detailsMotion.length>1){
    stopDetailsMotion();
    dialog.close();

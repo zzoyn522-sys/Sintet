@@ -352,7 +352,7 @@
 <template id="pix-settings-slot"></template>
 <article id="tester-update-settings" class="preference-card behavior-card wide" hidden>
  <h2>Канал обновлений Sintet</h2>
- <p class="preference-hint">Стабильный канал получает проверенные версии. В BETA новинки появляются раньше.</p>
+ <p id="update-channel-summary" class="preference-hint">Стабильный канал получает проверенные версии. В BETA новинки появляются раньше.</p>
  <div class="update-channel-controls">
   <div class="update-channel-field">
    <label for="tester-update-channel">Канал обновлений</label>
@@ -363,8 +363,11 @@
    <button id="tester-open-dev" type="button" class="primary settings-action" hidden>Открыть Sintet DEV</button>
    <button id="beta-rollback-open" type="button" class="soft-button settings-action" hidden>Откатить BETA</button>
    <button id="beta-rollback-cancel" type="button" class="soft-button settings-action" hidden>Отменить откат</button>
+   <button id="linux-update-check" type="button" class="soft-button settings-action" hidden>Проверить обновления</button>
+   <button id="linux-update-rollback" type="button" class="soft-button settings-action" hidden>Откатить пакет</button>
   </div>
  </div>
+ <p id="linux-update-status" class="preference-hint" hidden></p>
  <p id="update-channel-tester-note" class="preference-hint" hidden>Канал TEST доступен с бейджем «Тестировщик».</p>
 </article>
 <article class="preference-card behavior-card wide"><h2>Окно и процессы</h2><div class="behavior-grid"><div><label for="game-start-action">При запуске Minecraft</label><select id="game-start-action"><option value="tray">Сворачивать в трей</option><option value="keep">Оставлять открытым</option><option value="quit">Полностью закрывать</option></select></div><div><label for="close-action">При нажатии на крестик</label><select id="close-action"><option value="tray">Сворачивать в трей</option><option value="quit">Завершать работу лаунчера</option></select></div></div><p id="window-behavior-note" class="preference-hint">Из трея можно открыть Sintet или завершить работу.</p><div class="autostart-options"><label class="check-label"><input type="checkbox" id="minimize-to-tray">Сворачивать в трей при сворачивании окна</label><label class="check-label"><input type="checkbox" id="start-with-windows">Запускать вместе с Windows</label><label class="check-label" id="start-in-tray-label"><input type="checkbox" id="start-in-tray">Тихий запуск в трей</label></div></article>
@@ -1389,7 +1392,7 @@
     <footer class="tour-actions"><button type="button" class="tour-back" hidden>Назад</button><button type="button" class="tour-next" autofocus>Далее</button></footer>
   </div>
 </dialog>
-<script src="app.js"></script><script src="notifications.js"></script><script src="screenshots.js"></script><script src="trends-editorial.js"></script><script type="module" src="trends.js"></script><script src="build-icon.js"></script><script src="network.js"></script><script src="presence-music.js"></script><script src="pix-free-badge.js"></script><script src="account.js"></script><script src="profile-badge-live.js"></script><script src="account-switcher.js"></script><script src="identity.js"></script><script src="pix/strings.js"></script><script src="language-catalog.js"></script><script src="trends-catalog.js"></script><script src="skin-wardrobe.js"></script><script src="interface-translation.js"></script><script src="language.js"></script><script src="backup-settings.js"></script><script src="holiday-garland.js"></script><script src="mascot-motion.js"></script><script src="settings.js"></script><script src="minipig.js"></script><script src="sintedot.js"></script><script src="launcher.js"></script><script src="news.js"></script><script type="module" src="workshop.js"></script><script src="social.js"></script><dialog id="update-channel-confirm" class="sintet-primary-modal" aria-labelledby="update-channel-confirm-title" aria-describedby="update-channel-confirm-body">
+<script src="platform.js"></script><script src="app.js"></script><script src="notifications.js"></script><script src="screenshots.js"></script><script src="trends-editorial.js"></script><script type="module" src="trends.js"></script><script src="build-icon.js"></script><script src="network.js"></script><script src="presence-music.js"></script><script src="pix-free-badge.js"></script><script src="account.js"></script><script src="profile-badge-live.js"></script><script src="account-switcher.js"></script><script src="identity.js"></script><script src="pix/strings.js"></script><script src="language-catalog.js"></script><script src="trends-catalog.js"></script><script src="skin-wardrobe.js"></script><script src="interface-translation.js"></script><script src="language.js"></script><script src="backup-settings.js"></script><script src="holiday-garland.js"></script><script src="mascot-motion.js"></script><script src="settings.js"></script><script src="minipig.js"></script><script src="sintedot.js"></script><script src="launcher.js"></script><script src="news.js"></script><script type="module" src="workshop.js"></script><script src="social.js"></script><dialog id="update-channel-confirm" class="sintet-primary-modal" aria-labelledby="update-channel-confirm-title" aria-describedby="update-channel-confirm-body">
  <h2 id="update-channel-confirm-title">Установить стабильную версию?</h2>
  <p id="update-channel-confirm-body">Стабильная версия старее установленной. Чтобы перейти на неё, лаунчер перезапустится.</p>
  <form method="dialog" class="update-channel-confirm-actions">

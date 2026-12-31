@@ -10,7 +10,7 @@ import (
 
 func (m *socialManager) notifyNewInvites(previous, current []socialInvite) {
 	a := m.app
-	if len(current) == 0 || a == nil || a.ctx == nil || !a.tray.available() || a.State().Running {
+	if len(current) == 0 || a == nil || a.ctx == nil || a.tray == nil || a.State().Running {
 		return
 	}
 	if !a.windowHidden.Load() && !runtime.WindowIsMinimised(a.ctx) {
@@ -82,6 +82,9 @@ func (a *App) watchWindowMinimize(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case now := <-ticker.C:
+			if !a.windowReady.Load() {
+				continue
+			}
 			hidden := a.windowHidden.Load()
 			minimized := !hidden && runtime.WindowIsMinimised(a.ctx)
 			if hidden || minimized {
@@ -90,6 +93,7 @@ func (a *App) watchWindowMinimize(ctx context.Context) {
 					runtime.EventsEmit(a.ctx, "sintet:pix-window", true, float64(minimizedAt.UnixMilli()))
 				}
 			} else if !minimizedAt.IsZero() {
+				// Include the elapsed time even if WebView timers were suspended.
 				runtime.EventsEmit(a.ctx, "sintet:pix-window", false, float64(now.Sub(minimizedAt).Milliseconds()))
 				minimizedAt = time.Time{}
 			}
@@ -103,6 +107,10 @@ func (a *App) watchWindowMinimize(ctx context.Context) {
 
 func (a *App) runTrayAction(action string) {
 	switch action {
+	case "recover":
+		if a.windowHidden.Load() {
+			a.ShowLauncher()
+		}
 	case "quit":
 		a.ExitLauncher()
 	case "folder":

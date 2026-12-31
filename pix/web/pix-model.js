@@ -31,6 +31,8 @@ function studioLighting(camera) {
     const sample = center.clone().addScaledVector(right,x).addScaledVector(up,y);
     const distanceSquared = sample.lengthSq();
     const direction = sample.normalize();
+    // Project each piece of the rect light onto the lookup and calibrate for
+    // the Blockbench atlas, which already has some surface shading baked in.
     const weight = .62*intensity*sampleArea*facing.dot(direction)/(Math.PI*distanceSquared);
     direction.transformDirection(camera.matrixWorldInverse);
     return {direction,half:direction.clone().add(view).normalize(),color,weight};
@@ -68,6 +70,8 @@ function studioLighting(camera) {
 
 function studioMaterial(atlas,lighting,kind,contacts,bowContact) {
  const material = new THREE.MeshBasicMaterial({map:atlas});
+ // An orthographic camera has a constant view vector, so one lookup supplies
+ // both the diffuse light and the broad reflection without per-pixel light loops.
  material.onBeforeCompile = shader => {
   shader.uniforms.pixStudio = {value:lighting};
   shader.uniforms.pixContact = {value:contacts};
@@ -145,7 +149,7 @@ export async function createPet(canvas) {
  renderer.setClearAlpha(0);
  renderer.outputColorSpace = THREE.SRGBColorSpace;
  renderer.toneMapping = THREE.AgXToneMapping;
- renderer.toneMappingExposure = 1.20;
+ renderer.toneMappingExposure = document.documentElement.dataset.platform === 'linux' ? 1.45 : 1.20;
  texture.colorSpace = reactions.colorSpace = grass.colorSpace = THREE.SRGBColorSpace;
  const camera = new THREE.OrthographicCamera(-1,1,1,-1,.1,200);
  camera.position.copy(stickerCamera).multiplyScalar(50);

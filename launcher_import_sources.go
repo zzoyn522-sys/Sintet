@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	goruntime "runtime"
 	"sort"
 	"strings"
 	"time"
@@ -161,7 +162,7 @@ func detectLauncherImports(roaming, home, documents, selected, target string) []
 			pathWithin(target, source.Folder) {
 			return
 		}
-		folder := strings.ToLower(filepath.Clean(source.Folder))
+		folder := launcherPathKey(source.Folder)
 		key := folder
 		if source.profileKey != "" {
 			key += "\x00" + source.profileKey
@@ -272,6 +273,18 @@ func detectLauncherImports(roaming, home, documents, selected, target string) []
 			addMinecraftImports(folder, minecraftImportBrand(folder, roaming), add, false)
 		}
 	} else {
+		if goruntime.GOOS == "linux" {
+			for _, item := range linuxImportRoots(home, documents) {
+				switch item.kind {
+				case "prism":
+					scanPrism(item.path)
+				case "minecraft":
+					addMinecraftImports(item.path, minecraftImportBrand(item.path, home), add, false)
+				default:
+					scan(item.path, item.kind)
+				}
+			}
+		}
 		scanPrism(filepath.Join(roaming, "PrismLauncher"))
 		scanPrism(filepath.Join(home, "scoop", "persist", "prismlauncher"))
 		for _, root := range []string{filepath.Join(roaming, "MultiMC"), filepath.Join(home, "MultiMC"), filepath.Join(home, "Desktop", "MultiMC"), filepath.Join(home, "Downloads", "MultiMC")} {
@@ -411,7 +424,7 @@ func minecraftImportBrand(dir, roaming string) string {
 	}
 	legacy := regularImportFile(filepath.Join(roaming, ".tlauncher", "legacy.properties"))
 	tlauncher := regularImportFile(filepath.Join(roaming, ".tlauncher", "tlauncher-2.0.properties"))
-	if !strings.EqualFold(dir, filepath.Join(roaming, ".minecraft")) || legacy == tlauncher {
+	if !sameLauncherPath(dir, filepath.Join(roaming, ".minecraft")) || legacy == tlauncher {
 		return "minecraft"
 	}
 	if legacy {
@@ -526,7 +539,7 @@ func addMinecraftImports(dir, kind string, add func(launcherImportSource), manua
 				continue
 			}
 			profileIDs[id] = true
-			if strings.EqualFold(path, filepath.Join(versionsDir, v.id)) || strings.EqualFold(path, dir) && !hasImportContent(filepath.Join(versionsDir, v.id)) {
+			if sameLauncherPath(path, filepath.Join(versionsDir, v.id)) || sameLauncherPath(path, dir) && !hasImportContent(filepath.Join(versionsDir, v.id)) {
 				importedVersion[v.id] = true
 			}
 			profileCandidates = append(profileCandidates, launcherImportSource{Launcher: kind, Name: profile.Name, Game: v.game, Loader: v.kind, LoaderVersion: v.loader, Folder: path, used: profile.LastUsed, profileKey: id})
@@ -541,10 +554,11 @@ func addMinecraftImports(dir, kind string, add func(launcherImportSource), manua
 	})
 	profileFolders := map[string]bool{}
 	for _, profile := range profileCandidates {
-		folder := strings.ToLower(filepath.Clean(profile.Folder))
+		folder := launcherPathKey(profile.Folder)
 		if profileFolders[folder] {
 			profile.VersionOnly = true
 		} else {
+			// Keep the first profile's old folder-based ID for existing imports.
 			profileFolders[folder] = true
 			profile.profileKey = ""
 		}
@@ -560,7 +574,7 @@ func addMinecraftImports(dir, kind string, add func(launcherImportSource), manua
 		}
 		return sorted[i].used.After(sorted[j].used)
 	})
-	if len(sorted) > 0 && !profileFolders[strings.ToLower(filepath.Clean(dir))] && hasImportContent(dir) {
+	if len(sorted) > 0 && !profileFolders[launcherPathKey(dir)] && hasImportContent(dir) {
 		v := sorted[0]
 		add(launcherImportSource{Launcher: kind, Game: v.game, Loader: v.kind, LoaderVersion: v.loader, Folder: dir, used: v.used})
 		if !hasImportContent(filepath.Join(versionsDir, v.id)) {

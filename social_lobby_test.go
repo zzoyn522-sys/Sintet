@@ -69,6 +69,7 @@ func TestHostPackCanBePreparedWithoutMinecraftAndRoomSurvivesWorldClose(t *testi
 	m.hostProfile = profile
 	m.hostPack = &snapshot
 	m.state.Room = &socialRoom{Code: "123456", Host: "host"}
+	m.hostRoomCode = m.state.Room.Code
 	m.state.Peers = []socialPeer{{ID: "peer", Guest: "guest"}}
 	m.state.Members = []socialMember{{ID: "host", Leader: true}, {ID: "guest"}}
 	m.state.WorldReady = true
@@ -123,6 +124,7 @@ func TestPreparedGuestWaitsForHostInsteadOfLaunchingGame(t *testing.T) {
 	hostManager.hostProfile = "1.21.1"
 	hostManager.hostPack = &snapshot
 	hostManager.state.Room = &socialRoom{Code: "123456", Host: "host"}
+	hostManager.hostRoomCode = hostManager.state.Room.Code
 	hostManager.state.Peers = []socialPeer{{ID: "peer", Guest: "guest"}}
 	host, err := p2p.NewPeer(-1, false)
 	if err != nil {
@@ -270,6 +272,7 @@ func TestPreparedGuestWaitsForHostInsteadOfLaunchingGame(t *testing.T) {
 	if err != nil || !version.versionOnly || version.pack == nil || len(version.pack.Manifest.Files) != 0 {
 		t.Fatalf("regular Minecraft should only advertise its version: %+v, %v", version, err)
 	}
+	// A host can advertise its running version without changing the signaling room.
 	version.profile = manualLobbyProfile
 	hostManager.mu.Lock()
 	hostManager.applyLobbyHostLocked(version)

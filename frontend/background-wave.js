@@ -89,6 +89,7 @@ function renderSurface({ context, image, preview }, heights, config, color) {
     const edge = Math.min(1, x / 150, (waveWidth - x) / 150);
     const fade = edge * edge * (3 - 2 * edge);
     if (pixelated) {
+      // Match the website's distinct single-pixel ridge and darker trail.
       const ridge = Math.round(edgeY);
       const depth = trailDepth ? Math.max(2, Math.round(trailDepth * 51 / 54)) : 1;
       const brightness = Math.min(1, (.12 + .88 * reflection) * config.intensity / 100) * fade;
@@ -111,11 +112,13 @@ function renderSurface({ context, image, preview }, heights, config, color) {
     const rimDepth = 1.35 * scaleY * normal;
     const depth = Math.min(trailDepth * normal, bottomY - edgeY);
     const glowStrength = .63 * trailStrength;
+    // Stop once even a full pixel rounds down to transparent.
     const visibleDepth = glowStrength ? depth * (1 - Math.cbrt(.5 / (brightness * glowStrength))) : 0;
     const firstRow = Math.max(0, Math.floor(edgeY));
     const lastRow = Math.min(height, Math.ceil(edgeY + Math.max(rimDepth, visibleDepth + .5)));
 
     for (let row = firstRow, index = firstRow * rowStride + column * 4; row < lastRow; row++, index += rowStride) {
+      // Integrate the rim over each pixel so the thin edge stays sharp as it moves.
       const start = Math.max(row, edgeY);
       const rim = Math.max(0, Math.min(row + 1, edgeY + rimDepth) - start);
       const offset = (start + row + 1) / 2 - edgeY;
@@ -142,6 +145,7 @@ export function drawProfileWave(context, {color:hex, amplitude, intensity, bands
   const bass=Math.max(bands[0],bands[1],bands[2]);
   const mids=Math.max(bands[3],bands[4],bands[5]);
   const highs=Math.max(bands[6],bands[7]);
+  // Drive the broad crests across the entire panel, even on a bass-only beat.
   const pulse=Math.sqrt(bass*.65+Math.max(mids,highs)*.35);
   const displacements=[
     0,

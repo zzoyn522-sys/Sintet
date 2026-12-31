@@ -1,8 +1,16 @@
+#include <array>
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#ifdef __linux__
+#include "linux/platform.h"
+#include <glib.h>
+#else
 #include <windows.h>
+#endif
 #include "language.h"
+#ifndef __linux__
 #include <winhttp.h>
+#endif
 #include <algorithm>
 #include <atomic>
 #include <mutex>
@@ -17,9 +25,19 @@ std::mutex mutex;
 State state;
 std::atomic<bool> stopping{false};
 std::atomic<bool> commandBusy{false};
+#ifdef __linux__
+std::thread pollThread,actionThread,spectrumThread;
+std::atomic<ULONGLONG> spectrumUntil{0};
+std::array<std::atomic<unsigned>,8> bands{};
+#else
 HANDLE pollThread,actionThread;
+#endif
 std::wstring hostname=L"127.0.0.1",authorization;
+#ifdef __linux__
+int port;
+#else
 INTERNET_PORT port;
+#endif
 struct Command {std::string action,target;};
 std::deque<Command> commands;
 ULONGLONG autoConnectPendingUntil=0;
@@ -30,7 +48,12 @@ struct CoverRequest {std::string id,digest;};
 std::unordered_map<std::string,AvatarEntry> covers;
 std::deque<CoverRequest> coverQueue;
 std::atomic<ULONGLONG> inviteNoticeUntil{0};
+#ifndef __linux__
 HINTERNET pollRequest,actionRequest;
+#endif
+#ifdef __linux__
+#include "linux/ipc.inc"
+#else
 std::wstring wide(const std::string& str){int n=MultiByteToWideChar(CP_UTF8,0,str.data(),(int)str.size(),nullptr,0);std::wstring out(n,0);MultiByteToWideChar(CP_UTF8,0,str.data(),(int)str.size(),out.data(),n);return out;}
 Json request(bool action,const std::wstring& path,const std::string& body="",size_t maxBytes=256*1024) {
  HINTERNET session=WinHttpOpen(L"Sintet Overlay/1.0",WINHTTP_ACCESS_TYPE_NO_PROXY,WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0);
@@ -50,6 +73,7 @@ Json request(bool action,const std::wstring& path,const std::string& body="",siz
  if(!ok)return Json{{"error",OverlayText("Связь с лаунчером недоступна")}};
  auto value=Json::parse(data,nullptr,false);return value.is_object()?value:Json{{"error",OverlayText("Некорректный ответ лаунчера")}};
 }
+#endif
 std::vector<std::string> badgeIDs(const Json& row){
  std::vector<std::string> ids;
  const auto field=row.find("badges");
@@ -188,7 +212,11 @@ DWORD WINAPI poll(void*) {
    }
    if(value.contains("invites")&&value["invites"].is_array())for(auto& row:value["invites"])
     state.invites.push_back({row.value("id",""),row.value("room_code",""),person(row.value("account",Json())),row.value("game",""),row.value("build",""),row.value("loader","")});
-   if(!state.invites.empty()&&state.invites[0].id!=lastInvite){lastInvite=state.invites[0].id;MessageBeep(MB_OK);}
+   if(!state.invites.empty()&&state.invites[0].id!=lastInvite){lastInvite=state.invites[0].id;
+#ifndef __linux__
+    MessageBeep(MB_OK);
+#endif
+   }
    }
   }catch(...){std::lock_guard<std::mutex> lock(mutex);state.error=OverlayText("Не удалось прочитать список друзей");}
   const auto now=GetTickCount64();
@@ -264,6 +292,25 @@ std::string MusicCoverPixels(const Friend& entry){
  }
  return cached.pixels;
 }
+#ifdef __linux__
+std::string RemoteCover(const std::string& url){
+ if(stopping||authorization.empty()||url.size()>2048)return {};
+ static const char hex[]="0123456789ABCDEF";
+ std::string escaped;
+ for(unsigned char c:url){
+  if(std::isalnum(c)||c=='-'||c=='.'||c=='_'||c=='~')escaped+=char(c);
+  else{escaped+='%';escaped+=hex[c>>4];escaped+=hex[c&15];}
+ }
+ const auto reply=request(true,L"/media-cover?url="+wide(escaped));
+ const auto field=reply.find("image");
+ if(field==reply.end()||!field->is_string())return {};
+ gsize size=0;
+ guchar* data=g_base64_decode(field->get_ref<const std::string&>().c_str(),&size);
+ std::string result(reinterpret_cast<char*>(data),size);
+ g_free(data);
+ return result;
+}
+#endif
 const char* InviteNotice(){return GetTickCount64()<inviteNoticeUntil?OverlayText("Приглашение отправлено"):nullptr;}
 State Snapshot(){std::lock_guard<std::mutex> lock(mutex);return state;}
 AccountProvider ParseAccountProvider(const std::string& value){
@@ -288,7 +335,11 @@ std::wstring LobbySearchKey(const std::string& text){
  const auto first=text.find_first_not_of(" \t\r\n@");
  if(first==std::string::npos)return {};
  auto key=wide(text.substr(first,text.find_last_not_of(" \t\r\n")-first+1));
+#ifdef __linux__
+ for(auto& c:key)c=std::towlower(c);
+#else
  if(!key.empty())CharLowerBuffW(key.data(),static_cast<DWORD>(key.size()));
+#endif
  return key;
 }
 void Action(const std::string& action,const std::string& target){
@@ -303,11 +354,37 @@ void Action(const std::string& action,const std::string& target){
 void Start(){
  char address[64]={0},secret[65]={0};GetEnvironmentVariableA("SINTET_OVERLAY_IPC",address,sizeof(address));GetEnvironmentVariableA("SINTET_OVERLAY_IPC_SECRET",secret,sizeof(secret));
  const std::string value(address);if(value.rfind("127.0.0.1:",0)!=0||strlen(secret)!=64)return;
+#ifdef __linux__
+ port=atoi(address+10);if(port<1||port>65535)return;
+ authorization=wide(secret);stopping=false;
+ spectrumThread=std::thread([]{
+  while(!stopping){
+   if(GetTickCount64()>spectrumUntil){Sleep(100);continue;}
+   auto data=request(false,L"/spectrum");
+   auto& levels=data["bands"];
+   for(size_t i=0;i<8;i++)bands[i]=levels.is_array()&&levels.size()>i&&levels[i].is_number_unsigned()?levels[i].get<unsigned>():0;
+   Sleep(40);
+  }
+ });
+ pollThread=std::thread(poll,nullptr);actionThread=std::thread(actions,nullptr);
+}
+void Stop(){stopping=true;if(spectrumThread.joinable())spectrumThread.join();if(pollThread.joinable())pollThread.join();if(actionThread.joinable())actionThread.join();
+#else
  int number=atoi(address+10);if(number<1||number>65535)return;port=(INTERNET_PORT)number;authorization=wide(secret);
  SecureZeroMemory(secret,sizeof(secret));stopping=false;
  pollThread=CreateThread(nullptr,0,poll,nullptr,0,nullptr);actionThread=CreateThread(nullptr,0,actions,nullptr,0,nullptr);
 }
 void Stop(){stopping=true;{std::lock_guard<std::mutex> lock(mutex);if(pollRequest){WinHttpCloseHandle(pollRequest);pollRequest=nullptr;}if(actionRequest){WinHttpCloseHandle(actionRequest);actionRequest=nullptr;}}
  if(pollThread){WaitForSingleObject(pollThread,2500);CloseHandle(pollThread);pollThread=nullptr;}if(actionThread){WaitForSingleObject(actionThread,2500);CloseHandle(actionThread);actionThread=nullptr;}
+#endif
 }
 }
+
+#ifdef __linux__
+unsigned SintetProfileSpectrum(unsigned* out,unsigned count){
+ using namespace SintetSocial;
+ spectrumUntil=GetTickCount64()+250;
+ for(unsigned i=0;i<count&&i<8;i++)out[i]=bands[i].load();
+ return 1;
+}
+#endif

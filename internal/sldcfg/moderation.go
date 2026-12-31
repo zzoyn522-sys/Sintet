@@ -10,7 +10,7 @@ import (
 	"image/png"
 )
 
-// ModerationImages даёт копии встроенных картинок с лимитом размера.
+// ModerationImages supplies bounded copies of the actual embedded image assets.
 func (p Package) ModerationImages() ([]string, error) {
 	images := make([]string, 0, 2)
 	for _, data := range [][]byte{p.Background, p.Icon} {

@@ -930,3 +930,12 @@ Object.assign(window.SintetLanguageCatalog, {
  "Сменить версию сборки?": ["Change the build version?","Сменить версию сборки?","Змінити версію збірки?","Alterar a versão do pacote?","¿Cambiar la versión del paquete?"],
  "Проверь совместимость модов и миров с новой версией.": ["Check that your mods and worlds are compatible with the new version.","Проверь совместимость модов и миров с новой версией.","Перевір сумісність модів і світів з новою версією.","Verifica se os mods e mundos são compatíveis com a nova versão.","Comprueba que tus mods y mundos sean compatibles con la nueva versión."],
 });
+Object.assign(window.SintetLanguageCatalog, {
+ "Alpha: официальный канал Sintet для Linux.":["Alpha is the official Sintet channel for Linux.","Alpha: официальный канал Sintet для Linux.","Alpha: офіційний канал Sintet для Linux.","Alpha é o canal oficial do Sintet para Linux.","Alpha es el canal oficial de Sintet para Linux."],
+ "Установить официальную версию Alpha":["Install official Alpha version","Установить официальную версию Alpha","Встановити офіційну версію Alpha","Instalar a versão Alpha oficial","Instalar la versión Alpha oficial"],
+ "Установить официальную версию Alpha?":["Install the official Alpha version?","Установить официальную версию Alpha?","Встановити офіційну версію Alpha?","Instalar a versão Alpha oficial?","¿Instalar la versión Alpha oficial?"],
+ "Лаунчер установит официальную версию Alpha. Потребуется перезапуск.":["The launcher will install the official Alpha version. A restart will be required.","Лаунчер установит официальную версию Alpha. Потребуется перезапуск.","Лаунчер встановить офіційну версію Alpha. Потрібен буде перезапуск.","O launcher instalará a versão Alpha oficial. Será necessário reiniciar.","El launcher instalará la versión Alpha oficial. Se deberá reiniciar."],
+ "Проверка подписанных обновлений":["Checking signed updates","Проверка подписанных обновлений","Перевірка підписаних оновлень","A verificar atualizações assinadas","Comprobando actualizaciones firmadas"],
+ "Откатить пакет":["Roll back package","Откатить пакет","Відкотити пакет","Reverter pacote","Revertir paquete"],
+ "Вернуть предыдущую установленную версию Sintet Linux?":["Restore the previously installed Sintet Linux version?","Вернуть предыдущую установленную версию Sintet Linux?","Відновити попередню встановлену версію Sintet Linux?","Restaurar a versão anteriormente instalada do Sintet Linux?","¿Restaurar la versión de Sintet Linux instalada anteriormente?"]
+});

@@ -210,7 +210,7 @@ public final class SintetBridge {
      return;
     }
    } catch(ReflectiveOperationException | RuntimeException | LinkageError ignored) {
-
+    // World detection still works if a loader changes the server metadata API.
    }
    activity=new Activity(integratedServerField==null?"world":"multiplayer",null,null,voiceCoordinates,latency);
   } catch (ReflectiveOperationException | RuntimeException ignored) {
@@ -395,8 +395,8 @@ public final class SintetBridge {
    if(matches(c.getName(),CLIENT,"net.minecraft.class_310")){client=c;break;}
   }
   if(client==null)return null;
-
-
+  // Wait until the client has reached its screen classes. Reflection can cause class
+  // loading, so probing Minecraft as soon as its class appears races mod initialization.
   for(Class<?> c:loaded){
    String name=c.getName();
    if((matches(name,TITLE,"net.minecraft.class_442")
@@ -451,7 +451,7 @@ public final class SintetBridge {
   if(mc==null)return;
   Thread current=Thread.currentThread();
   ClassLoader previousLoader=current.getContextClassLoader();
-
+  // Forge's event transformer resolves parent classes through the current thread's loader.
   current.setContextClassLoader(mc.getClassLoader());
   try{
    Object game=instance(mc);

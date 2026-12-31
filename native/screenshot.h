@@ -1,5 +1,9 @@
 #pragma once
+#ifdef __linux__
+#include "linux/platform.h"
+#else
 #include <windows.h>
+#endif
 #include <memory>
 #include <string>
 #include <vector>

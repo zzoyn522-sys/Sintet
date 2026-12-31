@@ -3,7 +3,11 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#ifdef __linux__
+#include "linux/platform.h"
+#else
 #include <windows.h>
+#endif
 #include <cstring>
 #include <string>
 #include <unordered_map>

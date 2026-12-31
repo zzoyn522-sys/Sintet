@@ -6,8 +6,8 @@ import (
 	"time"
 )
 
-// ClaimPixFree бронирует годовое предложение через сервис входа с проверенной сессией.
-// PIX не включает и не меняет правило доступа только для тестеров.
+// ClaimPixFree reserves the annual offer via the authenticated identity service;
+// it does not activate PIX or change its tester-only access rules.
 func (a *App) ClaimPixFree(accountID string, ageConfirmed, termsAccepted bool) (identity.PixFreeReservation, error) {
 	client := a.activeUpdateClient()
 	if client == nil {
@@ -22,8 +22,8 @@ func (a *App) ClaimPixFree(accountID string, ageConfirmed, termsAccepted bool) (
 	return reservation, err
 }
 
-// PixFreeStatus смотрит статус годового предложения для вошедшего аккаунта Sintet ID.
-// не бронирует его, не включает PIX и не даёт к нему доступ.
+// PixFreeStatus reads the authenticated Sintet ID's annual offer status without
+// reserving, activating, or granting access to PIX.
 func (a *App) PixFreeStatus(accountID string) (identity.PixFreeReservation, error) {
 	client := a.activeUpdateClient()
 	if client == nil {

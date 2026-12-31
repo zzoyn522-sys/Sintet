@@ -120,7 +120,7 @@ func (m *trayMenu) styleWindow(owner, popup uintptr) {
 	if supportsRoundedWindow() {
 		border := uint32(0x343434)
 		trayDWM.NewProc("DwmSetWindowAttribute").Call(popup, 34, uintptr(unsafe.Pointer(&border)), unsafe.Sizeof(border))
-		corner := uint32(3)
+		corner := uint32(3) // DWMWCP_ROUNDSMALL
 		trayDWM.NewProc("DwmSetWindowAttribute").Call(popup, 33, uintptr(unsafe.Pointer(&corner)), unsafe.Sizeof(corner))
 	}
 	m.styledWindow = popup
@@ -206,7 +206,7 @@ func (m *trayMenu) show(hwnd uintptr, point trayPoint) string {
 		info := trayMenuItemInfo{mask: 0x100 | 0x40 | 0x2, id: uint32(index + 1), label: label}
 		info.size = uint32(unsafe.Sizeof(info))
 		if ownerDraw {
-			info.kind = 0x100
+			info.kind = 0x100 // MFT_OWNERDRAW
 		}
 		ok, _, _ := trayUser32.NewProc("InsertMenuItemW").Call(popup, uintptr(index), 1, uintptr(unsafe.Pointer(&info)))
 		if ok == 0 {
@@ -214,6 +214,7 @@ func (m *trayMenu) show(hwnd uintptr, point trayPoint) string {
 		}
 	}
 
+	// The shell recognizes the native menu while it is tracking the pointer.
 	m.tracking = true
 	trayUser32.NewProc("SetForegroundWindow").Call(hwnd)
 	selected, _, _ := trayUser32.NewProc("TrackPopupMenuEx").Call(popup, 0x100|0x40|0x20|0x8|0x2,

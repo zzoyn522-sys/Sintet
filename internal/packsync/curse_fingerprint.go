@@ -6,6 +6,9 @@ import (
 	"os"
 )
 
+// CurseForge uses MurmurHash2 (seed 1) after removing these four byte values.
+// Count during the normal SHA pass and hash the frozen snapshot in a second
+// streaming pass, without holding a large JAR in memory.
 func curseSpace(b byte) bool { return b == 9 || b == 10 || b == 13 || b == 32 }
 
 type curseByteCounter struct{ n uint32 }

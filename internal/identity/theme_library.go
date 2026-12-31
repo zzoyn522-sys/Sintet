@@ -54,8 +54,8 @@ type SavedTheme struct {
 	Accent string `json:"accent"`
 }
 
-// ThemeLibrary uses the hosted portal or a local one if explicitly enabled.
-// keep the credential in Go. never send it to URLs from a theme or the WebView.
+// ThemeLibrary uses the hosted portal, or the explicitly enabled local portal. The credential stays
+// in Go and is never sent to a URL supplied by a theme or by the WebView.
 func (c *Client) ThemeLibrary(ctx context.Context, accountID, method, id string, data []byte, draft bool) ([]byte, error) {
 	return c.themeLibrary(ctx, accountID, method, id, data, draft, false)
 }

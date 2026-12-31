@@ -62,6 +62,7 @@ func restoreLegacyAppearance(settings Appearance) (Appearance, bool) {
 	return settings, defaultBackdrop
 }
 
+// A damaged mascot setting should not hide the user's whole local theme or slots.
 func readStoredAppearanceJSON(data []byte, target any) error {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(data, &fields); err != nil {
@@ -198,6 +199,7 @@ func (a *App) importAppearanceMascot(path string) (string, error) {
 	return name, nil
 }
 
+// clearDraftMascot requires appearanceMu.
 func (a *App) clearDraftMascot() {
 	previous := a.draftMascot
 	a.draftMascot = ""
@@ -299,6 +301,7 @@ func (a *App) writeAppearanceAsset(ext string, size int64, input io.Reader, font
 	return name, nil
 }
 
+// removeDraftBackground requires appearanceMu.
 func (a *App) removeDraftBackground() {
 	if a.draftBackground != "" {
 		name := a.draftBackground

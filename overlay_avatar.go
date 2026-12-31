@@ -70,6 +70,7 @@ func overlayPresetArtwork(name, start, end string) string {
 	return hex.EncodeToString(background.Pix)
 }
 
+// Only a small RGBA image crosses into the game process, never a session token.
 func (a *App) overlayAvatar(account *identity.Account) string {
 	target, parseErr := url.Parse(account.Skin.URL)
 	if parseErr == nil && target.Hostname() == "textures.minecraft.net" && target.Scheme == "http" {

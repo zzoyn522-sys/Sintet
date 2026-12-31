@@ -1,3 +1,5 @@
+// The Free form reserves a future quota, not access to PIX. Consent stays in
+// this modal, and only an authoritative reservation receipt can show success.
 export function createPixFreeFlow(dialog,{reduceMotion,accountID,claim,translate=key=>key}){
  const q=id=>dialog.querySelector('#'+id);
  const stages=['initial','offer','loading','done'];
@@ -25,9 +27,13 @@ export function createPixFreeFlow(dialog,{reduceMotion,accountID,claim,translate
  }
  function setStage(next,{animate=true,focus=true}={}){
   const moving=animate&&dialog.open&&stage!==next&&!reduceMotion.matches;
+  // Capture the currently displayed dimensions before canceling an interrupted
+  // transition; then measure the new stage in its CSS-defined natural size.
   const from=moving?dialog.getBoundingClientRect():null;
   cancelMotion();
   if(next==='loading'&&stage==='offer'&&dialog.open){
+   // Hold the complete offer height through the loading stage; even a fast
+   // submit during expansion should continue growing, not shrink early.
    dialog.style.setProperty('--pix-free-loading-height',dialog.getBoundingClientRect().height+'px');
   }else if(next!=='loading')dialog.style.removeProperty('--pix-free-loading-height');
   stage=next;
@@ -40,6 +46,8 @@ export function createPixFreeFlow(dialog,{reduceMotion,accountID,claim,translate
    const to=dialog.getBoundingClientRect();
    if(from.width>0&&from.height>0&&to.width>0&&to.height>0&&
      (Math.abs(from.width-to.width)>.5||Math.abs(from.height-to.height)>.5)){
+    // Keep the entering content at its final measured width while only the
+    // outer shell morphs. Text never rewraps or scales between frames.
     const contentWidth=steps[next].getBoundingClientRect().width;
     if(contentWidth>0)dialog.style.setProperty('--pix-free-stage-width',contentWidth+'px');
     dialog.setAttribute('data-free-animating','');
@@ -65,6 +73,8 @@ export function createPixFreeFlow(dialog,{reduceMotion,accountID,claim,translate
  function cancelPending(){
   if(pending)clearTimeout(pending.timer);
   pending=null;
+  // The bridge cannot abort an HTTP request already dispatched. Keep its
+  // in-flight lock until it finishes, but never render a canceled receipt.
  }
  function reset(){
   cancelPending();
@@ -113,7 +123,7 @@ export function createPixFreeFlow(dialog,{reduceMotion,accountID,claim,translate
   syncSubmit();setStage('loading');
   const started=performance.now();
   let receipt;
-  try{receipt=await claim(account,true,true);}catch{ }
+  try{receipt=await claim(account,true,true);}catch{/* Keep the form retryable. */}
   finally{
    if(inFlight===request)inFlight=null;
    syncSubmit();
@@ -122,6 +132,8 @@ export function createPixFreeFlow(dialog,{reduceMotion,accountID,claim,translate
   request.timer=setTimeout(()=>{
    if(pending!==request||!dialog.open||stage!=='loading')return;
    pending=null;
+   // Account switches can race with the HTTP response. Do not display a
+   // reservation for a user other than the one who submitted the form.
    if(accountID()!==request.account){
     age.checked=terms.checked=false;
     setError(accountID()?failed:signIn);syncSubmit();setStage('offer');return;

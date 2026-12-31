@@ -1,4 +1,4 @@
-// sldcfg-server проверяет и подписывает пакеты тем для онлайн-портала.
+// sldcfg-server validates and signs theme packages for the hosted portal.
 package main
 
 import (

@@ -77,6 +77,7 @@
 }
 
 
+/* Update channel controls are laid out as one action row, not separate settings columns. */
 #settings .update-channel-controls {display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px;margin-top:10px}
 #settings .update-channel-field {flex:1 1 220px;min-width:min(100%,220px);max-width:350px}
 #settings .update-channel-field .s-select-trigger {min-height:38px}

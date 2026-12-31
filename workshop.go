@@ -134,7 +134,7 @@ func (a *App) OpenWorkshopWorldFolder(targetID, folder string) error {
 	if err != nil {
 		return err
 	}
-	return exec.Command("explorer.exe", dir).Start()
+	return exec.Command(folderOpener, dir).Start()
 }
 func (a *App) WorkshopLocalDataPacks(targetID string) ([]workshop.WorldDataPackSettings, error) {
 	a.mu.RLock()
@@ -161,7 +161,7 @@ func (a *App) OpenWorkshopDataPacksFolder(targetID, world string) error {
 	if err != nil {
 		return err
 	}
-	return exec.Command("explorer.exe", dir).Start()
+	return exec.Command(folderOpener, dir).Start()
 }
 func (a *App) PrepareWorkshopExtra(provider, project, version, kind, targetID, world, game, platform string) (workshop.Plan, error) {
 	if kind == "plugins" {
@@ -381,8 +381,8 @@ func (a *App) runSintedotLocked(targetID, mode string, options workshop.Sintedot
 	return a.workshop.RunSintedotWithOptions(ctx, target, mode, findings, options, workshop.SintedotHooks{})
 }
 
-// RunSintedotReport отдаёт итоговый этап и детали в одном структурированном ответе.
-// проверка может дать ошибку ещё до создания запуска в менеджере.
+// RunSintedotReport keeps the terminal stage and structured details in one
+// response. Preflight errors may occur before the manager creates a run.
 func (a *App) RunSintedotReport(targetID, mode string, options workshop.SintedotOptions) workshop.SintedotState {
 	if !a.lockSintedotContent() {
 		return workshop.SintedotState{Target: targetID, InstallState: workshop.InstallState{Stage: "Другая операция уже выполняется", Error: "Дождись завершения текущей операции"}}
@@ -649,7 +649,7 @@ func (a *App) OpenWorkshopFolder(targetID, kind string) error {
 		if err != nil {
 			return err
 		}
-		return exec.Command("explorer.exe", filepath.Join(dir, kind)).Start()
+		return exec.Command(folderOpener, filepath.Join(dir, kind)).Start()
 	}
 	a.mu.RLock()
 	target, err := a.workshopTarget(targetID)
@@ -661,7 +661,7 @@ func (a *App) OpenWorkshopFolder(targetID, kind string) error {
 	if err = os.MkdirAll(dir, 0755); err != nil {
 		return err
 	}
-	return exec.Command("explorer.exe", dir).Start()
+	return exec.Command(folderOpener, dir).Start()
 }
 
 func (a *App) OpenWorkshopAuthorLink(raw string) error {

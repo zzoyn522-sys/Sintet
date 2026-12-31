@@ -276,6 +276,7 @@ html[data-panel-borders] #skin-wardrobe[data-expanded] :is(.wardrobe-stage,.ward
   #skin-wardrobe[data-expanded] .wardrobe-section {max-height:280px}
 }
 
+/* The full page uses a fixed fitting area with a separate scrolling collection. */
 #wardrobe-page #skin-wardrobe[data-expanded] {
   --closet-edge:color-mix(in srgb,var(--wardrobe-ink) 10%,transparent);
   --closet-inset:color-mix(in srgb,var(--wardrobe-control) var(--launcher-opacity,100%),transparent);
@@ -380,6 +381,7 @@ html[data-panel-borders] #skin-wardrobe[data-expanded] :is(.wardrobe-stage,.ward
   #wardrobe-page #skin-wardrobe .wardrobe-row {flex-wrap:wrap}
 }
 
+/* Softer wardrobe surfaces; preserve explicit Appearance radii and accents. */
 #wardrobe-page #skin-wardrobe[data-expanded] {
   --closet-round:22px;
   --closet-card-round:18px;
@@ -425,6 +427,7 @@ html[data-button-radius] #wardrobe-page #skin-wardrobe :is(#wardrobe-upload,#war
   outline-offset:-3px;
 }
 
+/* Compact wardrobe popover */
 #skin-wardrobe:not([data-expanded]) {
   width:min(378px,calc(100vw - min(110px,10vw) - 12px));
   padding:16px 20px 18px;

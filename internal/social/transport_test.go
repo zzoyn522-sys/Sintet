@@ -105,6 +105,8 @@ voiceRoundTrip:
 	if guest.GameConnections() != 0 {
 		t.Fatal("closed game connection remained active")
 	}
+	// Verify the address Minecraft derives from an actual multicast announcement
+	// reaches the same tunnel, rather than accidentally advertising an unreachable IP.
 	multicast, err := net.ListenMulticastUDP("udp4", nil, &net.UDPAddr{IP: net.IPv4(224, 0, 2, 60), Port: 4445})
 	if err != nil {
 		t.Fatal(err)

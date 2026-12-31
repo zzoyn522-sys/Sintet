@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	goruntime "runtime"
 	"sintet/internal/identity"
 	"sintet/internal/launcher"
 	"sintet/internal/workshop"
@@ -23,6 +24,7 @@ type App struct {
 	tray               *launcherTray
 	forceQuit          atomic.Bool
 	windowHidden       atomic.Bool
+	windowReady        atomic.Bool
 	gameHidWindow      atomic.Bool
 	cacheMu            sync.Mutex
 	internetOffline    atomic.Bool
@@ -68,8 +70,10 @@ type App struct {
 	launcherTourMarker string
 }
 
+// Installer builds override this public URL; local development keeps localhost.
 var defaultIdentityURL = "https://sintet.xyz"
 
+// Preview builds use a separate data directory to keep real profiles intact.
 var previewDataDirectory string
 
 func NewApp() *App {
@@ -92,7 +96,7 @@ func NewApp() *App {
 			warning = "Не удалось прочитать настройки: " + e.Error()
 		}
 	}
-	if os.IsNotExist(e) {
+	if goruntime.GOOS == "windows" && os.IsNotExist(e) {
 		exe, _ := os.Executable()
 		base := filepath.Dir(exe)
 		if filepath.Base(base) == "bin" && filepath.Base(filepath.Dir(base)) == "build" {
@@ -129,6 +133,7 @@ func (a *App) startup(ctx context.Context) {
 	if updateHealthMarker != "" {
 		_ = os.WriteFile(updateHealthMarker, []byte("ok"), 0600)
 	}
+	refreshManagedAutostart(a.settings.StartWithWindows)
 	go refreshLauncherInstallation()
 	if err := workshop.RecoverSintedotInstances(a.service.Root); err != nil {
 		a.mu.Lock()
@@ -209,6 +214,7 @@ func (a *App) PixSetState(name string) {
 }
 
 func (a *App) shutdown(ctx context.Context) {
+	a.windowReady.Store(false)
 	a.pix.Close()
 	if a.tray != nil {
 		a.tray.close()
@@ -421,7 +427,7 @@ func (a *App) launchSharedInstance(id, name string, destination launchDestinatio
 	service := a.service
 	settings := a.settings
 	options := settings.LaunchOptions(systemMemoryMB())
-	options.WorldBackupInterval = 0
+	options.WorldBackupInterval = 0 // Instance backups run separately while Minecraft is closed.
 	options.LauncherVersion = currentReleaseNumber()
 	options.QuickPlayPort = quickPlayPort
 	options.QuickPlayWorld = destination.world
@@ -454,6 +460,7 @@ func (a *App) launchSharedInstance(id, name string, destination launchDestinatio
 	}
 	if settings.OverlayEnabled {
 		options.PrepareOverlay = a.prepareGameOverlay
+		options.EnableGLFW = true
 		options.OverlayModsCatalog = overlayModsCatalog
 		options.OverlayAvatar = overlayAvatar
 		options.OverlayNetworkPinFile = filepath.Join(a.profiles.root, "overlay-network-pinned")
@@ -519,14 +526,14 @@ func (a *App) OpenWorldBackupFolder() error {
 	if err := os.MkdirAll(path, 0700); err != nil {
 		return err
 	}
-	return exec.Command("explorer.exe", path).Start()
+	return exec.Command(folderOpener, path).Start()
 }
 
 func (a *App) OpenGameFolder() {
 	a.mu.RLock()
 	root := a.settings.GameDirectory
 	a.mu.RUnlock()
-	_ = exec.Command("explorer.exe", root).Start()
+	_ = exec.Command(folderOpener, root).Start()
 }
 func (a *App) OpenProfileFolder(id string) error {
 	a.mu.RLock()
@@ -535,7 +542,7 @@ func (a *App) OpenProfileFolder(id string) error {
 	if err != nil {
 		return err
 	}
-	return exec.Command("explorer.exe", path).Start()
+	return exec.Command(folderOpener, path).Start()
 }
 func (a *App) DeleteVersion(id string) error {
 	a.contentMu.Lock()
@@ -621,7 +628,7 @@ func (a *App) SaveSettings(settings launcher.Settings, moveFiles bool) (launcher
 			}
 		}()
 	}
-	changed := !strings.EqualFold(settings.GameDirectory, a.settings.GameDirectory)
+	changed := !sameLauncherPath(settings.GameDirectory, a.settings.GameDirectory)
 	if changed {
 		state := a.service.State()
 		if state.Busy || state.Running || a.remotePackBusy.Load() {
@@ -636,6 +643,8 @@ func (a *App) SaveSettings(settings launcher.Settings, moveFiles bool) (launcher
 			return a.configuration(), e
 		}
 	}
+	// Persist before switching the in-memory service. On a rare save failure, keep
+	// the usable new path in this process and surface the persistence error.
 	err := launcher.WriteSettings(a.settingsPath, settings)
 	autostartCommitted = err == nil
 	if err != nil && autostartChanged {
@@ -663,6 +672,9 @@ func (a *App) ChooseGameDirectory() (string, error) {
 	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Папка Minecraft", DefaultDirectory: path, CanCreateDirectories: true})
 }
 func (a *App) ChooseJava() (string, error) {
+	if launcher.JavaExecutable() == "java" {
+		return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{Title: "Выберите Java"})
+	}
 	return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{Title: "Выберите java.exe", Filters: []runtime.FileFilter{{DisplayName: "Java", Pattern: "java.exe;javaw.exe"}}})
 }
 func (a *App) CheckJava(path string) (launcher.JavaInfo, error) {

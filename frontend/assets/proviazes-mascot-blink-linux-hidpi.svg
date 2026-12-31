@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="688" height="656" viewBox="168 176 688 656" xmlns:xlink="http://www.w3.org/1999/xlink"><defs>
+<path id="ascii-glyph-0" d="M0.527 -11.484 -0.285 -8.242H1.629L2.449 -11.484H3.699L2.879 -8.242H4.785V-7.039H2.59L1.934 -4.43H3.887V-3.234H1.629L0.816 0.0H-0.434L0.387 -3.234H-1.535L-2.355 0.0H-3.598L-2.785 -3.234H-4.801V-4.43H-2.48L-1.824 -7.039H-3.902V-8.242H-1.535L-0.723 -11.484ZM1.34 -7.039H-0.574L-1.23 -4.43H0.691Z"/>
+<path id="ascii-glyph-1" d="M-0.996 -2.383H0.973V0.0H-0.996Z"/>
+<path id="ascii-glyph-2" d="M0.652 -9.148V-5.68H4.129V-4.352H0.652V-0.883H-0.66V-4.352H-4.129V-5.68H-0.66V-9.148Z"/>
+<path id="ascii-glyph-3" d="M3.293 -4.258Q3.293 -5.266 2.793 -5.871Q2.293 -6.477 1.457 -6.477Q0.621 -6.477 0.117 -5.871Q-0.387 -5.266 -0.387 -4.258Q-0.387 -3.242 0.117 -2.637Q0.621 -2.031 1.457 -2.031Q2.293 -2.031 2.793 -2.637Q3.293 -3.242 3.293 -4.258ZM4.387 -1.055H3.262V-1.922Q2.973 -1.43 2.461 -1.164Q1.949 -0.898 1.309 -0.898Q0.051 -0.898 -0.773 -1.844Q-1.598 -2.789 -1.598 -4.258Q-1.598 -5.727 -0.773 -6.672Q0.051 -7.617 1.309 -7.617Q1.934 -7.617 2.457 -7.344Q2.98 -7.07 3.262 -6.594V-7.086Q3.262 -8.305 2.574 -9.047Q1.887 -9.789 0.754 -9.789Q-1.168 -9.789 -2.305 -8.293Q-3.441 -6.797 -3.441 -4.242Q-3.441 -1.672 -2.152 -0.148Q-0.863 1.375 1.277 1.375Q1.699 1.375 2.121 1.297Q2.543 1.219 2.988 1.055L3.363 2.109Q2.871 2.305 2.391 2.398Q1.91 2.492 1.457 2.492Q-1.332 2.492 -2.969 0.672Q-4.605 -1.148 -4.605 -4.242Q-4.605 -7.289 -3.137 -9.094Q-1.668 -10.898 0.801 -10.898Q2.434 -10.898 3.41 -9.859Q4.387 -8.82 4.387 -7.07Z"/>
+<path id="ascii-glyph-4" d="M-0.996 -8.305H0.973V-5.938H-0.996ZM-0.996 -2.383H0.973V0.0H-0.996Z"/>
+<path id="ascii-glyph-5" d="M3.52 -9.742 0.723 -8.227 3.52 -6.703 3.074 -5.938 0.449 -7.523V-4.578H-0.449V-7.523L-3.074 -5.938L-3.52 -6.703L-0.723 -8.227L-3.52 -9.742L-3.074 -10.516L-0.449 -8.93V-11.875H0.449V-8.93L3.074 -10.516Z"/>
+<path id="ascii-glyph-6" d="M0.621 -2.492Q0.621 -1.883 1.031 -1.469Q1.441 -1.055 2.051 -1.055Q2.652 -1.055 3.07 -1.473Q3.488 -1.891 3.488 -2.492Q3.488 -3.094 3.066 -3.516Q2.645 -3.938 2.051 -3.938Q1.441 -3.938 1.031 -3.523Q0.621 -3.109 0.621 -2.492ZM-0.434 -2.492Q-0.434 -3.547 0.285 -4.27Q1.004 -4.992 2.051 -4.992Q2.551 -4.992 3.0 -4.805Q3.449 -4.617 3.809 -4.258Q4.168 -3.891 4.363 -3.438Q4.559 -2.984 4.559 -2.492Q4.559 -1.453 3.832 -0.727Q3.105 0.0 2.051 0.0Q0.988 0.0 0.277 -0.715Q-0.434 -1.43 -0.434 -2.492ZM-3.871 -3.633 -4.145 -4.383 3.996 -7.648 4.316 -6.898ZM-3.504 -8.688Q-3.504 -8.07 -3.094 -7.66Q-2.684 -7.25 -2.066 -7.25Q-1.465 -7.25 -1.043 -7.668Q-0.621 -8.086 -0.621 -8.688Q-0.621 -9.289 -1.043 -9.707Q-1.465 -10.125 -2.066 -10.125Q-2.668 -10.125 -3.086 -9.711Q-3.504 -9.297 -3.504 -8.688ZM-4.559 -8.688Q-4.559 -9.742 -3.84 -10.465Q-3.121 -11.188 -2.066 -11.188Q-1.566 -11.188 -1.109 -11.0Q-0.652 -10.812 -0.301 -10.461Q0.051 -10.109 0.242 -9.652Q0.434 -9.195 0.434 -8.688Q0.434 -7.641 -0.293 -6.918Q-1.02 -6.195 -2.066 -6.195Q-3.121 -6.195 -3.84 -6.914Q-4.559 -7.633 -4.559 -8.688Z"/>
+<path id="ascii-glyph-7" d="M-4.129 -4.094H4.129V-2.75H-4.129ZM-4.129 -7.266H4.129V-5.938H-4.129Z"/>
+</defs>
+<g>
+<use x="620" y="382" fill="#e3e3de" stroke="#e3e3de" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-0" xlink:href="#ascii-glyph-0" data-glyph="#"/>
+<use x="500" y="400" fill="#e2e2dd" stroke="#e2e2dd" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-5" xlink:href="#ascii-glyph-5" data-glyph="*"/>
+<use x="608" y="400" fill="#e1e1dc" stroke="#e1e1dc" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-2" xlink:href="#ascii-glyph-2" data-glyph="+"/>
+<use x="620" y="400" fill="#e1e1dc" stroke="#e1e1dc" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-5" xlink:href="#ascii-glyph-5" data-glyph="*"/>
+<use x="476" y="418" fill="#eaeae5" stroke="#eaeae5" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-4" xlink:href="#ascii-glyph-4" data-glyph=":"/>
+<use x="488" y="418" fill="#eaeae5" stroke="#eaeae5" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-3" xlink:href="#ascii-glyph-3" data-glyph="@"/>
+<use x="500" y="418" fill="#e7e7e2" stroke="#e7e7e2" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-2" xlink:href="#ascii-glyph-2" data-glyph="+"/>
+<use x="512" y="418" fill="#e7e7e2" stroke="#e7e7e2" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-5" xlink:href="#ascii-glyph-5" data-glyph="*"/>
+<use x="524" y="418" fill="#e7e7e2" stroke="#e7e7e2" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-0" xlink:href="#ascii-glyph-0" data-glyph="#"/>
+<use x="608" y="418" fill="#e8e8e3" stroke="#e8e8e3" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-3" xlink:href="#ascii-glyph-3" data-glyph="@"/>
+<use x="620" y="418" fill="#e8e8e3" stroke="#e8e8e3" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-2" xlink:href="#ascii-glyph-2" data-glyph="+"/>
+<use x="500" y="436" fill="#eaeae5" stroke="#eaeae5" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-3" xlink:href="#ascii-glyph-3" data-glyph="@"/>
+<use x="512" y="436" fill="#eaeae5" stroke="#eaeae5" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-2" xlink:href="#ascii-glyph-2" data-glyph="+"/>
+<use x="524" y="436" fill="#eaeae5" stroke="#eaeae5" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-5" xlink:href="#ascii-glyph-5" data-glyph="*"/>
+<use x="608" y="436" fill="#e6e6e1" stroke="#e6e6e1" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-4" xlink:href="#ascii-glyph-4" data-glyph=":"/>
+<use x="620" y="436" fill="#e6e6e1" stroke="#e6e6e1" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-3" xlink:href="#ascii-glyph-3" data-glyph="@"/>
+<use x="476" y="454" fill="#e7e7e2" stroke="#e7e7e2" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-5" xlink:href="#ascii-glyph-5" data-glyph="*"/>
+<use x="488" y="454" fill="#e7e7e2" stroke="#e7e7e2" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-0" xlink:href="#ascii-glyph-0" data-glyph="#"/>
+<use x="500" y="454" fill="#e7e7e2" stroke="#e7e7e2" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-4" xlink:href="#ascii-glyph-4" data-glyph=":"/>
+<use x="512" y="454" fill="#e2e2dd" stroke="#e2e2dd" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-3" xlink:href="#ascii-glyph-3" data-glyph="@"/>
+<use x="524" y="454" fill="#e2e2dd" stroke="#e2e2dd" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-2" xlink:href="#ascii-glyph-2" data-glyph="+"/>
+<use x="536" y="454" fill="#e2e2dd" stroke="#e2e2dd" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-5" xlink:href="#ascii-glyph-5" data-glyph="*"/>
+<use x="608" y="454" fill="#e0e0db" stroke="#e0e0db" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-0" xlink:href="#ascii-glyph-0" data-glyph="#"/>
+<use x="620" y="454" fill="#e0e0db" stroke="#e0e0db" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-4" xlink:href="#ascii-glyph-4" data-glyph=":"/>
+<use x="476" y="472" fill="#dfdfda" stroke="#dfdfda" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-2" xlink:href="#ascii-glyph-2" data-glyph="+"/>
+<use x="488" y="472" fill="#dfdfda" stroke="#dfdfda" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-5" xlink:href="#ascii-glyph-5" data-glyph="*"/>
+<use x="500" y="472" fill="#dfdfda" stroke="#dfdfda" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-0" xlink:href="#ascii-glyph-0" data-glyph="#"/>
+<use x="512" y="472" fill="#eaeae5" stroke="#eaeae5" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-4" xlink:href="#ascii-glyph-4" data-glyph=":"/>
+<use x="524" y="472" fill="#eaeae5" stroke="#eaeae5" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-3" xlink:href="#ascii-glyph-3" data-glyph="@"/>
+<use x="536" y="472" fill="#eaeae5" stroke="#eaeae5" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-2" xlink:href="#ascii-glyph-2" data-glyph="+"/>
+<use x="488" y="490" fill="#e4e4df" stroke="#e4e4df" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-2" xlink:href="#ascii-glyph-2" data-glyph="+"/>
+<use x="500" y="490" fill="#e4e4df" stroke="#e4e4df" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-5" xlink:href="#ascii-glyph-5" data-glyph="*"/>
+<use x="512" y="490" fill="#e9e9e4" stroke="#e9e9e4" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-0" xlink:href="#ascii-glyph-0" data-glyph="#"/>
+<use x="524" y="490" fill="#e9e9e4" stroke="#e9e9e4" stroke-width="0.5" stroke-linejoin="round" href="#ascii-glyph-4" xlink:href="#ascii-glyph-4" data-glyph=":"/>
+</g></svg>

@@ -1,7 +1,11 @@
 #pragma once
 
+#ifdef __linux__
+#include <epoxy/gl.h>
+#else
 #include <windows.h>
 #include <gl/GL.h>
+#endif
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -11,6 +15,9 @@ namespace SintetAcrylic {
 
 // The overlay owns a separate WGL compatibility context. These passes never
 // bind Minecraft's framebuffer objects or sample its internal render targets.
+#ifdef __linux__
+#include "linux/blur.h"
+#else
 class Backdrop {
  static constexpr GLenum framebuffer = 0x8D40;
  static constexpr GLenum colorAttachment = 0x8CE0;
@@ -161,7 +168,7 @@ void main() {
    const float normalized = distance / sigma;
    return std::exp(-.5f * normalized * normalized);
   };
-
+  // Linear filtering joins each pair of adjacent taps without skipping any pixels.
   std::array<float, maxTaps * 2> samples{};
   samples[1] = 1.f;
   int count = 1;
@@ -234,6 +241,7 @@ public:
   *this = {};
  }
 };
+#endif
 
 inline void DrawSurface(Backdrop& backdrop,ImDrawList* draw,ImVec2 position,ImVec2 size,float scale,float alpha,float rounding,float sceneDim,
                         const SintetOverlayStyle::Appearance& material=SintetOverlayStyle::style,bool stableCapture=false,
@@ -250,7 +258,7 @@ inline void DrawSurface(Backdrop& backdrop,ImDrawList* draw,ImVec2 position,ImVe
   const int bottom=std::min(static_cast<int>(screen.y),static_cast<int>(std::ceil(end.y))+padding);
   int width=right-left,height=bottom-top;
   if(stableCapture){
-
+   // Keep the capture textures the same size while a card changes shape or crosses the screen edge.
    width=std::min(static_cast<int>(screen.x),static_cast<int>(std::ceil(std::max(size.x,captureWidth)))+2*padding+1);
    height=std::min(static_cast<int>(screen.y),static_cast<int>(std::ceil(std::max(size.y,captureHeight)))+2*padding+1);
    left=std::clamp(left,0,static_cast<int>(screen.x)-width);
@@ -274,4 +282,4 @@ inline void DrawSurface(Backdrop& backdrop,ImDrawList* draw,ImVec2 position,ImVe
  draw->PopClipRect();
 }
 
-}
+} // namespace SintetAcrylic
